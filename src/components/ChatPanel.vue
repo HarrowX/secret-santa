@@ -59,6 +59,7 @@ const tabs = computed(() => {
 const selectedContact = computed(() =>
   normalizedContacts().find((item) => String(item.id) === String(selectedToId.value)),
 )
+const emptyChatHint = computed(() => `Сообщений пока нет: ${selectedContact.value?.name || 'собеседник'}.`)
 
 function chooseTab(tab) {
   activeTab.value = tab.key
@@ -187,7 +188,7 @@ async function send() {
       </label>
 
       <div class="mt-3 grid max-h-64 gap-2 overflow-y-auto">
-        <p v-if="!messages.length" class="text-xs opacity-50">Сообщений пока нет.</p>
+        <p v-if="!messages.length" class="text-xs opacity-50">{{ emptyChatHint }}</p>
         <div
           v-for="message in messages"
           :key="message.id"

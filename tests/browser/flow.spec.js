@@ -89,6 +89,11 @@ async function expectEmptyGamesHint(scope, hint) {
   return link
 }
 
+async function expectEmptyChatHint(scope, hint) {
+  await expect(scope.getByText(hint, { exact: true })).toBeVisible()
+  await expect(scope.getByText('Сообщений пока нет.', { exact: true })).toHaveCount(0)
+}
+
 async function expectAuthButton(scope, label) {
   const button = scope.getByRole('button', { name: label, exact: true })
   await expect(button).toBeVisible()
@@ -580,6 +585,7 @@ test('organizer and anonymous participants complete the game in the browser', as
 
   const chatForm = ania.locator('form').filter({ has: ania.getByLabel('Текст сообщения') })
   const contactName = (await interlocutorSelect.locator('option:checked').textContent()).trim()
+  await expectEmptyChatHint(ania, `Сообщений пока нет: ${contactName}.`)
   const chatSubmitLabel = `Отправить сообщение: ${contactName}`
   const chatSubmitButton = chatForm.getByRole('button', { name: chatSubmitLabel, exact: true })
   await expect(chatSubmitButton).toBeVisible()
