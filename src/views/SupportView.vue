@@ -94,7 +94,11 @@ function startNew() {
           :style="{ background: preferences.theme.accent, color: '#0b1120' }"
           :disabled="busy || !subject.trim() || !body.trim()"
         >
-          {{ busy ? 'Отправляем…' : 'Отправить обращение' }}
+          {{
+            busy
+              ? `Отправляем…: ${subject.trim() || 'введите тему'}`
+              : `Отправить обращение: ${subject.trim() || 'введите тему'}`
+          }}
         </button>
         <p v-if="error" role="alert" class="text-sm text-rose-300">{{ error }}</p>
       </form>

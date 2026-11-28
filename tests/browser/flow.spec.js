@@ -39,6 +39,15 @@ async function expectSupportAgainButton(page, label) {
   return button
 }
 
+async function expectSupportSubmitButton(page, label) {
+  const button = page.getByRole('button', { name: label, exact: true })
+  await expect(button).toBeVisible()
+  await expect(button).toHaveText(label)
+  await expect(button).not.toHaveAttribute('aria-label')
+  await expect(page.getByRole('button', { name: 'Отправить обращение', exact: true })).toHaveCount(0)
+  return button
+}
+
 test('organizer and anonymous participants complete the game in the browser', async ({ browser }) => {
   const organizerContext = await browser.newContext()
   await organizerContext.addInitScript(() => localStorage.setItem('santa-mode', 'day'))
@@ -1185,13 +1194,16 @@ test('support form sends two requests in one session', async ({ page }) => {
   await expect(email).toHaveAttribute('placeholder', 'name@example.com')
   await expect(subject).toHaveAttribute('placeholder', 'Вопрос по игре')
   await expect(body).toHaveAttribute('placeholder', 'Не пришло приглашение, подскажите, что делать')
+  const emptySubmit = await expectSupportSubmitButton(page, 'Отправить обращение: введите тему')
+  await expect(emptySubmit).toBeDisabled()
 
   await subject.fill('Первый вопрос')
   await body.fill('Первое обращение')
   const firstResponse = page.waitForResponse(
     (response) => response.url().includes('/api/support') && response.request().method() === 'POST',
   )
-  await page.getByRole('button', { name: 'Отправить обращение' }).click()
+  const firstSubmit = await expectSupportSubmitButton(page, 'Отправить обращение: Первый вопрос')
+  await firstSubmit.click()
   const first = await firstResponse
   expect(first.status()).toBe(201)
   expect(JSON.parse(first.request().postData() ?? '{}')).toEqual({
@@ -1212,7 +1224,8 @@ test('support form sends two requests in one session', async ({ page }) => {
   const secondResponse = page.waitForResponse(
     (response) => response.url().includes('/api/support') && response.request().method() === 'POST',
   )
-  await page.getByRole('button', { name: 'Отправить обращение' }).click()
+  const secondSubmit = await expectSupportSubmitButton(page, 'Отправить обращение: Второй вопрос')
+  await secondSubmit.click()
   const second = await secondResponse
   expect(second.status()).toBe(201)
   expect(JSON.parse(second.request().postData() ?? '{}')).toEqual({
