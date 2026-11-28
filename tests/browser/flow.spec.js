@@ -152,6 +152,16 @@ async function expectAddressedPastImport(scope, label) {
   return button
 }
 
+async function expectAddressedDrawButton(scope, label) {
+  const button = scope.getByRole('button', { name: label, exact: true })
+  await expect(button).toBeVisible()
+  await expect(button).toHaveText(label)
+  await expect(button).not.toHaveAttribute('aria-label')
+  await expect(scope.getByRole('button', { name: 'Провести жеребьёвку', exact: true })).toHaveCount(0)
+  await expect(scope.getByRole('button', { name: 'Перемешать заново', exact: true })).toHaveCount(0)
+  return button
+}
+
 test('organizer and anonymous participants complete the game in the browser', async ({ browser }) => {
   const organizerContext = await browser.newContext()
   await organizerContext.addInitScript(() => localStorage.setItem('santa-mode', 'day'))
@@ -380,12 +390,13 @@ test('organizer and anonymous participants complete the game in the browser', as
   ).toBeVisible()
   await expect(organizer.getByText(/ручные пары сохраняются при.*очистке пар/i)).toHaveCount(0)
   await expect(organizer.getByText('Ограничения сохраняются', { exact: false })).toHaveCount(0)
+  const organizerCard = organizer.getByRole('heading', { name: 'Организатор', exact: true }).locator('xpath=../..')
   const pairsCard = organizer.getByRole('heading', { name: 'Пары', exact: true }).locator('xpath=../..')
-  await expect(pairsCard.getByRole('button', { name: 'Провести жеребьёвку', exact: true })).toBeVisible()
+  await expectAddressedDrawButton(organizerCard, 'Провести жеребьёвку: Браузерная игра')
+  await expectAddressedDrawButton(pairsCard, 'Провести жеребьёвку: Браузерная игра')
   await expect(pairsCard.locator('ol > li').first()).toHaveText(
     'Пары появятся после жеребьёвки. Нажмите «Провести жеребьёвку», когда все участники будут готовы.',
   )
-  await expect(pairsCard.getByRole('button', { name: 'Перемешать заново', exact: false })).toHaveCount(0)
   await expect(pairsCard.getByText('Пары ещё не распределены', { exact: false })).toHaveCount(0)
 
   for (const [name, text] of [
@@ -429,8 +440,8 @@ test('organizer and anonymous participants complete the game in the browser', as
   await expect(pairsCard.getByText('Дарит: Аня', { exact: true })).toBeVisible()
   await expect(pairsCard.getByText('Получает: Борис', { exact: true })).toBeVisible()
   await expect(pairsCard.getByText('Аня → Борис', { exact: true })).toHaveCount(0)
-  await expect(pairsCard.getByRole('button', { name: 'Перемешать заново', exact: true })).toBeVisible()
-  await expect(pairsCard.getByRole('button', { name: 'Провести жеребьёвку', exact: false })).toHaveCount(0)
+  await expectAddressedDrawButton(organizerCard, 'Перемешать заново: Браузерная игра')
+  await expectAddressedDrawButton(pairsCard, 'Перемешать заново: Браузерная игра')
   const exclusionsHeading = organizer.getByRole('heading', { name: 'Исключения и ручные пары', exact: true })
   const clearPairsLabel = 'Очистить пары: Браузерная игра (исключения останутся)'
   const clearPairsInExclusions = await expectAddressedClearPairs(
@@ -768,9 +779,14 @@ test('past pairs import button is addressed by the selected game', async ({ brow
 
   await organizer.getByLabel('Имя участника').fill('Борис')
   await organizer.getByRole('button', { name: 'Добавить участника: Борис', exact: true }).click()
+  const pastOrganizerCard = organizer.getByRole('heading', { name: 'Организатор', exact: true }).locator('xpath=../..')
   const pastPairsCard = organizer.getByRole('heading', { name: 'Пары', exact: true }).locator('xpath=../..')
-  await pastPairsCard.getByRole('button', { name: 'Провести жеребьёвку', exact: true }).click()
-  await expect(pastPairsCard.getByRole('button', { name: 'Перемешать заново', exact: true })).toBeVisible()
+  await expectAddressedDrawButton(pastOrganizerCard, 'Провести жеребьёвку: Прошлая игра для импорта')
+  const pastDrawButton = await expectAddressedDrawButton(pastPairsCard, 'Провести жеребьёвку: Прошлая игра для импорта')
+  await pastDrawButton.click()
+  await expectAddressedDrawButton(pastOrganizerCard, 'Перемешать заново: Прошлая игра для импорта')
+  await expectAddressedDrawButton(pastPairsCard, 'Перемешать заново: Прошлая игра для импорта')
+  await expect(pastPairsCard.locator('ol > li')).toHaveCount(2)
 
   await participant.goto('/new')
   await participant.getByLabel('Название').fill('Новая игра для импорта')

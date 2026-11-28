@@ -63,6 +63,10 @@ const questionType = ref('text')
 const questionRequired = ref(false)
 const questionCount = computed(() => data.value?.questions?.length ?? 0)
 const gameToken = computed(() => String(route.params.token ?? ''))
+const drawButtonLabel = computed(() => {
+  const title = data.value?.game?.title?.trim() || 'эта игра'
+  return data.value?.pairs?.length ? `Перемешать заново: ${title}` : `Провести жеребьёвку: ${title}`
+})
 const selectedPastGame = computed(() => {
   if (!pastGameId.value) return null
   const pastId = Number(pastGameId.value)
@@ -584,7 +588,7 @@ function saveTenant() {
               :disabled="busy || data.participants.length < 2"
               @click="draw"
             >
-              Провести жеребьёвку
+              {{ drawButtonLabel }}
             </button>
           </div>
         </div>
@@ -1203,7 +1207,7 @@ function saveTenant() {
                 :disabled="busy || data.participants.length < 2"
                 @click="draw"
               >
-                {{ data.pairs.length ? 'Перемешать заново' : 'Провести жеребьёвку' }}
+                {{ drawButtonLabel }}
               </button>
               <button
                 type="button"
