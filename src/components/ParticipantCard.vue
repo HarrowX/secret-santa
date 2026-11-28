@@ -148,7 +148,7 @@ function save() {
           :style="{ background: accent, color: '#0b1120' }"
           :disabled="busy"
         >
-          Сохранить карточку
+          {{ `Сохранить карточку: ${form.name.trim() || person.name || 'укажите имя'}` }}
         </button>
         <button
           type="button"

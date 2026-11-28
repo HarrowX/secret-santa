@@ -107,6 +107,15 @@ async function clickAddressedCreateGame(scope, title) {
   await button.click()
 }
 
+async function expectAddressedParticipantSave(scope, label) {
+  const button = scope.getByRole('button', { name: label, exact: true })
+  await expect(button).toBeVisible()
+  await expect(button).toHaveText(label)
+  await expect(button).not.toHaveAttribute('aria-label')
+  await expect(scope.getByRole('button', { name: 'Сохранить карточку', exact: true })).toHaveCount(0)
+  return button
+}
+
 test('organizer and anonymous participants complete the game in the browser', async ({ browser }) => {
   const organizerContext = await browser.newContext()
   await organizerContext.addInitScript(() => localStorage.setItem('santa-mode', 'day'))
@@ -732,12 +741,25 @@ test('participants join by the common link and the organizer can remove a bad na
   })
   await expect(badInvite).toBeVisible()
   await organizer.getByRole('button', { name: /Глупое имя участвует/ }).click()
-  organizer.once('dialog', (dialog) => dialog.accept())
-  const removeBadName = organizer.getByRole('button', { name: 'Удалить участника Глупое имя' })
-  await expect(removeBadName).not.toHaveAttribute('aria-label')
-  await expect(removeBadName).toHaveText('Удалить участника Глупое имя')
-  await removeBadName.click()
+  await expectAddressedParticipantSave(organizer, 'Сохранить карточку: Глупое имя')
+  await organizer.getByLabel('Имя', { exact: true }).fill('Аня')
+  const saveRenamedCard = await expectAddressedParticipantSave(organizer, 'Сохранить карточку: Аня')
+  await saveRenamedCard.click()
   await expect(badInvite).toHaveCount(0)
+  const renamedInvite = organizer.getByRole('button', {
+    name: 'Скопировать ссылку-приглашение для Аня — Игра с общими приглашениями',
+    exact: true,
+  })
+  await expect(renamedInvite).toBeVisible()
+  const renamedCard = organizer.getByRole('button', { name: /Аня участвует/ })
+  await expect(renamedCard).toBeVisible()
+  await renamedCard.click()
+  organizer.once('dialog', (dialog) => dialog.accept())
+  const removeBadName = organizer.getByRole('button', { name: 'Удалить участника Аня' })
+  await expect(removeBadName).not.toHaveAttribute('aria-label')
+  await expect(removeBadName).toHaveText('Удалить участника Аня')
+  await removeBadName.click()
+  await expect(renamedInvite).toHaveCount(0)
 
   await organizerContext.close()
   await joinerContext.close()
