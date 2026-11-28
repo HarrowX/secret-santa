@@ -79,6 +79,16 @@ async function expectRecoverySubmitButton(scope, label) {
   return button
 }
 
+async function expectEmptyGamesHint(scope, hint) {
+  await expect(scope.getByText(hint, { exact: true })).toBeVisible()
+  const link = scope.getByRole('link', { name: 'Создайте первую игру', exact: true })
+  await expect(link).toBeVisible()
+  await expect(link).toHaveText('Создайте первую игру')
+  await expect(link).not.toHaveAttribute('aria-label')
+  await expect(scope.getByText('Пока нет игр.', { exact: true })).toHaveCount(0)
+  return link
+}
+
 async function expectAuthButton(scope, label) {
   const button = scope.getByRole('button', { name: label, exact: true })
   await expect(button).toBeVisible()
@@ -1202,6 +1212,7 @@ test('anonymous access is restored from a recovery code in a clean context', asy
       .getByText('Код восстановления', { exact: true }),
   ).toBeVisible()
   await expect(restored.getByRole('heading', { name: 'Мои игры и обмены' })).toBeVisible()
+  await expectEmptyGamesHint(restored, 'В этом кабинете пока нет игр.')
   const exchangesSection = restored.getByRole('heading', { name: 'Мой обмен', exact: true }).locator('xpath=../..')
   await expect(
     exchangesSection.getByText('Вы пока не участвуете в играх: здесь появятся пары после жеребьёвки.', { exact: true }),
@@ -1300,6 +1311,7 @@ test('login clears recovery codes and logout starts a fresh anonymous session', 
   await loginButton.click()
 
   await expect(page.getByText(`Вы вошли как ${email}`)).toBeVisible()
+  await expectEmptyGamesHint(page, `В аккаунте ${email} пока нет игр.`)
   await expect(codes).toHaveCount(0)
   await expect(page.getByRole('button', { name: `Открыть игру ${title}` })).toHaveCount(0)
 

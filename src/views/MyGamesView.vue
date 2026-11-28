@@ -26,6 +26,9 @@ const authAction = ref('')
 const recoveryCodes = ref([])
 const recoveryCode = ref('')
 const recoveryBusy = ref(false)
+const emptyGamesHint = computed(() =>
+  user.value?.email ? `В аккаунте ${user.value.email} пока нет игр.` : 'В этом кабинете пока нет игр.',
+)
 const emptyExchangesHint = computed(() =>
   games.value.length
     ? 'В ваших играх пока нет пар: они появятся после жеребьёвки.'
@@ -390,7 +393,7 @@ load()
             </p>
           </div>
           <p v-if="!games.length" class="text-sm opacity-50">
-            Пока нет игр.
+            <span>{{ emptyGamesHint }}</span>
             <RouterLink to="/new" class="underline">Создайте первую игру</RouterLink>.
           </p>
         </div>
