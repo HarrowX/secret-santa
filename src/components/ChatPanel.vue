@@ -242,7 +242,11 @@ async function send() {
           :style="{ background: accent, color: '#0b1120' }"
           :disabled="busy || !selectedToId || (!body.trim() && !imageUrl.trim())"
         >
-          {{ busy ? 'Отправляем сообщение…' : 'Отправить сообщение' }}
+          {{
+            busy
+              ? `Отправляем сообщение: ${selectedContact?.name || 'собеседник'}…`
+              : `Отправить сообщение: ${selectedContact?.name || 'собеседник'}`
+          }}
         </button>
       </form>
     </template>
