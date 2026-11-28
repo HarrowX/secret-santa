@@ -72,6 +72,9 @@ const emptyAnswersHint = computed(
   () =>
     `В игре «${data.value?.game?.title?.trim() || 'эта игра'}» ответы появятся после того, как участники заполнят анкеты.`,
 )
+const emptyQuestionsHint = computed(
+  () => `В игре «${data.value?.game?.title?.trim() || 'эта игра'}» пока нет вопросов.`,
+)
 const gameToken = computed(() => String(route.params.token ?? ''))
 const drawButtonLabel = computed(() => {
   const title = data.value?.game?.title?.trim() || 'эта игра'
@@ -1009,7 +1012,7 @@ function saveTenant() {
               Удалить вопрос: {{ question.title }}
             </button>
           </li>
-          <li v-if="!data.questions.length" class="opacity-50">Вопросов пока нет</li>
+          <li v-if="!data.questions.length" class="opacity-50">{{ emptyQuestionsHint }}</li>
         </ul>
         <div v-if="data.canManage" class="mt-4 grid gap-2 text-sm">
           <p class="font-semibold">Ответы</p>

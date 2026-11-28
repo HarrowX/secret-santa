@@ -105,6 +105,11 @@ async function expectEmptyAnswersHint(scope, hint) {
   await expect(scope.getByText('Добавьте участников, чтобы увидеть ответы', { exact: true })).toHaveCount(0)
 }
 
+async function expectEmptyQuestionsHint(scope, hint) {
+  await expect(scope.getByText(hint, { exact: true })).toBeVisible()
+  await expect(scope.getByText('Вопросов пока нет', { exact: true })).toHaveCount(0)
+}
+
 async function expectEmptyChatHint(scope, hint) {
   await expect(scope.getByText(hint, { exact: true })).toBeVisible()
   await expect(scope.getByText('Сообщений пока нет.', { exact: true })).toHaveCount(0)
@@ -1718,6 +1723,7 @@ test('organizer creates a choice question through the game form', async ({ brows
   await organizer.getByLabel('Название').fill('Игра с вариантами вопроса')
   await clickAddressedCreateGame(organizer, 'Игра с вариантами вопроса')
   await expect(organizer).toHaveURL(/\/game\//)
+  await expectEmptyQuestionsHint(organizer, 'В игре «Игра с вариантами вопроса» пока нет вопросов.')
 
   await expect(organizer.getByText('Название вопроса', { exact: true })).toBeVisible()
   await expect(organizer.getByText('Подсказка', { exact: true })).toBeVisible()
@@ -1740,6 +1746,9 @@ test('organizer creates a choice question through the game form', async ({ brows
   await organizer.getByLabel('Обязательно').check()
   await organizer.getByRole('button', { name: 'Добавить вопрос: Любимый цвет', exact: true }).click()
   await expect(organizer.getByText('Любимый цвет · Один выбор')).toBeVisible()
+  await expect(
+    organizer.getByText('В игре «Игра с вариантами вопроса» пока нет вопросов.', { exact: true }),
+  ).toHaveCount(0)
   await organizer.getByLabel('Название вопроса').fill('Любимые цвета')
   await organizer.getByLabel('Подсказка').fill('Например, синий и зелёный')
   await organizer.getByLabel('Тип вопроса').selectOption('multi')
