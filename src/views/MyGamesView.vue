@@ -22,6 +22,7 @@ const copyStatus = ref({})
 const authError = ref('')
 const loading = ref(true)
 const authBusy = ref(false)
+const authAction = ref('')
 const recoveryCodes = ref([])
 const recoveryCode = ref('')
 const recoveryBusy = ref(false)
@@ -84,6 +85,7 @@ async function load() {
 
 async function register() {
   authBusy.value = true
+  authAction.value = 'register'
   authError.value = ''
   try {
     await api.auth.register({ email: email.value, password: password.value })
@@ -94,11 +96,13 @@ async function register() {
     authError.value = requestError.message
   } finally {
     authBusy.value = false
+    authAction.value = ''
   }
 }
 
 async function login() {
   authBusy.value = true
+  authAction.value = 'login'
   authError.value = ''
   try {
     await api.auth.login({ email: email.value, password: password.value })
@@ -109,6 +113,7 @@ async function login() {
     authError.value = requestError.message
   } finally {
     authBusy.value = false
+    authAction.value = ''
   }
 }
 
@@ -244,7 +249,11 @@ load()
           :style="{ background: preferences.theme.accent, color: '#0b1120' }"
           :disabled="authBusy"
         >
-          Зарегистрироваться
+          {{
+            authAction === 'register'
+              ? `Создаём аккаунт: ${email.trim() || 'укажите почту'}`
+              : `Зарегистрироваться: ${email.trim() || 'укажите почту'}`
+          }}
         </button>
         <button
           type="button"
@@ -252,7 +261,11 @@ load()
           :disabled="authBusy || !email || !password"
           @click="login"
         >
-          Войти
+          {{
+            authAction === 'login'
+              ? `Входим: ${email.trim() || 'укажите почту'}`
+              : `Войти: ${email.trim() || 'укажите почту'}`
+          }}
         </button>
       </form>
       <p v-if="authError" role="alert" class="mt-2 text-sm text-rose-300">{{ authError }}</p>

@@ -71,6 +71,16 @@ async function expectRecoverySubmitButton(scope) {
   return button
 }
 
+async function expectAuthButton(scope, label) {
+  const button = scope.getByRole('button', { name: label, exact: true })
+  await expect(button).toBeVisible()
+  await expect(button).toHaveText(label)
+  await expect(button).not.toHaveAttribute('aria-label')
+  await expect(scope.getByRole('button', { name: 'Зарегистрироваться', exact: true })).toHaveCount(0)
+  await expect(scope.getByRole('button', { name: 'Войти', exact: true })).toHaveCount(0)
+  return button
+}
+
 test('organizer and anonymous participants complete the game in the browser', async ({ browser }) => {
   const organizerContext = await browser.newContext()
   await organizerContext.addInitScript(() => localStorage.setItem('santa-mode', 'day'))
@@ -1012,10 +1022,19 @@ test('login clears recovery codes and logout starts a fresh anonymous session', 
   const oldCodes = (await codes.locator('code').allInnerTexts()).map((value) => value.trim())
   expect(oldCodes[0]).toMatch(/^[0-9A-F]{32}$/)
   await expect(page.getByRole('button', { name: `Открыть игру ${title}` })).toBeVisible()
+  await expectAuthButton(page, 'Зарегистрироваться: укажите почту')
+  await expectAuthButton(page, 'Войти: укажите почту')
 
   await page.getByLabel('Email').fill(email)
   await page.getByLabel('Пароль').fill(password)
-  await page.getByRole('button', { name: 'Войти' }).click()
+  const registerButton = await expectAuthButton(page, `Зарегистрироваться: ${email}`)
+  const loginButton = await expectAuthButton(page, `Войти: ${email}`)
+  for (const button of [registerButton, loginButton]) {
+    const labelText = await button.textContent()
+    expect(labelText).not.toContain(password)
+    expect(labelText).not.toContain(oldCodes[0])
+  }
+  await loginButton.click()
 
   await expect(page.getByText(`Вы вошли как ${email}`)).toBeVisible()
   await expect(codes).toHaveCount(0)
