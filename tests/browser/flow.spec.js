@@ -51,6 +51,15 @@ async function expectSupportSubmitButton(page, label) {
   return button
 }
 
+async function expectSupportBusySubmit(page, label) {
+  const button = page.getByRole('button', { name: label, exact: true })
+  await expect(button).toBeVisible()
+  await expect(button).toHaveText(label)
+  await expect(button).not.toHaveAttribute('aria-label')
+  await expect(page.getByRole('button', { name: 'Отправляем обращение', exact: true })).toHaveCount(0)
+  return button
+}
+
 async function expectRecoveryCopyButton(scope) {
   const button = scope.getByRole('button', { name: recoveryCopyLabel, exact: true })
   await expect(button).toBeVisible()
@@ -1493,12 +1502,19 @@ test('support form sends two requests in one session', async ({ page }) => {
 
   await subject.fill('Первый вопрос')
   await body.fill('Первое обращение')
+  await page.route('**/api/support', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 700))
+    await route.continue()
+  })
   const firstResponse = page.waitForResponse(
     (response) => response.url().includes('/api/support') && response.request().method() === 'POST',
   )
   const firstSubmit = await expectSupportSubmitButton(page, 'Отправить обращение: Первый вопрос')
   await firstSubmit.click()
+  await expectSupportBusySubmit(page, 'Отправляем обращение: Первый вопрос')
+  await expect(page.getByRole('button', { name: 'Отправляем…: Первый вопрос', exact: true })).toHaveCount(0)
   const first = await firstResponse
+  await page.unroute('**/api/support')
   expect(first.status()).toBe(201)
   expect(JSON.parse(first.request().postData() ?? '{}')).toEqual({
     subject: 'Первый вопрос',
