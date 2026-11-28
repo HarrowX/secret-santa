@@ -91,6 +91,22 @@ async function expectLogoutButton(scope, email) {
   return button
 }
 
+async function expectAddressedCreateGame(scope, title) {
+  const label = `Создать игру: ${title.trim() || 'укажите название'}`
+  const main = scope.getByRole('main')
+  const button = main.getByRole('button', { name: label, exact: true })
+  await expect(button).toBeVisible()
+  await expect(button).toHaveText(label)
+  await expect(button).not.toHaveAttribute('aria-label')
+  await expect(main.getByRole('button', { name: 'Создать игру', exact: true })).toHaveCount(0)
+  return button
+}
+
+async function clickAddressedCreateGame(scope, title) {
+  const button = await expectAddressedCreateGame(scope, title)
+  await button.click()
+}
+
 test('organizer and anonymous participants complete the game in the browser', async ({ browser }) => {
   const organizerContext = await browser.newContext()
   await organizerContext.addInitScript(() => localStorage.setItem('santa-mode', 'day'))
@@ -105,8 +121,9 @@ test('organizer and anonymous participants complete the game in the browser', as
   await expect(organizer.getByLabel('Формат')).toHaveCSS('color-scheme', 'light')
   await expectDateFieldTheme(organizer, 'light', 'rgba(255, 255, 255, 0.65)', 'rgba(15, 23, 42, 0.16)', '%23334155')
   await expect(organizer.locator('.theme-decor--winter').first()).toBeVisible()
+  await expectAddressedCreateGame(organizer, '')
   await organizer.getByLabel('Название').fill('Браузерная игра')
-  await organizer.getByRole('main').getByRole('button', { name: 'Создать игру' }).click()
+  await clickAddressedCreateGame(organizer, 'Браузерная игра')
   await expect(organizer).toHaveURL(/\/game\//)
   await expect(organizer.getByRole('heading', { name: 'Браузерная игра' })).toBeVisible()
   const gameTokenPrefix = new URL(organizer.url()).pathname.split('/').filter(Boolean).pop().slice(0, 8)
@@ -582,7 +599,7 @@ test('past-game autofill button inserts the saved code into the questionnaire', 
   const origin = await organizer.evaluate(() => window.location.origin)
   await organizerContext.grantPermissions(['clipboard-read', 'clipboard-write'], { origin })
   await organizer.getByLabel('Название').fill('Первая игра')
-  await organizer.getByRole('main').getByRole('button', { name: 'Создать игру' }).click()
+  await clickAddressedCreateGame(organizer, 'Первая игра')
   await expect(organizer).toHaveURL(/\/game\//)
   const firstCommonButton = organizer.getByRole('button', {
     name: 'Скопировать общую ссылку на игру: Первая игра',
@@ -623,7 +640,7 @@ test('past-game autofill button inserts the saved code into the questionnaire', 
 
   await organizer.goto('/new')
   await organizer.getByLabel('Название').fill('Вторая игра')
-  await organizer.getByRole('main').getByRole('button', { name: 'Создать игру' }).click()
+  await clickAddressedCreateGame(organizer, 'Вторая игра')
   await expect(organizer).toHaveURL(/\/game\//)
   const secondCommonUrl = String(
     await organizer
@@ -661,7 +678,7 @@ test('participants join by the common link and the organizer can remove a bad na
 
   await organizer.goto('/new')
   await organizer.getByLabel('Название').fill('Игра с общими приглашениями')
-  await organizer.getByRole('main').getByRole('button', { name: 'Создать игру' }).click()
+  await clickAddressedCreateGame(organizer, 'Игра с общими приглашениями')
   await expect(organizer).toHaveURL(/\/game\//)
 
   await organizer.getByLabel('Название вопроса').fill('Любите ли вы читать?')
@@ -734,7 +751,7 @@ test('assistant invite is accepted in another browser context and survives page 
   const origin = await organizer.evaluate(() => window.location.origin)
   await organizerContext.grantPermissions(['clipboard-read', 'clipboard-write'], { origin })
   await organizer.getByLabel('Название').fill('Игра с помощником')
-  await organizer.getByRole('main').getByRole('button', { name: 'Создать игру' }).click()
+  await clickAddressedCreateGame(organizer, 'Игра с помощником')
   await expect(organizer).toHaveURL(/\/game\//)
   await expect(organizer.getByRole('heading', { name: 'Игра с помощником' })).toBeVisible()
   await expect(organizer.getByText('Максимум три организатора')).toBeVisible()
@@ -898,7 +915,7 @@ test('my games copies an absolute game link from the cabinet', async ({ browser 
   await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin })
 
   await page.getByLabel('Название').fill(title)
-  await page.getByRole('main').getByRole('button', { name: 'Создать игру' }).click()
+  await clickAddressedCreateGame(page, title)
   await expect(page).toHaveURL(/\/game\/[^/]+$/)
   const gameToken = new URL(page.url()).pathname.split('/').pop()
   await expect(page.getByLabel('Формат')).toHaveCSS('color-scheme', 'dark')
@@ -937,7 +954,7 @@ test('anonymous access is restored from a recovery code in a clean context', asy
   await ownerContext.grantPermissions(['clipboard-read', 'clipboard-write'], { origin })
 
   await owner.getByLabel('Название').fill(title)
-  await owner.getByRole('main').getByRole('button', { name: 'Создать игру' }).click()
+  await clickAddressedCreateGame(owner, title)
   await expect(owner).toHaveURL(/\/game\//)
 
   await owner.goto('/my')
@@ -1027,7 +1044,7 @@ test('login clears recovery codes and logout starts a fresh anonymous session', 
 
   await page.goto('/new')
   await page.getByLabel('Название').fill(title)
-  await page.getByRole('main').getByRole('button', { name: 'Создать игру' }).click()
+  await clickAddressedCreateGame(page, title)
   await expect(page).toHaveURL(/\/game\//)
 
   await page.goto('/my')
@@ -1102,7 +1119,7 @@ test('clipboard failure stays local to each copy button', async ({ browser }) =>
 
   await page.goto('/new')
   await page.getByLabel('Название').fill(title)
-  await page.getByRole('main').getByRole('button', { name: 'Создать игру' }).click()
+  await clickAddressedCreateGame(page, title)
   await expect(page).toHaveURL(/\/game\//)
   const origin = await page.evaluate(() => window.location.origin)
   const gameToken = new URL(page.url()).pathname.split('/').pop()
@@ -1180,7 +1197,7 @@ test('game copy links show local clipboard status', async ({ browser }) => {
 
   await page.goto('/new')
   await page.getByLabel('Название').fill(title)
-  await page.getByRole('main').getByRole('button', { name: 'Создать игру' }).click()
+  await clickAddressedCreateGame(page, title)
   await expect(page).toHaveURL(/\/game\//)
 
   await expect(page.getByText('Имя участника', { exact: true })).toBeVisible()
@@ -1399,7 +1416,7 @@ test('tenant warning stays on game route and clears in the cabinet', async ({ br
 
   await page.goto('/new')
   await page.getByLabel('Название').fill('Игра с предупреждением')
-  await page.getByRole('main').getByRole('button', { name: 'Создать игру' }).click()
+  await clickAddressedCreateGame(page, 'Игра с предупреждением')
   await expect(page).toHaveURL(/\/game\//)
 
   await page.route('**/api/tenants/current', (route) => route.abort())
@@ -1425,7 +1442,7 @@ test('organizer creates a choice question through the game form', async ({ brows
 
   await organizer.goto('/new')
   await organizer.getByLabel('Название').fill('Игра с вариантами вопроса')
-  await organizer.getByRole('main').getByRole('button', { name: 'Создать игру' }).click()
+  await clickAddressedCreateGame(organizer, 'Игра с вариантами вопроса')
   await expect(organizer).toHaveURL(/\/game\//)
 
   await expect(organizer.getByText('Название вопроса', { exact: true })).toBeVisible()

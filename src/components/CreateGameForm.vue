@@ -76,7 +76,11 @@ async function submit() {
           :style="{ background: accent, color: '#0b1120' }"
           :disabled="busy || !title.trim()"
         >
-          {{ busy ? 'Создаём…' : 'Создать игру' }}
+          {{
+            busy
+              ? `Создаём игру: ${title.trim() || 'укажите название'}…`
+              : `Создать игру: ${title.trim() || 'укажите название'}`
+          }}
         </button>
       </div>
 
