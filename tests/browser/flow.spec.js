@@ -2,8 +2,6 @@ import { test, expect } from '@playwright/test'
 import { themes } from '../../src/data/themes.js'
 import { MAX_ORGANIZERS, MAX_QUESTIONS } from '../../limits.js'
 
-const recoveryCopyLabel = 'Скопировать код восстановления: для входа в другом браузере'
-
 async function expectDateFieldTheme(page, colorScheme, backgroundColor, borderColor, calendarColor) {
   const dateField = page.getByLabel('Дата обмена')
   await expect(dateField).toHaveCSS('color-scheme', colorScheme)
@@ -60,12 +58,15 @@ async function expectSupportBusySubmit(page, label) {
 }
 
 async function expectRecoveryCopyButton(scope) {
-  const button = scope.getByRole('button', { name: recoveryCopyLabel, exact: true })
+  const code = String(await scope.locator('code').first().textContent()).trim()
+  const label = `Скопировать код восстановления: ••••${code.slice(-4)}`
+  const button = scope.getByRole('button', { name: label, exact: true })
+  await expect(button).toHaveCount(1)
   await expect(button).toBeVisible()
-  await expect(button).toHaveText(recoveryCopyLabel)
+  await expect(button).toHaveText(label)
   await expect(button).not.toHaveAttribute('aria-label')
   await expect(scope.getByRole('button', { name: 'Скопировать код восстановления', exact: true })).toHaveCount(0)
-  expect(await button.textContent()).not.toMatch(/[0-9A-F]{32}/)
+  expect(await button.textContent()).not.toContain(code)
   return button
 }
 
@@ -1187,7 +1188,6 @@ test('anonymous access is restored from a recovery code in a clean context', asy
     ownerCodes.getByText('Сохраните код: он вернёт доступ к играм в другом браузере.', { exact: true }),
   ).toHaveCount(0)
   const copyButton = await expectRecoveryCopyButton(ownerCodes)
-  await expect(ownerCodes.getByRole('button', { name: recoveryCopyLabel, exact: true })).toHaveCount(1)
   await copyButton.click()
   const recoveryCode = await owner.evaluate(() => navigator.clipboard.readText())
   expect(recoveryCode).toMatch(/^[0-9A-F]{32}$/)
@@ -1264,7 +1264,6 @@ test('anonymous access is restored from a recovery code in a clean context', asy
   await expect(restoredCodes).toHaveAttribute('aria-labelledby', restoredCodesTitleId)
   await expect(restoredCodes).not.toHaveAttribute('aria-labelledby', 'recovery-codes-title')
   await expectRecoveryCopyButton(restoredCodes)
-  await expect(restoredCodes.getByRole('button', { name: recoveryCopyLabel, exact: true })).toHaveCount(1)
   const restoredCodeValues = await restoredCodes.locator('code').allInnerTexts()
   expect(restoredCodeValues.map((value) => value.trim())).not.toContain(recoveryCode)
   expect(restoredCodeValues[0].trim()).toMatch(/^[0-9A-F]{32}$/)
@@ -1298,7 +1297,6 @@ test('login clears recovery codes and logout starts a fresh anonymous session', 
   await expect(page.getByText('Пароль', { exact: true })).toBeVisible()
   const codes = page.getByRole('region', { name: 'Код восстановления' })
   await expectRecoveryCopyButton(codes)
-  await expect(codes.getByRole('button', { name: recoveryCopyLabel, exact: true })).toHaveCount(1)
   const oldCodes = (await codes.locator('code').allInnerTexts()).map((value) => value.trim())
   expect(oldCodes[0]).toMatch(/^[0-9A-F]{32}$/)
   await expect(page.getByRole('button', { name: `Открыть игру ${title}` })).toBeVisible()
@@ -1328,7 +1326,6 @@ test('login clears recovery codes and logout starts a fresh anonymous session', 
 
   const freshCodes = page.getByRole('region', { name: 'Код восстановления' })
   await expectRecoveryCopyButton(freshCodes)
-  await expect(freshCodes.getByRole('button', { name: recoveryCopyLabel, exact: true })).toHaveCount(1)
   const freshCodeValues = (await freshCodes.locator('code').allInnerTexts()).map((value) => value.trim())
   expect(freshCodeValues[0]).toMatch(/^[0-9A-F]{32}$/)
   expect(freshCodeValues).not.toEqual(oldCodes)

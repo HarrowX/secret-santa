@@ -300,7 +300,7 @@ load()
                 class="text-xs underline opacity-70 transition hover:opacity-100"
                 @click="copyCode(code)"
               >
-                Скопировать код восстановления: для входа в другом браузере
+                Скопировать код восстановления: ••••{{ code.trim().slice(-4) }}
               </button>
             </div>
             <p
