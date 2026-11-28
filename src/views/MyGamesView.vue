@@ -313,7 +313,11 @@ load()
           :style="{ background: preferences.theme.accent, color: '#0b1120' }"
           :disabled="recoveryBusy || !recoveryCode.trim()"
         >
-          Восстановить доступ
+          {{
+            recoveryBusy
+              ? 'Восстанавливаем доступ: по коду восстановления'
+              : 'Восстановить доступ: по коду восстановления'
+          }}
         </button>
       </div>
     </form>

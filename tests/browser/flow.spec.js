@@ -3,6 +3,7 @@ import { themes } from '../../src/data/themes.js'
 import { MAX_ORGANIZERS, MAX_QUESTIONS } from '../../limits.js'
 
 const recoveryCopyLabel = 'Скопировать код восстановления: для входа в другом браузере'
+const recoverySubmitLabel = 'Восстановить доступ: по коду восстановления'
 
 async function expectDateFieldTheme(page, colorScheme, backgroundColor, borderColor, calendarColor) {
   const dateField = page.getByLabel('Дата обмена')
@@ -56,6 +57,16 @@ async function expectRecoveryCopyButton(scope) {
   await expect(button).toHaveText(recoveryCopyLabel)
   await expect(button).not.toHaveAttribute('aria-label')
   await expect(scope.getByRole('button', { name: 'Скопировать код восстановления', exact: true })).toHaveCount(0)
+  expect(await button.textContent()).not.toMatch(/[0-9A-F]{32}/)
+  return button
+}
+
+async function expectRecoverySubmitButton(scope) {
+  const button = scope.getByRole('button', { name: recoverySubmitLabel, exact: true })
+  await expect(button).toBeVisible()
+  await expect(button).toHaveText(recoverySubmitLabel)
+  await expect(button).not.toHaveAttribute('aria-label')
+  await expect(scope.getByRole('button', { name: 'Восстановить доступ', exact: true })).toHaveCount(0)
   expect(await button.textContent()).not.toMatch(/[0-9A-F]{32}/)
   return button
 }
@@ -944,8 +955,12 @@ test('anonymous access is restored from a recovery code in a clean context', asy
   const recoveryResponsePromise = restored.waitForResponse(
     (response) => response.url().includes('/api/auth/recovery') && response.request().method() === 'POST',
   )
-  await restored.getByRole('textbox', { name: 'Код восстановления' }).fill(recoveryCode)
-  await restored.getByRole('button', { name: 'Восстановить доступ' }).click()
+  const recoveryButton = await expectRecoverySubmitButton(restored)
+  await expect(recoveryButton).toBeDisabled()
+  expect(await recoveryButton.textContent()).not.toContain(recoveryCode)
+  await recoveryInput.fill(recoveryCode)
+  const readyRecoveryButton = await expectRecoverySubmitButton(restored)
+  await readyRecoveryButton.click()
   const recoveryResponse = await recoveryResponsePromise
   expect(recoveryResponse.status()).toBe(200)
 
