@@ -1235,7 +1235,7 @@ function saveTenant() {
               </button>
             </li>
             <li v-if="!data.pairs.length" class="opacity-50">
-              Пары появятся после жеребьёвки. Нажмите «Провести жеребьёвку», когда все участники будут готовы.
+              Пары появятся после жеребьёвки. Нажмите «{{ drawButtonLabel }}», когда все участники будут готовы.
             </li>
           </ol>
           <p v-if="errors.pairs" role="alert" class="mt-2 text-sm text-rose-300">{{ errors.pairs }}</p>

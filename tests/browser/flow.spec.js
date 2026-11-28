@@ -404,8 +404,14 @@ test('organizer and anonymous participants complete the game in the browser', as
   await expectAddressedDrawButton(organizerCard, 'Провести жеребьёвку: Браузерная игра')
   await expectAddressedDrawButton(pairsCard, 'Провести жеребьёвку: Браузерная игра')
   await expect(pairsCard.locator('ol > li').first()).toHaveText(
-    'Пары появятся после жеребьёвки. Нажмите «Провести жеребьёвку», когда все участники будут готовы.',
+    'Пары появятся после жеребьёвки. Нажмите «Провести жеребьёвку: Браузерная игра», когда все участники будут готовы.',
   )
+  await expect(
+    pairsCard.getByText(
+      'Пары появятся после жеребьёвки. Нажмите «Провести жеребьёвку», когда все участники будут готовы.',
+      { exact: true },
+    ),
+  ).toHaveCount(0)
   await expect(pairsCard.getByText('Пары ещё не распределены', { exact: false })).toHaveCount(0)
 
   for (const [name, text] of [
@@ -651,8 +657,14 @@ test('organizer and anonymous participants complete the game in the browser', as
   await expect(exclusionRow.getByRole('button', { name: 'Убрать', exact: true })).toHaveCount(0)
   await clearPairsInExclusions.click()
   await expect(pairsCard.locator('ol > li').first()).toHaveText(
-    'Пары появятся после жеребьёвки. Нажмите «Провести жеребьёвку», когда все участники будут готовы.',
+    'Пары появятся после жеребьёвки. Нажмите «Провести жеребьёвку: Браузерная игра», когда все участники будут готовы.',
   )
+  await expect(
+    pairsCard.getByText(
+      'Пары появятся после жеребьёвки. Нажмите «Провести жеребьёвку», когда все участники будут готовы.',
+      { exact: true },
+    ),
+  ).toHaveCount(0)
   await expect(pairsCard.getByRole('button', { name: clearPairsLabel, exact: true })).toBeDisabled()
   await expect(exclusionText).toBeVisible()
   await removeExclusion.click()
