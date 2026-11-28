@@ -216,7 +216,7 @@ load()
           class="rounded-full border border-white/20 px-4 py-2 text-sm transition hover:bg-white/10"
           @click="logout"
         >
-          Выйти
+          Выйти из аккаунта: {{ user?.email || 'этот аккаунт' }}
         </button>
       </div>
       <form v-if="!user?.email" class="mt-4 grid gap-2 sm:grid-cols-[2fr_1fr_auto_auto]" @submit.prevent="register">
