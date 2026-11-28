@@ -30,6 +30,15 @@ async function clickAddressedCardSubmit(page, label) {
   await button.click()
 }
 
+async function expectSupportAgainButton(page, label) {
+  const button = page.getByRole('button', { name: label, exact: true })
+  await expect(button).toBeVisible()
+  await expect(button).toHaveText(label)
+  await expect(button).not.toHaveAttribute('aria-label')
+  await expect(page.getByRole('button', { name: 'Написать ещё', exact: true })).toHaveCount(0)
+  return button
+}
+
 test('organizer and anonymous participants complete the game in the browser', async ({ browser }) => {
   const organizerContext = await browser.newContext()
   await organizerContext.addInitScript(() => localStorage.setItem('santa-mode', 'day'))
@@ -1186,9 +1195,8 @@ test('support form sends two requests in one session', async ({ page }) => {
     body: 'Первое обращение',
   })
   await expect(confirmation).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Написать ещё' })).toBeVisible()
-
-  await page.getByRole('button', { name: 'Написать ещё' }).click()
+  const supportAgain = await expectSupportAgainButton(page, 'Написать ещё: Первый вопрос')
+  await supportAgain.click()
   await expect(email).toHaveValue('')
   await expect(subject).toHaveValue('')
   await expect(body).toHaveValue('')
@@ -1209,6 +1217,7 @@ test('support form sends two requests in one session', async ({ page }) => {
     body: 'Второе обращение',
   })
   await expect(confirmation).toBeVisible()
+  await expectSupportAgainButton(page, 'Написать ещё: Второй вопрос')
 })
 
 test('randomizer draws pairs and reports clipboard status', async ({ browser }) => {

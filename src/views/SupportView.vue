@@ -9,6 +9,7 @@ const subject = ref('')
 const body = ref('')
 const busy = ref(false)
 const sent = ref(false)
+const sentSubject = ref('')
 const error = ref('')
 
 async function submit() {
@@ -19,6 +20,7 @@ async function submit() {
     if (!payload.email.trim()) delete payload.email
     await api.support.send(payload)
     sent.value = true
+    sentSubject.value = subject.value
     email.value = ''
     subject.value = ''
     body.value = ''
@@ -35,6 +37,7 @@ function startNew() {
   body.value = ''
   error.value = ''
   sent.value = false
+  sentSubject.value = ''
 }
 </script>
 
@@ -47,7 +50,7 @@ function startNew() {
       <div v-if="sent" role="status" class="mt-6 rounded-xl border border-emerald-400/30 bg-emerald-400/10 p-4 text-sm">
         <p>Обращение отправлено. Если вы указали почту, мы ответим на неё.</p>
         <button type="button" class="mt-3 text-sm underline opacity-70 transition hover:opacity-100" @click="startNew">
-          Написать ещё
+          Написать ещё: {{ sentSubject || 'обращение' }}
         </button>
       </div>
 
