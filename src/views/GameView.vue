@@ -744,7 +744,7 @@ function saveTenant() {
             :style="{ background: preferences.theme.accent, color: '#0b1120' }"
             :disabled="busy"
           >
-            Сохранить настройки
+            {{ `Сохранить настройки: ${settings.title.trim() || 'укажите название'}` }}
           </button>
         </form>
 

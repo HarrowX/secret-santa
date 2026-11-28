@@ -116,6 +116,15 @@ async function expectAddressedParticipantSave(scope, label) {
   return button
 }
 
+async function expectAddressedSettingsSave(scope, label) {
+  const button = scope.getByRole('button', { name: label, exact: true })
+  await expect(button).toBeVisible()
+  await expect(button).toHaveText(label)
+  await expect(button).not.toHaveAttribute('aria-label')
+  await expect(scope.getByRole('button', { name: 'Сохранить настройки', exact: true })).toHaveCount(0)
+  return button
+}
+
 test('organizer and anonymous participants complete the game in the browser', async ({ browser }) => {
   const organizerContext = await browser.newContext()
   await organizerContext.addInitScript(() => localStorage.setItem('santa-mode', 'day'))
@@ -594,6 +603,20 @@ test('organizer and anonymous participants complete the game in the browser', as
   await expect(exclusionText).toBeVisible()
   await removeExclusion.click()
   await expect(exclusionRow).toHaveCount(0)
+
+  await expectAddressedSettingsSave(organizer, 'Сохранить настройки: Браузерная игра')
+  await organizer.getByLabel('Название', { exact: true }).fill('Браузерная игра: настройки')
+  const saveRenamedSettings = await expectAddressedSettingsSave(
+    organizer,
+    'Сохранить настройки: Браузерная игра: настройки',
+  )
+  const settingsResponse = organizer.waitForResponse(
+    (response) => response.url().includes('/games/') && response.request().method() === 'PATCH',
+  )
+  await saveRenamedSettings.click()
+  expect((await settingsResponse).status()).toBe(200)
+  await expect(organizer.getByRole('heading', { name: 'Браузерная игра: настройки' })).toBeVisible()
+  await expect(organizer.getByLabel('Название', { exact: true })).toHaveValue('Браузерная игра: настройки')
 
   await organizerContext.close()
   await aniaContext.close()
