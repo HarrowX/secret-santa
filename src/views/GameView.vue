@@ -62,6 +62,9 @@ const questionOptions = ref('')
 const questionType = ref('text')
 const questionRequired = ref(false)
 const questionCount = computed(() => data.value?.questions?.length ?? 0)
+const emptyParticipantsHint = computed(
+  () => `В игре «${data.value?.game?.title?.trim() || 'эта игра'}» пока нет участников.`,
+)
 const gameToken = computed(() => String(route.params.token ?? ''))
 const drawButtonLabel = computed(() => {
   const title = data.value?.game?.title?.trim() || 'эта игра'
@@ -1195,7 +1198,7 @@ function saveTenant() {
             <ul v-else class="grid gap-1 text-sm">
               <li v-for="person in data.participants" :key="person.id">{{ person.name }}</li>
             </ul>
-            <p v-if="!data.participants.length" class="text-sm opacity-50">Пока никто не присоединился</p>
+            <p v-if="!data.participants.length" class="text-sm opacity-50">{{ emptyParticipantsHint }}</p>
             <p v-if="errors['participant-card']" role="alert" class="text-sm text-rose-300">
               {{ errors['participant-card'] }}
             </p>
