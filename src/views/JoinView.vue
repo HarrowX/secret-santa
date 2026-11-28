@@ -343,7 +343,13 @@ async function saveAnswers(payload) {
             :style="{ background: preferences.theme.accent, color: '#0b1120' }"
             :disabled="submitting"
           >
-            {{ submitting ? 'Сохраняем…' : invite.participant.filled ? 'Обновить карточку' : 'Подтвердить участие' }}
+            {{
+              submitting
+                ? `Сохраняем…: ${invite.game?.title || 'игра'}`
+                : invite.participant.filled
+                  ? `Обновить карточку: ${invite.game?.title || 'игра'}`
+                  : `Подтвердить участие: ${invite.game?.title || 'игра'}`
+            }}
           </button>
         </form>
 
