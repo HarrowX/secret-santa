@@ -579,7 +579,9 @@ function saveTenant() {
               :disabled="busy"
               @click="drawNew"
             >
-              Жеребьёвка для новых участников: {{ pendingParticipants.length }}
+              Жеребьёвка для новых участников: {{ pendingParticipants.length }} в игре «{{
+                data.game?.title?.trim() || 'эта игра'
+              }}»
             </button>
             <button
               type="button"

@@ -617,12 +617,14 @@ test('organizer and anonymous participants complete the game in the browser', as
 
   await organizer.getByLabel('Список имён через запятую').fill('Вика, Дима')
   await organizer.getByRole('button', { name: 'Добавить список: Вика, Дима', exact: true }).click()
-  const newDrawButton = organizer.getByRole('button', {
-    name: 'Жеребьёвка для новых участников: 2',
-    exact: true,
-  })
+  const newDrawLabel = 'Жеребьёвка для новых участников: 2 в игре «Браузерная игра»'
+  const newDrawButton = organizer.getByRole('button', { name: newDrawLabel, exact: true })
   await expect(newDrawButton).toBeVisible()
-  await expect(newDrawButton).toHaveText('Жеребьёвка для новых участников: 2')
+  await expect(newDrawButton).toHaveText(newDrawLabel)
+  await expect(newDrawButton).not.toHaveAttribute('aria-label')
+  await expect(organizer.getByRole('button', { name: 'Жеребьёвка для новых участников: 2', exact: true })).toHaveCount(
+    0,
+  )
   await expect(organizer.getByRole('button', { name: 'Доп. жеребьёвка', exact: false })).toHaveCount(0)
 
   await expect(
