@@ -63,6 +63,11 @@ const questionType = ref('text')
 const questionRequired = ref(false)
 const questionCount = computed(() => data.value?.questions?.length ?? 0)
 const gameToken = computed(() => String(route.params.token ?? ''))
+const selectedPastGame = computed(() => {
+  if (!pastGameId.value) return null
+  const pastId = Number(pastGameId.value)
+  return pastGames.value.find((game) => Number(game.id) === pastId)
+})
 const selectedReminderNames = computed(() => {
   const selected = new Set(reminderRecipients.value.map(Number))
   return (data.value?.participants ?? []).filter((person) => selected.has(person.id)).map((person) => person.name)
@@ -1043,7 +1048,7 @@ function saveTenant() {
             class="rounded-xl border border-white/20 px-4 py-2 text-sm font-semibold transition hover:bg-white/10 disabled:opacity-50"
             :disabled="busy || !pastGameId"
           >
-            Импортировать пары
+            {{ `Импортировать пары из игры: ${selectedPastGame?.title?.trim() || 'выберите прошлую игру'}` }}
           </button>
         </form>
         <p v-if="errors.past" role="alert" class="mt-2 text-sm text-rose-300">{{ errors.past }}</p>

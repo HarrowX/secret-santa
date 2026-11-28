@@ -143,6 +143,15 @@ async function expectAddressedReminderSubmit(scope, label) {
   return button
 }
 
+async function expectAddressedPastImport(scope, label) {
+  const button = scope.getByRole('button', { name: label, exact: true })
+  await expect(button).toBeVisible()
+  await expect(button).toHaveText(label)
+  await expect(button).not.toHaveAttribute('aria-label')
+  await expect(scope.getByRole('button', { name: 'Импортировать пары', exact: true })).toHaveCount(0)
+  return button
+}
+
 test('organizer and anonymous participants complete the game in the browser', async ({ browser }) => {
   const organizerContext = await browser.newContext()
   await organizerContext.addInitScript(() => localStorage.setItem('santa-mode', 'day'))
@@ -724,6 +733,72 @@ test('past-game autofill button inserts the saved code into the questionnaire', 
   await pastCodeField.fill('')
   await autofillButton.click()
   await expect(pastCodeField).toHaveValue(savedCode)
+
+  await organizerContext.close()
+  await participantContext.close()
+})
+
+test('past pairs import button is addressed by the selected game', async ({ browser }) => {
+  const organizerContext = await browser.newContext()
+  const organizer = await organizerContext.newPage()
+
+  await organizer.goto('/new')
+  await organizer.getByLabel('Название').fill('Прошлая игра для импорта')
+  await clickAddressedCreateGame(organizer, 'Прошлая игра для импорта')
+  await expect(organizer).toHaveURL(/\/game\//)
+  const commonGameButton = organizer.getByRole('button', {
+    name: 'Скопировать общую ссылку на игру: Прошлая игра для импорта',
+    exact: true,
+  })
+  await expect(commonGameButton).toBeVisible()
+  const commonGameUrl = String(await commonGameButton.locator('xpath=..').locator('span').textContent()).trim()
+  const commonGamePath = new URL(commonGameUrl).pathname
+
+  const participantContext = await browser.newContext()
+  const participant = await participantContext.newPage()
+  await participant.goto(commonGamePath)
+  await participant.getByLabel('Ваше имя').fill('Аня')
+  await participant.getByRole('button', { name: 'Присоединиться к игре: Аня', exact: true }).click()
+  await expect(participant).toHaveURL(/\/join\//)
+  await participant.goto(commonGamePath)
+  await participant.getByRole('button', { name: 'Открыть мою карточку: Прошлая игра для импорта', exact: true }).click()
+  await expect(participant).toHaveURL(/\/join\//)
+  await clickAddressedCardSubmit(participant, 'Подтвердить участие: Прошлая игра для импорта')
+  await expect(participant.getByText('Вы в игре')).toBeVisible()
+
+  await organizer.getByLabel('Имя участника').fill('Борис')
+  await organizer.getByRole('button', { name: 'Добавить участника: Борис', exact: true }).click()
+  const pastPairsCard = organizer.getByRole('heading', { name: 'Пары', exact: true }).locator('xpath=../..')
+  await pastPairsCard.getByRole('button', { name: 'Провести жеребьёвку', exact: true }).click()
+  await expect(pastPairsCard.getByRole('button', { name: 'Перемешать заново', exact: true })).toBeVisible()
+
+  await participant.goto('/new')
+  await participant.getByLabel('Название').fill('Новая игра для импорта')
+  await clickAddressedCreateGame(participant, 'Новая игра для импорта')
+  await expect(participant).toHaveURL(/\/game\//)
+  const pastGamesSection = participant
+    .getByRole('heading', { name: 'Прошлые игры', exact: true })
+    .locator('xpath=../..')
+  await expect(pastGamesSection.getByText('Импортировано пар: 0', { exact: true })).toBeVisible()
+  const emptyPastImport = await expectAddressedPastImport(
+    pastGamesSection,
+    'Импортировать пары из игры: выберите прошлую игру',
+  )
+  await expect(emptyPastImport).toBeDisabled()
+  await pastGamesSection
+    .getByLabel('Прошлая игра для импорта пар')
+    .selectOption({ label: 'Прошлая игра для импорта · без даты' })
+  const pastImport = await expectAddressedPastImport(
+    pastGamesSection,
+    'Импортировать пары из игры: Прошлая игра для импорта',
+  )
+  await expect(pastImport).toBeEnabled()
+  const importResponse = participant.waitForResponse(
+    (response) => response.url().includes('/past-pairs/import') && response.request().method() === 'POST',
+  )
+  await pastImport.click()
+  expect((await importResponse).status()).toBe(201)
+  await expect(pastGamesSection.getByText('Импортировано пар: 2', { exact: true })).toBeVisible()
 
   await organizerContext.close()
   await participantContext.close()
