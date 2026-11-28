@@ -11,6 +11,23 @@ const error = ref('')
 const copyStatus = ref('')
 const busy = ref(false)
 const pairCountLabel = computed(() => plural(pairs.value.length, ['пара', 'пары', 'пар']))
+const randomizerNames = computed(() => {
+  const seen = new Set()
+  return names.value
+    .split(/[,\n]/)
+    .map((name) => name.trim())
+    .filter((name) => {
+      const key = name.toLocaleLowerCase('ru')
+      if (!name || seen.has(key)) return false
+      seen.add(key)
+      return true
+    })
+    .slice(0, 100)
+})
+const randomizerDrawLabel = computed(() => {
+  const label = randomizerNames.value.join(', ') || 'введите имена'
+  return busy.value ? `Проводим жеребьёвку: ${label}` : `Провести жеребьёвку: ${label}`
+})
 
 async function draw() {
   busy.value = true
@@ -61,7 +78,7 @@ async function copyResult() {
           :style="{ background: preferences.theme.accent, color: '#0b1120' }"
           :disabled="busy || !names.trim()"
         >
-          {{ busy ? 'Проводим жеребьёвку…' : 'Провести жеребьёвку' }}
+          {{ randomizerDrawLabel }}
         </button>
       </form>
       <p v-if="error" role="alert" class="mt-3 text-sm text-rose-300">{{ error }}</p>

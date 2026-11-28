@@ -162,6 +162,15 @@ async function expectAddressedDrawButton(scope, label) {
   return button
 }
 
+async function expectAddressedRandomizerDraw(scope, label) {
+  const button = scope.getByRole('button', { name: label, exact: true })
+  await expect(button).toBeVisible()
+  await expect(button).toHaveText(label)
+  await expect(button).not.toHaveAttribute('aria-label')
+  await expect(scope.getByRole('button', { name: 'Провести жеребьёвку', exact: true })).toHaveCount(0)
+  return button
+}
+
 test('organizer and anonymous participants complete the game in the browser', async ({ browser }) => {
   const organizerContext = await browser.newContext()
   await organizerContext.addInitScript(() => localStorage.setItem('santa-mode', 'day'))
@@ -1521,9 +1530,11 @@ test('randomizer draws pairs and reports clipboard status', async ({ browser }) 
   ).toBeVisible()
   await expect(page.getByLabel('Имена участников')).toHaveAttribute('placeholder', 'Аня, Борис, Вика')
   await expect(page.getByLabel('Имена участников')).not.toHaveAttribute('aria-label')
+  const emptyDrawButton = await expectAddressedRandomizerDraw(page, 'Провести жеребьёвку: введите имена')
+  await expect(emptyDrawButton).toBeDisabled()
   await page.getByPlaceholder('Аня, Борис, Вика').fill('Аня, Борис, Вика')
-  const drawButton = page.getByRole('button', { name: 'Провести жеребьёвку', exact: true })
-  await expect(drawButton).toBeVisible()
+  const drawButton = await expectAddressedRandomizerDraw(page, 'Провести жеребьёвку: Аня, Борис, Вика')
+  await expect(drawButton).toBeEnabled()
   await expect(page.getByRole('button', { name: 'Перемешать', exact: false })).toHaveCount(0)
   await drawButton.click()
 
