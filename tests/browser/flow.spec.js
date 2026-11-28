@@ -125,6 +125,15 @@ async function expectAddressedSettingsSave(scope, label) {
   return button
 }
 
+async function expectAddressedClearPairs(scope, label) {
+  const button = scope.getByRole('button', { name: label, exact: true })
+  await expect(button).toBeVisible()
+  await expect(button).toHaveText(label)
+  await expect(button).not.toHaveAttribute('aria-label')
+  await expect(scope.getByRole('button', { name: 'Очистить пары, оставить исключения', exact: true })).toHaveCount(0)
+  return button
+}
+
 test('organizer and anonymous participants complete the game in the browser', async ({ browser }) => {
   const organizerContext = await browser.newContext()
   await organizerContext.addInitScript(() => localStorage.setItem('santa-mode', 'day'))
@@ -405,12 +414,12 @@ test('organizer and anonymous participants complete the game in the browser', as
   await expect(pairsCard.getByRole('button', { name: 'Перемешать заново', exact: true })).toBeVisible()
   await expect(pairsCard.getByRole('button', { name: 'Провести жеребьёвку', exact: false })).toHaveCount(0)
   const exclusionsHeading = organizer.getByRole('heading', { name: 'Исключения и ручные пары', exact: true })
-  const clearPairsLabel = 'Очистить пары, оставить исключения'
-  const clearPairsInExclusions = exclusionsHeading
-    .locator('xpath=../..')
-    .getByRole('button', { name: clearPairsLabel, exact: true })
-  await expect(clearPairsInExclusions).toBeVisible()
-  await expect(pairsCard.getByRole('button', { name: clearPairsLabel, exact: true })).toBeVisible()
+  const clearPairsLabel = 'Очистить пары: Браузерная игра (исключения останутся)'
+  const clearPairsInExclusions = await expectAddressedClearPairs(
+    exclusionsHeading.locator('xpath=../..'),
+    clearPairsLabel,
+  )
+  await expectAddressedClearPairs(pairsCard, clearPairsLabel)
   await expect(organizer.getByRole('button', { name: 'Сбросить пары', exact: false })).toHaveCount(0)
 
   await expect(pairsCard.getByRole('button', { name: 'Показать пару', exact: true })).toHaveCount(0)

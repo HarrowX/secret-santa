@@ -1062,7 +1062,7 @@ function saveTenant() {
             :disabled="busy || !data.pairs.length"
             @click="resetPairs"
           >
-            Очистить пары, оставить исключения
+            {{ `Очистить пары: ${data.game?.title?.trim() || 'эта игра'} (исключения останутся)` }}
           </button>
         </div>
 
@@ -1201,7 +1201,7 @@ function saveTenant() {
                 :disabled="busy || !data.pairs.length"
                 @click="resetPairs"
               >
-                Очистить пары, оставить исключения
+                {{ `Очистить пары: ${data.game?.title?.trim() || 'эта игра'} (исключения останутся)` }}
               </button>
             </div>
           </div>
