@@ -95,6 +95,11 @@ async function expectEmptyParticipantsHint(scope, hint) {
   await expect(scope.getByText('Пока никто не присоединился', { exact: true })).toHaveCount(0)
 }
 
+async function expectEmptyExclusionsHint(scope, hint) {
+  await expect(scope.getByText(hint, { exact: true })).toBeVisible()
+  await expect(scope.getByText('Исключений пока нет', { exact: true })).toHaveCount(0)
+}
+
 async function expectEmptyChatHint(scope, hint) {
   await expect(scope.getByText(hint, { exact: true })).toBeVisible()
   await expect(scope.getByText('Сообщений пока нет.', { exact: true })).toHaveCount(0)
@@ -220,6 +225,7 @@ test('organizer and anonymous participants complete the game in the browser', as
   await expect(organizer).toHaveURL(/\/game\//)
   await expect(organizer.getByRole('heading', { name: 'Браузерная игра' })).toBeVisible()
   await expectEmptyParticipantsHint(organizer, 'В игре «Браузерная игра» пока нет участников.')
+  await expectEmptyExclusionsHint(organizer, 'В игре «Браузерная игра» пока нет исключений.')
   const gameTokenPrefix = new URL(organizer.url()).pathname.split('/').filter(Boolean).pop().slice(0, 8)
   const gameHeader = organizer.getByRole('heading', { name: 'Браузерная игра' }).locator('xpath=..')
   await expect(gameHeader.getByText('Игра', { exact: true })).toBeVisible()
@@ -689,6 +695,7 @@ test('organizer and anonymous participants complete the game in the browser', as
   await expect(createExclusion).toBeVisible()
   await expect(organizer.getByRole('button', { name: 'Исключить', exact: true })).toHaveCount(0)
   await createExclusion.click()
+  await expect(organizer.getByText('В игре «Браузерная игра» пока нет исключений.', { exact: true })).toHaveCount(0)
   const exclusionText = organizer.getByText('Аня не дарит Борис', { exact: true })
   const exclusionRow = exclusionText.locator('xpath=..')
   const removeExclusion = exclusionRow.getByRole('button', {

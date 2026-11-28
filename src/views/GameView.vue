@@ -65,6 +65,9 @@ const questionCount = computed(() => data.value?.questions?.length ?? 0)
 const emptyParticipantsHint = computed(
   () => `В игре «${data.value?.game?.title?.trim() || 'эта игра'}» пока нет участников.`,
 )
+const emptyExclusionsHint = computed(
+  () => `В игре «${data.value?.game?.title?.trim() || 'эта игра'}» пока нет исключений.`,
+)
 const gameToken = computed(() => String(route.params.token ?? ''))
 const drawButtonLabel = computed(() => {
   const title = data.value?.game?.title?.trim() || 'эта игра'
@@ -1138,7 +1141,7 @@ function saveTenant() {
               {{ participantName(item.to_id) }}
             </button>
           </li>
-          <li v-if="!data.exclusions.length" class="opacity-50">Исключений пока нет</li>
+          <li v-if="!data.exclusions.length" class="opacity-50">{{ emptyExclusionsHint }}</li>
         </ul>
 
         <form class="mt-4 grid gap-2 sm:grid-cols-[1fr_1fr_auto]" @submit.prevent="setPair">
