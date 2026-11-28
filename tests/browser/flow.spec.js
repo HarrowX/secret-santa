@@ -475,17 +475,24 @@ test('organizer and anonymous participants complete the game in the browser', as
   await ania.getByLabel('Ссылка на изображение (необязательно)').fill('https://example.com/gift.jpg')
   await chatSubmitButton.click()
   await expect(ania.getByText('Привет, Борис!')).toBeVisible()
-  const imageLink = ania.getByRole('link', { name: 'Открыть изображение (внешняя ссылка)' })
-  await expect(imageLink).toHaveText('Открыть изображение (внешняя ссылка)')
+  const imageLabel = `Открыть изображение: ${contactName}`
+  const imageLink = ania.getByRole('link', { name: imageLabel, exact: true })
+  await expect(imageLink).toBeVisible()
+  await expect(imageLink).toHaveText(imageLabel)
   await expect(imageLink).not.toHaveAttribute('aria-label')
+  await expect(ania.getByRole('link', { name: 'Открыть изображение (внешняя ссылка)', exact: true })).toHaveCount(0)
   await expect(imageLink).toHaveAttribute('href', 'https://example.com/gift.jpg')
 
   await boris.reload()
   await expect(boris.getByText('Привет, Борис!')).toBeVisible()
-  await expect(boris.getByRole('link', { name: 'Открыть изображение (внешняя ссылка)' })).toHaveAttribute(
-    'href',
-    'https://example.com/gift.jpg',
-  )
+  const borisContactName = (await boris.getByLabel('Собеседник').locator('option:checked').textContent()).trim()
+  const borisImageLabel = `Открыть изображение: ${borisContactName}`
+  const borisImageLink = boris.getByRole('link', { name: borisImageLabel, exact: true })
+  await expect(borisImageLink).toBeVisible()
+  await expect(borisImageLink).toHaveText(borisImageLabel)
+  await expect(borisImageLink).not.toHaveAttribute('aria-label')
+  await expect(boris.getByRole('link', { name: 'Открыть изображение (внешняя ссылка)', exact: true })).toHaveCount(0)
+  await expect(borisImageLink).toHaveAttribute('href', 'https://example.com/gift.jpg')
 
   const remindersSection = organizer
     .getByRole('heading', { name: 'Массовые напоминания', exact: true })

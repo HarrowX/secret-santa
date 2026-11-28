@@ -204,7 +204,7 @@ async function send() {
               referrerpolicy="no-referrer"
               class="underline"
             >
-              Открыть изображение (внешняя ссылка)
+              Открыть изображение: {{ selectedContact?.name || 'собеседник' }}
             </a>
             <span class="opacity-60">Ссылка внешняя — картинка загружается только по вашему действию.</span>
           </div>
