@@ -245,12 +245,22 @@ test('organizer and anonymous participants complete the game in the browser', as
   await expect(reminderText).toHaveAttribute('placeholder', 'Напоминаю: обмен подарками 25 декабря')
   const tenantInput = organizer.getByLabel('Адрес игры на поддомене')
   await expect(tenantInput).toHaveAttribute('placeholder', 'korporativ-2026')
+  const emptySaveTenantLabel = 'Сохранить адрес игры: введите адрес'
+  const emptySaveTenantButton = organizer.getByRole('button', { name: emptySaveTenantLabel, exact: true })
+  await expect(emptySaveTenantButton).toBeVisible()
+  await expect(emptySaveTenantButton).toBeDisabled()
+  await expect(emptySaveTenantButton).toHaveText(emptySaveTenantLabel)
+  await expect(emptySaveTenantButton).not.toHaveAttribute('aria-label')
+  await expect(organizer.getByRole('button', { name: 'Сохранить адрес игры', exact: true })).toHaveCount(0)
   await tenantInput.fill('browser-tenant-link')
   const saveTenantLabel = 'Сохранить адрес игры: browser-tenant-link'
   const saveTenantButton = organizer.getByRole('button', { name: saveTenantLabel, exact: true })
   await expect(saveTenantButton).toBeVisible()
+  await expect(saveTenantButton).toBeEnabled()
   await expect(saveTenantButton).toHaveText(saveTenantLabel)
+  await expect(saveTenantButton).not.toHaveAttribute('aria-label')
   await expect(organizer.getByRole('button', { name: 'Сохранить адрес', exact: true })).toHaveCount(0)
+  await expect(organizer.getByRole('button', { name: 'Сохранить адрес игры', exact: true })).toHaveCount(0)
   await saveTenantButton.click()
   const tenantLinkLabel = 'Открыть адрес игры: Браузерная игра'
   const tenantLink = organizer.getByRole('link', { name: tenantLinkLabel, exact: true })
