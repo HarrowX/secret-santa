@@ -18,6 +18,9 @@ const address = ref('')
 const notes = ref('')
 const preferred = ref('')
 const pastIdentityToken = ref(localStorage.getItem('santa-past-identity-token') ?? '')
+const pastIdentityGame = ref(null)
+const pastIdentityGameTitle = ref('')
+const pastIdentityError = ref('')
 const questions = ref([])
 const answers = ref([])
 const myExchange = ref(null)
@@ -141,6 +144,9 @@ watch(
     error.value = ''
     cardError.value = ''
     questionnaireError.value = ''
+    pastIdentityGame.value = null
+    pastIdentityGameTitle.value = ''
+    pastIdentityError.value = ''
     invite.value = null
     myExchange.value = null
     recipientData.value = null
@@ -148,6 +154,14 @@ watch(
     revealed.value = false
     try {
       await ensureSession()
+      try {
+        const past = await api.me.pastGames()
+        const found = past.find((item) => item.identity_token) ?? null
+        pastIdentityGame.value = found
+        pastIdentityGameTitle.value = found?.title ?? ''
+      } catch (requestError) {
+        pastIdentityError.value = requestError.message
+      }
       const response = await api.invites.get(token)
       applyInvite(response)
       questions.value = await api.games.questions(response.game.id, token, response.game.token)
@@ -198,19 +212,14 @@ async function accept() {
   }
 }
 
-async function fillPastIdentity() {
+function fillPastIdentity() {
   pastTokenError.value = ''
-  try {
-    const past = await api.me.pastGames()
-    const found = past.find((item) => item.identity_token)
-    if (found) {
-      pastIdentityToken.value = found.identity_token
-      return
-    }
-    pastTokenError.value = 'В прошлых играх не найден код участия — возьмите его из персональной ссылки'
-  } catch (requestError) {
-    pastTokenError.value = requestError.message
+  if (pastIdentityGame.value) {
+    pastIdentityToken.value = pastIdentityGame.value.identity_token
+    return
   }
+  pastTokenError.value =
+    pastIdentityError.value || 'В прошлых играх не найден код участия — возьмите его из персональной ссылки'
 }
 
 async function saveAnswers(payload) {
@@ -332,7 +341,7 @@ async function saveAnswers(payload) {
               class="justify-self-start text-xs underline opacity-70 transition hover:opacity-100"
               @click="fillPastIdentity"
             >
-              Подставить код из прошлой игры
+              Подставить код из прошлой игры: {{ pastIdentityGameTitle || 'игра' }}
             </button>
             <p v-if="pastTokenError" role="alert" class="text-xs text-amber-300">{{ pastTokenError }}</p>
           </div>

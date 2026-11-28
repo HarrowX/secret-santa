@@ -574,10 +574,14 @@ test('past-game autofill button inserts the saved code into the questionnaire', 
   await participant.getByRole('button', { name: 'Присоединиться к игре: Аня', exact: true }).click()
   await expect(participant).toHaveURL(/\/join\//)
   const pastCodeField = participant.getByLabel('Код участия из прошлой игры (необязательно)')
-  const autofillButton = participant.getByRole('button', { name: 'Подставить код из прошлой игры', exact: true })
+  const autofillButton = participant.getByRole('button', {
+    name: 'Подставить код из прошлой игры: Первая игра',
+    exact: true,
+  })
   await expect(autofillButton).toBeVisible()
-  await expect(autofillButton).toHaveText('Подставить код из прошлой игры')
-  await expect(participant.getByRole('button', { name: 'Подставить из прошлой игры', exact: true })).toHaveCount(0)
+  await expect(autofillButton).toHaveText('Подставить код из прошлой игры: Первая игра')
+  await expect(autofillButton).not.toHaveAttribute('aria-label')
+  await expect(participant.getByRole('button', { name: 'Подставить код из прошлой игры', exact: true })).toHaveCount(0)
   await pastCodeField.fill('')
   await autofillButton.click()
   await expect(pastCodeField).toHaveValue(savedCode)
