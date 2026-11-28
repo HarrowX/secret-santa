@@ -31,6 +31,10 @@ const emptyExchangesHint = computed(() =>
     ? 'В ваших играх пока нет пар: они появятся после жеребьёвки.'
     : 'Вы пока не участвуете в играх: здесь появятся пары после жеребьёвки.',
 )
+const recoverySubmitLabel = computed(() => {
+  const suffix = recoveryCode.value.trim().slice(-4) || 'введите код'
+  return recoveryBusy.value ? `Восстанавливаем доступ: код ••••${suffix}` : `Восстановить доступ: код ••••${suffix}`
+})
 
 function normalizeAnswers(data) {
   const rows = Array.isArray(data) ? data : data?.answers
@@ -331,11 +335,7 @@ load()
           :style="{ background: preferences.theme.accent, color: '#0b1120' }"
           :disabled="recoveryBusy || !recoveryCode.trim()"
         >
-          {{
-            recoveryBusy
-              ? 'Восстанавливаем доступ: по коду восстановления'
-              : 'Восстановить доступ: по коду восстановления'
-          }}
+          {{ recoverySubmitLabel }}
         </button>
       </div>
     </form>

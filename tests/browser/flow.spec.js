@@ -3,7 +3,6 @@ import { themes } from '../../src/data/themes.js'
 import { MAX_ORGANIZERS, MAX_QUESTIONS } from '../../limits.js'
 
 const recoveryCopyLabel = 'Скопировать код восстановления: для входа в другом браузере'
-const recoverySubmitLabel = 'Восстановить доступ: по коду восстановления'
 
 async function expectDateFieldTheme(page, colorScheme, backgroundColor, borderColor, calendarColor) {
   const dateField = page.getByLabel('Дата обмена')
@@ -70,10 +69,10 @@ async function expectRecoveryCopyButton(scope) {
   return button
 }
 
-async function expectRecoverySubmitButton(scope) {
-  const button = scope.getByRole('button', { name: recoverySubmitLabel, exact: true })
+async function expectRecoverySubmitButton(scope, label) {
+  const button = scope.getByRole('button', { name: label, exact: true })
   await expect(button).toBeVisible()
-  await expect(button).toHaveText(recoverySubmitLabel)
+  await expect(button).toHaveText(label)
   await expect(button).not.toHaveAttribute('aria-label')
   await expect(scope.getByRole('button', { name: 'Восстановить доступ', exact: true })).toHaveCount(0)
   expect(await button.textContent()).not.toMatch(/[0-9A-F]{32}/)
@@ -1210,16 +1209,28 @@ test('anonymous access is restored from a recovery code in a clean context', asy
   await expect(exchangesSection.getByText('Пары появятся после жеребьёвки.', { exact: true })).toHaveCount(0)
   await expect(restored.getByRole('button', { name: `Открыть игру ${title}` })).toHaveCount(0)
 
-  const recoveryResponsePromise = restored.waitForResponse(
-    (response) => response.url().includes('/api/auth/recovery') && response.request().method() === 'POST',
-  )
-  const recoveryButton = await expectRecoverySubmitButton(restored)
+  const emptyRecoverySubmitLabel = 'Восстановить доступ: код ••••введите код'
+  const recoverySuffix = recoveryCode.trim().slice(-4)
+  const filledRecoverySubmitLabel = `Восстановить доступ: код ••••${recoverySuffix}`
+  const busyRecoverySubmitLabel = `Восстанавливаем доступ: код ••••${recoverySuffix}`
+  const recoveryButton = await expectRecoverySubmitButton(restored, emptyRecoverySubmitLabel)
   await expect(recoveryButton).toBeDisabled()
   expect(await recoveryButton.textContent()).not.toContain(recoveryCode)
   await recoveryInput.fill(recoveryCode)
-  const readyRecoveryButton = await expectRecoverySubmitButton(restored)
+  const readyRecoveryButton = await expectRecoverySubmitButton(restored, filledRecoverySubmitLabel)
+  await expect(readyRecoveryButton).toBeEnabled()
+  expect(await readyRecoveryButton.textContent()).not.toContain(recoveryCode)
+  await restored.route('**/api/auth/recovery', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 700))
+    await route.continue()
+  })
+  const recoveryResponsePromise = restored.waitForResponse(
+    (response) => response.url().includes('/api/auth/recovery') && response.request().method() === 'POST',
+  )
   await readyRecoveryButton.click()
+  await expectRecoverySubmitButton(restored, busyRecoverySubmitLabel)
   const recoveryResponse = await recoveryResponsePromise
+  await restored.unroute('**/api/auth/recovery')
   expect(recoveryResponse.status()).toBe(200)
 
   await expect(restored.getByRole('button', { name: `Открыть игру ${title}` })).toBeVisible()
