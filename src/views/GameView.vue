@@ -68,6 +68,10 @@ const emptyParticipantsHint = computed(
 const emptyExclusionsHint = computed(
   () => `В игре «${data.value?.game?.title?.trim() || 'эта игра'}» пока нет исключений.`,
 )
+const emptyAnswersHint = computed(
+  () =>
+    `В игре «${data.value?.game?.title?.trim() || 'эта игра'}» ответы появятся после того, как участники заполнят анкеты.`,
+)
 const gameToken = computed(() => String(route.params.token ?? ''))
 const drawButtonLabel = computed(() => {
   const title = data.value?.game?.title?.trim() || 'эта игра'
@@ -1037,7 +1041,7 @@ function saveTenant() {
               />
             </div>
           </details>
-          <p v-if="!data.participants.length" class="opacity-50">Добавьте участников, чтобы увидеть ответы</p>
+          <p v-if="!data.participants.length" class="opacity-50">{{ emptyAnswersHint }}</p>
         </div>
       </div>
 

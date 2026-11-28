@@ -100,6 +100,11 @@ async function expectEmptyExclusionsHint(scope, hint) {
   await expect(scope.getByText('Исключений пока нет', { exact: true })).toHaveCount(0)
 }
 
+async function expectEmptyAnswersHint(scope, hint) {
+  await expect(scope.getByText(hint, { exact: true })).toBeVisible()
+  await expect(scope.getByText('Добавьте участников, чтобы увидеть ответы', { exact: true })).toHaveCount(0)
+}
+
 async function expectEmptyChatHint(scope, hint) {
   await expect(scope.getByText(hint, { exact: true })).toBeVisible()
   await expect(scope.getByText('Сообщений пока нет.', { exact: true })).toHaveCount(0)
@@ -226,6 +231,10 @@ test('organizer and anonymous participants complete the game in the browser', as
   await expect(organizer.getByRole('heading', { name: 'Браузерная игра' })).toBeVisible()
   await expectEmptyParticipantsHint(organizer, 'В игре «Браузерная игра» пока нет участников.')
   await expectEmptyExclusionsHint(organizer, 'В игре «Браузерная игра» пока нет исключений.')
+  await expectEmptyAnswersHint(
+    organizer,
+    'В игре «Браузерная игра» ответы появятся после того, как участники заполнят анкеты.',
+  )
   const gameTokenPrefix = new URL(organizer.url()).pathname.split('/').filter(Boolean).pop().slice(0, 8)
   const gameHeader = organizer.getByRole('heading', { name: 'Браузерная игра' }).locator('xpath=..')
   await expect(gameHeader.getByText('Игра', { exact: true })).toBeVisible()
@@ -437,6 +446,11 @@ test('organizer and anonymous participants complete the game in the browser', as
   await boris.getByLabel('Желания').fill('Книга')
   await clickAddressedCardSubmit(boris, 'Подтвердить участие: Браузерная игра')
   await expect(boris.getByText('Вы в игре')).toBeVisible()
+  await expect(
+    organizer.getByText('В игре «Браузерная игра» ответы появятся после того, как участники заполнят анкеты.', {
+      exact: true,
+    }),
+  ).toHaveCount(0)
   await expect(
     organizer.getByText(
       'Исключения сохраняются при повторной жеребьёвке и очистке пар; ручные пары сохраняются только при повторной жеребьёвке',
