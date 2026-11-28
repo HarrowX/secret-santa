@@ -1,5 +1,5 @@
 <script setup>
-import { ref, useId } from 'vue'
+import { computed, ref, useId } from 'vue'
 import { useRouter } from 'vue-router'
 import { api, clearRecoveryCodes, ensureSession, saveRecoveryCodes } from '../lib/api'
 import { usePreferencesStore } from '../stores/preferences'
@@ -26,6 +26,11 @@ const authAction = ref('')
 const recoveryCodes = ref([])
 const recoveryCode = ref('')
 const recoveryBusy = ref(false)
+const emptyExchangesHint = computed(() =>
+  games.value.length
+    ? 'В ваших играх пока нет пар: они появятся после жеребьёвки.'
+    : 'Вы пока не участвуете в играх: здесь появятся пары после жеребьёвки.',
+)
 
 function normalizeAnswers(data) {
   const rows = Array.isArray(data) ? data : data?.answers
@@ -435,7 +440,7 @@ load()
               />
             </template>
           </div>
-          <p v-if="!exchanges.length" class="text-sm opacity-50">Пары появятся после жеребьёвки.</p>
+          <p v-if="!exchanges.length" class="text-sm opacity-50">{{ emptyExchangesHint }}</p>
         </div>
       </div>
     </div>

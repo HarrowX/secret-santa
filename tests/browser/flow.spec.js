@@ -1194,6 +1194,11 @@ test('anonymous access is restored from a recovery code in a clean context', asy
       .getByText('Код восстановления', { exact: true }),
   ).toBeVisible()
   await expect(restored.getByRole('heading', { name: 'Мои игры и обмены' })).toBeVisible()
+  const exchangesSection = restored.getByRole('heading', { name: 'Мой обмен', exact: true }).locator('xpath=../..')
+  await expect(
+    exchangesSection.getByText('Вы пока не участвуете в играх: здесь появятся пары после жеребьёвки.', { exact: true }),
+  ).toBeVisible()
+  await expect(exchangesSection.getByText('Пары появятся после жеребьёвки.', { exact: true })).toHaveCount(0)
   await expect(restored.getByRole('button', { name: `Открыть игру ${title}` })).toHaveCount(0)
 
   const recoveryResponsePromise = restored.waitForResponse(
@@ -1209,6 +1214,10 @@ test('anonymous access is restored from a recovery code in a clean context', asy
   expect(recoveryResponse.status()).toBe(200)
 
   await expect(restored.getByRole('button', { name: `Открыть игру ${title}` })).toBeVisible()
+  await expect(
+    exchangesSection.getByText('В ваших играх пока нет пар: они появятся после жеребьёвки.', { exact: true }),
+  ).toBeVisible()
+  await expect(exchangesSection.getByText('Пары появятся после жеребьёвки.', { exact: true })).toHaveCount(0)
   const restoredCodes = restored.getByRole('region', { name: 'Код восстановления' })
   await expect(restoredCodes).not.toHaveAttribute('aria-label')
   const restoredCodesHeading = restoredCodes.getByRole('heading', { name: 'Код восстановления' })
