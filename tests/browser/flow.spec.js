@@ -134,6 +134,15 @@ async function expectAddressedClearPairs(scope, label) {
   return button
 }
 
+async function expectAddressedReminderSubmit(scope, label) {
+  const button = scope.getByRole('button', { name: label, exact: true })
+  await expect(button).toBeVisible()
+  await expect(button).toHaveText(label)
+  await expect(button).not.toHaveAttribute('aria-label')
+  await expect(scope.getByRole('button', { name: 'Отправить напоминание', exact: true })).toHaveCount(0)
+  return button
+}
+
 test('organizer and anonymous participants complete the game in the browser', async ({ browser }) => {
   const organizerContext = await browser.newContext()
   await organizerContext.addInitScript(() => localStorage.setItem('santa-mode', 'day'))
@@ -542,10 +551,17 @@ test('organizer and anonymous participants complete the game in the browser', as
     .getByRole('heading', { name: 'Массовые напоминания', exact: true })
     .locator('xpath=..')
   await remindersSection.getByLabel('Текст напоминания').fill('Напоминание для Ани и Бориса')
+  const emptyReminderSubmit = await expectAddressedReminderSubmit(
+    remindersSection,
+    'Отправить напоминание: выберите получателей',
+  )
+  await expect(emptyReminderSubmit).toBeDisabled()
   await remindersSection.getByLabel('Получатели напоминания').selectOption([{ label: 'Аня' }, { label: 'Борис' }])
   await expect(remindersSection.getByText('Получатели: Аня, Борис', { exact: true })).toBeVisible()
   await expect(remindersSection.getByRole('button', { name: 'Отправить', exact: true })).toHaveCount(0)
-  await remindersSection.getByRole('button', { name: 'Отправить напоминание', exact: true }).click()
+  const reminderSubmit = await expectAddressedReminderSubmit(remindersSection, 'Отправить напоминание: Аня, Борис')
+  await expect(reminderSubmit).toBeEnabled()
+  await reminderSubmit.click()
   const reminderList = remindersSection.locator('ul')
   const reminderRows = reminderList.locator('li')
   await expect(reminderRows).toHaveCount(2)

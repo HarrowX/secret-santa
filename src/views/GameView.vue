@@ -63,14 +63,19 @@ const questionType = ref('text')
 const questionRequired = ref(false)
 const questionCount = computed(() => data.value?.questions?.length ?? 0)
 const gameToken = computed(() => String(route.params.token ?? ''))
-const reminderRecipientSummary = computed(() => {
-  if (!reminderRecipients.value.length) return 'Получатели не выбраны'
+const selectedReminderNames = computed(() => {
   const selected = new Set(reminderRecipients.value.map(Number))
-  const names = (data.value?.participants ?? [])
-    .filter((person) => selected.has(person.id))
-    .map((person) => person.name)
-  return `Получатели: ${names.join(', ')}`
+  return (data.value?.participants ?? []).filter((person) => selected.has(person.id)).map((person) => person.name)
 })
+const reminderRecipientSummary = computed(() => {
+  if (!selectedReminderNames.value.length) return 'Получатели не выбраны'
+  return `Получатели: ${selectedReminderNames.value.join(', ')}`
+})
+const reminderSubmitLabel = computed(() =>
+  selectedReminderNames.value.length
+    ? `Отправить напоминание: ${selectedReminderNames.value.join(', ')}`
+    : 'Отправить напоминание: выберите получателей',
+)
 const selfName = ref('')
 const selfInviteToken = ref('')
 const selfJoinError = ref('')
@@ -1335,7 +1340,7 @@ function saveTenant() {
               :style="{ background: preferences.theme.accent, color: '#0b1120' }"
               :disabled="busy || !reminderBody.trim() || !reminderRecipients.length"
             >
-              Отправить напоминание
+              {{ reminderSubmitLabel }}
             </button>
           </div>
         </form>
