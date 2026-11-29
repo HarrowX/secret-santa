@@ -925,7 +925,7 @@ test('organizer and anonymous participants complete the game in the browser', as
     })
   })
   await unknownQuestionTypePage.goto(organizer.url())
-  await expect(unknownQuestionTypePage.getByText('Любимый цвет · Один выбор')).toBeVisible()
+  await expect(unknownQuestionTypePage.getByText('Любимый цвет · Один вариант', { exact: true })).toBeVisible()
   await expect(
     unknownQuestionTypePage.getByText(
       'Будущий тип · тип вопроса «Будущий тип» в игре «Браузерная игра» пока не указан.',
@@ -937,7 +937,9 @@ test('organizer and anonymous participants complete the game in the browser', as
     .getByRole('heading', { name: 'Вопросы анкеты', exact: true })
     .locator('xpath=..')
   const questionList = questionManagement.locator('ul').first()
-  await expect(questionList.getByText('Любимый цвет · Один выбор', { exact: true })).toBeVisible()
+  await expect(questionList.getByText('Любимый цвет · Один вариант', { exact: true })).toBeVisible()
+  await expect(questionList.getByText('Один выбор', { exact: true })).toHaveCount(0)
+  await expect(questionList.getByText('Несколько', { exact: true })).toHaveCount(0)
   await expect(
     questionList.getByText('Будущий тип · тип вопроса «Будущий тип» в игре «Браузерная игра» пока не указан.', {
       exact: true,
@@ -3557,6 +3559,14 @@ test('organizer creates a choice question through the game form', async ({ brows
   await organizer.getByLabel('Название вопроса').fill('Любимый цвет')
   await expect(organizer.getByRole('button', { name: 'Добавить вопрос: Любимый цвет', exact: true })).toBeVisible()
   await organizer.getByLabel('Подсказка').fill('Например, синий')
+  await expect(organizer.getByLabel('Тип вопроса').locator('option[value="single"]')).toHaveText('Один вариант', {
+    exact: true,
+  })
+  await expect(organizer.getByLabel('Тип вопроса').locator('option[value="multi"]')).toHaveText('Несколько вариантов', {
+    exact: true,
+  })
+  await expect(organizer.getByLabel('Тип вопроса').getByText('Один выбор', { exact: true })).toHaveCount(0)
+  await expect(organizer.getByLabel('Тип вопроса').getByText('Несколько', { exact: true })).toHaveCount(0)
   await organizer.getByLabel('Тип вопроса').selectOption('single')
   await expect(organizer.getByText('Варианты через запятую', { exact: true })).toBeVisible()
   await expect(organizer.getByLabel('Варианты через запятую')).toHaveAttribute('placeholder', 'Синий, Зелёный, Красный')
@@ -3564,7 +3574,7 @@ test('organizer creates a choice question through the game form', async ({ brows
   await organizer.getByLabel('Варианты через запятую').fill('Синий, Зелёный, Красный')
   await organizer.getByLabel('Обязательно').check()
   await organizer.getByRole('button', { name: 'Добавить вопрос: Любимый цвет', exact: true }).click()
-  await expect(organizer.getByText('Любимый цвет · Один выбор')).toBeVisible()
+  await expect(organizer.getByText('Любимый цвет · Один вариант', { exact: true })).toBeVisible()
   await expect(
     organizer.getByText('В игре «Игра с вариантами вопроса» пока нет вопросов.', { exact: true }),
   ).toHaveCount(0)
@@ -3574,7 +3584,9 @@ test('organizer creates a choice question through the game form', async ({ brows
   await organizer.getByLabel('Варианты через запятую').fill('Синий, Зелёный, Красный')
   await organizer.getByLabel('Обязательно').check()
   await organizer.getByRole('button', { name: 'Добавить вопрос: Любимые цвета', exact: true }).click()
-  await expect(organizer.getByText('Любимые цвета · Несколько')).toBeVisible()
+  await expect(organizer.getByText('Любимые цвета · Несколько вариантов', { exact: true })).toBeVisible()
+  await expect(organizer.getByRole('listitem').getByText('Один выбор', { exact: true })).toHaveCount(0)
+  await expect(organizer.getByRole('listitem').getByText('Несколько', { exact: true })).toHaveCount(0)
 
   const commonButton = organizer.getByRole('button', {
     name: 'Скопировать общую ссылку на игру: в игре «Игра с вариантами вопроса»',
@@ -3681,7 +3693,7 @@ test('organizer creates a choice question through the game form', async ({ brows
   expect(questionnaireIds.length).toBeGreaterThan(0)
   expect(new Set(questionnaireIds).size).toBe(questionnaireIds.length)
 
-  const multiQuestionRow = organizer.getByRole('listitem').filter({ hasText: 'Любимые цвета · Несколько' })
+  const multiQuestionRow = organizer.getByRole('listitem').filter({ hasText: 'Любимые цвета · Несколько вариантов' })
   const deleteMultiQuestion = multiQuestionRow.getByRole('button', {
     name: 'Удалить вопрос: Любимые цвета',
     exact: true,

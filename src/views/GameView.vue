@@ -221,8 +221,8 @@ const questionTypeLabels = {
   text: 'Текст',
   number: 'Число',
   boolean: 'Ответ да или нет',
-  single: 'Один выбор',
-  multi: 'Несколько',
+  single: 'Один вариант',
+  multi: 'Несколько вариантов',
 }
 
 function questionTypeLabel(type, questionTitle = '', gameTitle = '') {
@@ -1049,8 +1049,8 @@ function saveTenant() {
               <option value="text">Текст</option>
               <option value="number">Число</option>
               <option value="boolean">Ответ да или нет</option>
-              <option value="single">Один выбор</option>
-              <option value="multi">Несколько</option>
+              <option value="single">Один вариант</option>
+              <option value="multi">Несколько вариантов</option>
             </select>
           </label>
           <label class="flex items-center gap-2 text-xs opacity-70">
