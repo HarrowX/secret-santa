@@ -482,6 +482,19 @@ function deleteQuestion(questionId) {
   return runAction('question', () => api.games.deleteQuestion(route.params.token, questionId))
 }
 
+function moveQuestion(questionId, direction) {
+  const questions = data.value?.questions ?? []
+  const index = questions.findIndex((question) => Number(question.номер) === Number(questionId))
+  const neighborIndex = index + (direction === 'up' ? -1 : 1)
+  if (index < 0 || neighborIndex < 0 || neighborIndex >= questions.length) return
+  const question = questions[index]
+  const neighbor = questions[neighborIndex]
+  return runAction('question', async () => {
+    await api.games.updateQuestion(route.params.token, question.номер, { position: neighbor.порядок })
+    await api.games.updateQuestion(route.params.token, neighbor.номер, { position: question.порядок })
+  })
+}
+
 function addExclusion() {
   const fromId = Number(exclusionFrom.value)
   const toId = Number(exclusionTo.value)
@@ -1141,20 +1154,41 @@ function saveTenant() {
           <p v-if="errors.question" role="alert" class="text-sm text-rose-300 sm:col-span-6">{{ errors.question }}</p>
         </form>
         <ul class="mt-3 grid gap-1 text-sm opacity-70">
-          <li v-for="question in data.questions" :key="question.номер" class="flex items-center justify-between gap-3">
+          <li
+            v-for="(question, index) in data.questions"
+            :key="question.номер"
+            class="flex items-center justify-between gap-3"
+          >
             <span
               >{{ questionTitleLabel(question.название, data.game?.title) }} ·
               {{ questionTypeLabel(question.тип, question.название, data.game?.title) }}</span
             >
-            <button
-              v-if="data.canManage"
-              type="button"
-              class="text-xs underline opacity-70 transition hover:opacity-100 disabled:opacity-50"
-              :disabled="busy"
-              @click="deleteQuestion(question.номер)"
-            >
-              Удалить вопрос: {{ questionTitleLabel(question.название, data.game?.title) }}
-            </button>
+            <div v-if="data.canManage" class="flex items-center gap-2">
+              <button
+                type="button"
+                class="text-xs underline opacity-70 transition hover:opacity-100 disabled:opacity-50"
+                :disabled="busy || index === 0"
+                @click="moveQuestion(question.номер, 'up')"
+              >
+                {{ `Переместить вопрос выше: ${questionTitleLabel(question.название, data.game?.title)}` }}
+              </button>
+              <button
+                type="button"
+                class="text-xs underline opacity-70 transition hover:opacity-100 disabled:opacity-50"
+                :disabled="busy || index === data.questions.length - 1"
+                @click="moveQuestion(question.номер, 'down')"
+              >
+                {{ `Переместить вопрос ниже: ${questionTitleLabel(question.название, data.game?.title)}` }}
+              </button>
+              <button
+                type="button"
+                class="text-xs underline opacity-70 transition hover:opacity-100 disabled:opacity-50"
+                :disabled="busy"
+                @click="deleteQuestion(question.номер)"
+              >
+                Удалить вопрос: {{ questionTitleLabel(question.название, data.game?.title) }}
+              </button>
+            </div>
           </li>
           <li v-if="!data.questions.length" class="opacity-50">{{ emptyQuestionsHint }}</li>
         </ul>

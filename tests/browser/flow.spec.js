@@ -3849,6 +3849,54 @@ test('organizer creates a choice question through the game form', async ({ brows
   await expect(organizer.getByRole('listitem').getByText('Один выбор', { exact: true })).toHaveCount(0)
   await expect(organizer.getByRole('listitem').getByText('Несколько', { exact: true })).toHaveCount(0)
 
+  const questionsCard = organizer.getByRole('heading', { name: 'Вопросы анкеты', exact: true }).locator('xpath=..')
+  const questionRows = questionsCard.locator('ul > li')
+  const firstQuestionUp = questionsCard.getByRole('button', {
+    name: 'Переместить вопрос выше: Любимый цвет',
+    exact: true,
+  })
+  const firstQuestionDown = questionsCard.getByRole('button', {
+    name: 'Переместить вопрос ниже: Любимый цвет',
+    exact: true,
+  })
+  const secondQuestionUp = questionsCard.getByRole('button', {
+    name: 'Переместить вопрос выше: Любимые цвета',
+    exact: true,
+  })
+  const secondQuestionDown = questionsCard.getByRole('button', {
+    name: 'Переместить вопрос ниже: Любимые цвета',
+    exact: true,
+  })
+  await expect(questionRows).toHaveCount(2)
+  await expect(questionRows.nth(0)).toContainText('Любимый цвет · Один вариант')
+  await expect(questionRows.nth(1)).toContainText('Любимые цвета · Несколько вариантов')
+  for (const button of [firstQuestionUp, firstQuestionDown, secondQuestionUp, secondQuestionDown]) {
+    await expect(button).toBeVisible()
+    await expect(button).not.toHaveAttribute('aria-label')
+    await expect(button).toHaveClass(/text-xs underline opacity-70 transition hover:opacity-100 disabled:opacity-50/)
+  }
+  await expect(questionsCard.getByRole('button', { name: 'Переместить вопрос выше', exact: true })).toHaveCount(0)
+  await expect(questionsCard.getByRole('button', { name: 'Переместить вопрос ниже', exact: true })).toHaveCount(0)
+  await expect(firstQuestionUp).toBeDisabled()
+  await expect(firstQuestionDown).toBeEnabled()
+  await expect(secondQuestionUp).toBeEnabled()
+  await expect(secondQuestionDown).toBeDisabled()
+
+  await secondQuestionUp.click()
+  await expect(questionRows.nth(0)).toContainText('Любимые цвета · Несколько вариантов')
+  await expect(questionRows.nth(1)).toContainText('Любимый цвет · Один вариант')
+  await organizer.reload()
+  await expect(questionRows.nth(0)).toContainText('Любимые цвета · Несколько вариантов')
+  await expect(questionRows.nth(1)).toContainText('Любимый цвет · Один вариант')
+  const restoredQuestionDown = questionsCard.getByRole('button', {
+    name: 'Переместить вопрос ниже: Любимые цвета',
+    exact: true,
+  })
+  await expect(restoredQuestionDown).toBeEnabled()
+  await restoredQuestionDown.click()
+  await expect(questionRows.nth(0)).toContainText('Любимый цвет · Один вариант')
+  await expect(questionRows.nth(1)).toContainText('Любимые цвета · Несколько вариантов')
+
   const commonButton = organizer.getByRole('button', {
     name: 'Скопировать общую ссылку на игру: в игре «Игра с вариантами вопроса»',
     exact: true,
@@ -3866,6 +3914,10 @@ test('organizer creates a choice question through the game form', async ({ brows
   await joiner.getByLabel('Ваше имя').fill('Маша')
   await joiner.getByRole('button', { name: 'Присоединиться к игре: Маша', exact: true }).click()
   await expect(joiner).toHaveURL(/\/join\//)
+  const questionnaireBlocks = joiner.locator('form[data-testid="questionnaire-form"] > div')
+  await expect(questionnaireBlocks).toHaveCount(2)
+  await expect(questionnaireBlocks.nth(0)).toContainText('Любимый цвет (обязательно)')
+  await expect(questionnaireBlocks.nth(1)).toContainText('Любимые цвета (обязательно)')
   await expect(joiner.getByText('Например, синий', { exact: true })).toHaveCount(1)
   await expect(joiner.getByText('Синий, Зелёный, Красный')).toHaveCount(0)
   await expect(joiner.getByText('Выберите вариант: Любимый цвет (обязательно).', { exact: true })).toBeVisible()

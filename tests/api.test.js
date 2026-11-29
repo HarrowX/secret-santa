@@ -1246,6 +1246,35 @@ describe('API', () => {
       cookieHeader(owner),
     )
     assert.equal(updated.body.название, 'Идея подарка')
+    const neighborQuestion = await request(
+      'POST',
+      `/games/${game.token}/questions`,
+      { title: 'Второй вопрос', position: 1 },
+      cookieHeader(owner),
+    )
+    assert.equal(neighborQuestion.status, 201)
+    const movedFirst = await request(
+      'PATCH',
+      `/games/${game.token}/questions/${question.body.номер}`,
+      { position: 1 },
+      cookieHeader(owner),
+    )
+    assert.equal(movedFirst.status, 200)
+    assert.equal(movedFirst.body.порядок, 1)
+    const movedNeighbor = await request(
+      'PATCH',
+      `/games/${game.token}/questions/${neighborQuestion.body.номер}`,
+      { position: 0 },
+      cookieHeader(owner),
+    )
+    assert.equal(movedNeighbor.status, 200)
+    assert.equal(movedNeighbor.body.порядок, 0)
+    const reordered = await request('GET', `/games/${game.token}/questions`, undefined, cookieHeader(owner))
+    assert.equal(reordered.status, 200)
+    assert.deepEqual(
+      reordered.body.map((item) => item.название),
+      ['Второй вопрос', 'Идея подарка'],
+    )
     const deleted = await request(
       'DELETE',
       `/games/${game.token}/questions/${question.body.номер}`,
@@ -1254,6 +1283,14 @@ describe('API', () => {
     )
     assert.equal(deleted.status, 200)
     assertGameSuccessPayload(deleted.body, ['готово'])
+    const deletedNeighbor = await request(
+      'DELETE',
+      `/games/${game.token}/questions/${neighborQuestion.body.номер}`,
+      undefined,
+      cookieHeader(owner),
+    )
+    assert.equal(deletedNeighbor.status, 200)
+    assertGameSuccessPayload(deletedNeighbor.body, ['готово'])
 
     const message = await request(
       'POST',
