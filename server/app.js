@@ -19,14 +19,7 @@ import { tenantsRouter } from './routes/tenants.js'
 import { themesRouter } from './routes/themes.js'
 import { db } from './db.js'
 import { metricsSummary } from './services/metrics.js'
-import {
-  latestChecks,
-  localizeMonitoringCheck,
-  localizeMonitoringError,
-  localizeMonitoringType,
-  recordError,
-  recentErrors,
-} from './services/monitoring.js'
+import { latestChecks, localizeMonitoringType, recordError, recentErrors } from './services/monitoring.js'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -94,10 +87,7 @@ export function createApp() {
   app.get('/api/monitoring', (req, res) => {
     const token = process.env.MONITORING_TOKEN
     if (!tokensEqual(req.get('x-monitoring-token'), token)) fail(401, 'Нет доступа к мониторингу')
-    res.json({
-      ошибки: recentErrors().map(localizeMonitoringError),
-      проверки: latestChecks().map(localizeMonitoringCheck),
-    })
+    res.json({ ошибки: recentErrors(), проверки: latestChecks() })
   })
 
   const authRateLimitMax = Number(process.env.AUTH_RATE_LIMIT_MAX || 20)

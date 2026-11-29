@@ -59,28 +59,6 @@ export function localizeMonitoringType(type) {
   return MONITORING_TYPES.get(type) ?? type
 }
 
-export function localizeMonitoringError(entry = {}) {
-  return {
-    время: entry.at,
-    тип: entry.type,
-    домен: entry.host ?? null,
-    путь: entry.path ?? null,
-    название: entry.name ?? null,
-    сообщение: entry.message ?? null,
-  }
-}
-
-export function localizeMonitoringCheck(entry = {}) {
-  return {
-    домен: entry.host,
-    состояние: entry.ok,
-    кодОтвета: entry.status,
-    задержкаМс: entry.latencyMs,
-    ошибка: entry.error ?? null,
-    создано: entry.created_at,
-  }
-}
-
 function rotateErrors() {
   const keep = clampLimit(process.env.MONITORING_KEEP_ERRORS, 200)
   db.prepare(
@@ -125,6 +103,14 @@ export function recentErrors(limit = 20) {
     `,
     )
     .all(clampLimit(limit, 20))
+    .map(({ at, type, host, path, name, message }) => ({
+      время: at ?? null,
+      тип: type ?? null,
+      домен: host ?? null,
+      путь: path ?? null,
+      название: name ?? null,
+      сообщение: message ?? null,
+    }))
 }
 
 export function latestChecks() {
@@ -138,10 +124,13 @@ export function latestChecks() {
     `,
     )
     .all()
-    .map(({ ok, latency_ms, ...row }) => ({
-      ...row,
-      ok: ok === 1 ? 'Работает' : 'Не работает',
-      latencyMs: latency_ms,
+    .map(({ host, ok, status, latency_ms, error, created_at }) => ({
+      домен: host ?? null,
+      состояние: ok === 1 ? 'Работает' : 'Не работает',
+      кодОтвета: status ?? null,
+      задержкаМс: latency_ms ?? null,
+      ошибка: error ?? null,
+      создано: created_at ?? null,
     }))
 }
 

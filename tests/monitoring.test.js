@@ -118,6 +118,25 @@ function assertNoResultEnglishKeys(results) {
   }
 }
 
+function assertNoMonitoringResultEnglishKeys(results) {
+  const text = JSON.stringify(results)
+  for (const key of [
+    'at',
+    'type',
+    'host',
+    'path',
+    'name',
+    'message',
+    'ok',
+    'status',
+    'latencyMs',
+    'error',
+    'created_at',
+  ]) {
+    assert.equal(text.includes(`"${key}"`), false)
+  }
+}
+
 describe('Мониторинг', () => {
   it('переводит значения мониторинга и оставляет неизвестные без изменений', () => {
     assert.deepEqual(
@@ -172,62 +191,67 @@ describe('Мониторинг', () => {
     assertNoResultEnglishKeys(results)
     const checks = latestChecks()
     assert.equal(checks.length, 3)
+    assert.deepEqual(Object.keys(checks[0]), ['домен', 'состояние', 'кодОтвета', 'задержкаМс', 'ошибка', 'создано'])
     assert.ok(
       checks.some(
         (item) =>
-          item.host === 'company.santa.local' &&
-          item.ok === 'Не работает' &&
-          item.status === 503 &&
-          typeof item.latencyMs === 'number',
-      ),
-    )
-    assert.ok(
-      checks.some(
-        (item) =>
-          item.host === 'team.santa.local' &&
-          item.ok === 'Не работает' &&
-          item.status === null &&
-          typeof item.latencyMs === 'number',
+          item.домен === 'company.santa.local' &&
+          item.состояние === 'Не работает' &&
+          item.кодОтвета === 503 &&
+          typeof item.задержкаМс === 'number',
       ),
     )
     assert.ok(
       checks.some(
         (item) =>
-          item.host === 'santa.local' &&
-          item.ok === 'Не работает' &&
-          item.status === null &&
-          typeof item.latencyMs === 'number',
+          item.домен === 'team.santa.local' &&
+          item.состояние === 'Не работает' &&
+          item.кодОтвета === null &&
+          typeof item.задержкаМс === 'number',
       ),
     )
     assert.ok(
-      recentErrors().some(
+      checks.some(
         (item) =>
-          item.host === 'company.santa.local' &&
-          item.type === 'Проверка домена' &&
-          item.name === 'Ошибка ответа домена' &&
-          item.message === 'Домен недоступен: код ответа 503',
+          item.домен === 'santa.local' &&
+          item.состояние === 'Не работает' &&
+          item.кодОтвета === null &&
+          typeof item.задержкаМс === 'number',
+      ),
+    )
+    const errors = recentErrors()
+    assert.deepEqual(Object.keys(errors[0]), ['время', 'тип', 'домен', 'путь', 'название', 'сообщение'])
+    assert.ok(
+      errors.some(
+        (item) =>
+          item.домен === 'company.santa.local' &&
+          item.тип === 'Проверка домена' &&
+          item.название === 'Ошибка ответа домена' &&
+          item.сообщение === 'Домен недоступен: код ответа 503',
       ),
     )
     assert.ok(
-      recentErrors().some(
+      errors.some(
         (item) =>
-          item.host === 'team.santa.local' &&
-          item.type === 'Проверка домена' &&
-          item.name === 'Ошибка ответа домена' &&
-          item.message === 'Домен недоступен',
+          item.домен === 'team.santa.local' &&
+          item.тип === 'Проверка домена' &&
+          item.название === 'Ошибка ответа домена' &&
+          item.сообщение === 'Домен недоступен',
       ),
     )
     assert.ok(
-      recentErrors().some(
+      errors.some(
         (item) =>
-          item.host === 'santa.local' &&
-          item.type === 'Проверка домена' &&
-          item.name === 'Ошибка проверки домена' &&
-          item.message === 'Домен не ответил',
+          item.домен === 'santa.local' &&
+          item.тип === 'Проверка домена' &&
+          item.название === 'Ошибка проверки домена' &&
+          item.сообщение === 'Домен не ответил',
       ),
     )
     assertNoTechnicalMonitoringWords(checks)
-    assertNoTechnicalMonitoringWords(recentErrors())
+    assertNoTechnicalMonitoringWords(errors)
+    assertNoMonitoringResultEnglishKeys(checks)
+    assertNoMonitoringResultEnglishKeys(errors)
   })
 
   it('отдаёт ошибки и проверки только по токену мониторинга, не раскрывая токен', async () => {
@@ -276,8 +300,12 @@ describe('Мониторинг', () => {
     await checkSubdomains({ fetcher: okFetcher })
 
     assert.equal(db.prepare('SELECT COUNT(*) AS total FROM monitoring_checks').get().total, 3)
-    assert.equal(latestChecks().length, 2)
-    assert.ok(recentErrors(100).length <= 2)
+    const checks = latestChecks()
+    const errors = recentErrors(100)
+    assert.equal(checks.length, 2)
+    assert.ok(errors.length <= 2)
+    assertNoMonitoringResultEnglishKeys(checks)
+    assertNoMonitoringResultEnglishKeys(errors)
   })
 
   it('не допускает параллельных проверок', async () => {
@@ -326,16 +354,20 @@ describe('Мониторинг', () => {
     assert.equal(alerts.length, 1)
     assert.equal(alerts[0].url, 'https://alerts.example.test/hook')
     assertWebhookPayload(alerts[0].body)
+    let errors = recentErrors()
     assert.ok(
-      recentErrors().some(
+      errors.some(
         (item) =>
-          item.type === 'Уведомление' &&
-          item.name === 'Ошибка веб-уведомления' &&
-          item.message === 'Код ответа веб-уведомления: 500',
+          item.тип === 'Уведомление' &&
+          item.название === 'Ошибка веб-уведомления' &&
+          item.сообщение === 'Код ответа веб-уведомления: 500',
       ),
     )
-    assertNoTechnicalMonitoringWords(latestChecks())
-    assertNoTechnicalMonitoringWords(recentErrors())
+    let checks = latestChecks()
+    assertNoTechnicalMonitoringWords(checks)
+    assertNoTechnicalMonitoringWords(errors)
+    assertNoMonitoringResultEnglishKeys(checks)
+    assertNoMonitoringResultEnglishKeys(errors)
     assert.ok(!JSON.stringify(alerts[0].body).includes('monitor-secret'))
 
     db.exec('DELETE FROM monitoring_checks; DELETE FROM monitoring_errors;')
@@ -350,16 +382,20 @@ describe('Мониторинг', () => {
 
     assert.equal(alerts.length, 1)
     assertWebhookPayload(alerts[0].body)
+    errors = recentErrors()
     assert.ok(
-      recentErrors().some(
+      errors.some(
         (item) =>
-          item.type === 'Уведомление' &&
-          item.name === 'Ошибка веб-уведомления' &&
-          item.message === 'Ответ веб-уведомления без кода',
+          item.тип === 'Уведомление' &&
+          item.название === 'Ошибка веб-уведомления' &&
+          item.сообщение === 'Ответ веб-уведомления без кода',
       ),
     )
-    assertNoTechnicalMonitoringWords(latestChecks())
-    assertNoTechnicalMonitoringWords(recentErrors())
+    checks = latestChecks()
+    assertNoTechnicalMonitoringWords(checks)
+    assertNoTechnicalMonitoringWords(errors)
+    assertNoMonitoringResultEnglishKeys(checks)
+    assertNoMonitoringResultEnglishKeys(errors)
   })
 
   it('держит /api/health живым и отдаёт глубокую проверку', async () => {
@@ -394,12 +430,16 @@ describe('Мониторинг', () => {
       assert.deepEqual(payload, { состояние: 'недоступно', база: 'недоступно' })
       assert.equal(JSON.stringify(payload).includes('error'), false)
       assertNoHealthTechnicalWords(payload)
+      const errors = recentErrors()
       assert.ok(
-        recentErrors().some(
+        errors.some(
           (item) =>
-            item.type === 'Проверка базы данных' && item.path === '/api/health' && item.name === 'Ошибка базы данных',
+            item.тип === 'Проверка базы данных' &&
+            item.путь === '/api/health' &&
+            item.название === 'Ошибка базы данных',
         ),
       )
+      assertNoMonitoringResultEnglishKeys(errors)
     } finally {
       db.prepare = originalPrepare
     }
