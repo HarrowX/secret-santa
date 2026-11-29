@@ -128,8 +128,19 @@ function assertGameSuccessPayload(payload, expectedKeys) {
 
 function assertInvitePayload(payload) {
   assert.ok(payload && typeof payload === 'object')
-  assert.deepEqual(Object.keys(payload), ['общаяСсылка', 'participants'])
-  assert.equal(JSON.stringify(payload).includes('"commonUrl"'), false)
+  assert.deepEqual(Object.keys(payload), ['общаяСсылка', 'участники'])
+  const text = JSON.stringify(payload)
+  for (const key of ['commonUrl', 'participants']) {
+    assert.equal(text.includes(`"${key}"`), false)
+  }
+  assert.ok(Array.isArray(payload.участники))
+  for (const person of payload.участники) {
+    assert.deepEqual(Object.keys(person), ['номер', 'имя', 'кодПриглашения', 'заполнено', 'ссылка'])
+    const personText = JSON.stringify(person)
+    for (const key of ['invite_token', 'url']) {
+      assert.equal(personText.includes(`"${key}"`), false)
+    }
+  }
 }
 
 async function createGame(title = 'Тестовая игра', headers = {}) {
@@ -276,7 +287,7 @@ describe('API', () => {
     assert.equal(patched.body.preferred, 'Аня')
 
     const invite = await request('GET', `/games/${game.token}/invite`, undefined, cookieHeader(owner))
-    const token = invite.body.participants[0].invite_token
+    const token = invite.body.участники[0].кодПриглашения
     const accepted = await request(
       'POST',
       `/invites/${token}/accept`,
@@ -311,27 +322,33 @@ describe('API', () => {
     const invite = await request('GET', `/games/${game.token}/invite`)
     assert.equal(invite.status, 200)
     assert.ok(invite.body.общаяСсылка.endsWith(`/game/${game.token}`))
-    assert.equal(invite.body.participants.length, 3)
-    assert.ok(invite.body.participants.every((person) => person.url.includes('/join/')))
+    assert.equal(invite.body.участники.length, 3)
+    assert.deepEqual(
+      invite.body.участники.map((person) => person.имя),
+      ['Аня', 'Борис', 'Вика'],
+    )
+    const numbers = invite.body.участники.map((person) => person.номер)
+    assert.ok(numbers.every((number, index) => index === 0 || number > numbers[index - 1]))
+    assert.ok(invite.body.участники.every((person) => person.ссылка.includes('/join/')))
 
-    const person = invite.body.participants.find((item) => item.name === 'Аня')
-    const opened = await request('GET', `/invites/${person.invite_token}`)
+    const person = invite.body.участники.find((item) => item.имя === 'Аня')
+    const opened = await request('GET', `/invites/${person.кодПриглашения}`)
     assert.equal(opened.status, 200)
     assert.equal(opened.body.participant.name, 'Аня')
     assert.equal(opened.body.game.id, game.id)
     assert.equal(opened.body.game.token, game.token)
 
-    const accepted = await request('POST', `/invites/${person.invite_token}/accept`, {
+    const accepted = await request('POST', `/invites/${person.кодПриглашения}/accept`, {
       email: 'anya@example.test',
     })
     assert.equal(accepted.status, 200)
     assertGameSuccessPayload(accepted.body, ['готово', 'участник'])
     const updated = await request('GET', `/games/${game.token}`)
-    const stored = updated.body.participants.find((item) => item.id === person.id)
+    const stored = updated.body.participants.find((item) => item.id === person.номер)
     assert.equal(stored.email, 'anya@example.test')
     assert.equal(stored.filled, 1)
 
-    const patched = await request('PATCH', `/games/${game.token}/participants/${person.id}`, {
+    const patched = await request('PATCH', `/games/${game.token}/participants/${person.номер}`, {
       name: 'Анна',
     })
     assert.equal(patched.status, 200)
@@ -379,7 +396,7 @@ describe('API', () => {
     const invite = await request('GET', `/games/${game.token}/invite`)
     assert.equal(invite.status, 200)
     assert.ok(invite.body.общаяСсылка.endsWith(`/game/${game.token}`))
-    assert.ok(invite.body.participants.some((person) => person.id === joined.body.participant.id))
+    assert.ok(invite.body.участники.some((person) => person.номер === joined.body.participant.id))
 
     const removed = await request('DELETE', `/games/${game.token}/participants/${joined.body.participant.id}`)
     assert.equal(removed.status, 200)
@@ -586,7 +603,7 @@ describe('API', () => {
     const game = await createGame('Мой кабинет', cookieHeader(owner))
     const [person] = await addParticipants(game.token, ['Аня', 'Борис'], cookieHeader(owner))
     const invite = await request('GET', `/games/${game.token}/invite`, undefined, cookieHeader(owner))
-    const token = invite.body.participants[0].invite_token
+    const token = invite.body.участники[0].кодПриглашения
     const accepted = await request(
       'POST',
       `/invites/${token}/accept`,
@@ -598,7 +615,7 @@ describe('API', () => {
 
     const receiverSession = await request('POST', '/auth/session', {})
     const receiverHeaders = cookieHeader(receiverSession)
-    const receiverToken = invite.body.participants[1].invite_token
+    const receiverToken = invite.body.участники[1].кодПриглашения
     const receiverAccepted = await request('POST', `/invites/${receiverToken}/accept`, {}, receiverHeaders)
     assert.equal(receiverAccepted.status, 200)
     assertGameSuccessPayload(receiverAccepted.body, ['готово', 'участник'])
@@ -673,7 +690,7 @@ describe('API', () => {
       const invite = await request('GET', `/games/${game.token}/invite`)
       assert.equal(invite.status, 200)
       assert.ok(invite.body.общаяСсылка.startsWith(`/game/${game.token}`))
-      assert.ok(invite.body.participants.every((person) => person.url.startsWith('/join/')))
+      assert.ok(invite.body.участники.every((person) => person.ссылка.startsWith('/join/')))
     } finally {
       process.env.DOMAIN = original
     }
@@ -696,7 +713,7 @@ describe('API', () => {
     try {
       const invite = await request('GET', `/games/${game.token}/invite`)
       assert.equal(invite.body.общаяСсылка, `http://localhost:5173/game/${game.token}`)
-      assert.ok(invite.body.participants.every((person) => person.url.startsWith('http://localhost:5173/join/')))
+      assert.ok(invite.body.участники.every((person) => person.ссылка.startsWith('http://localhost:5173/join/')))
     } finally {
       if (originalAppUrl === undefined) delete process.env.APP_URL
       else process.env.APP_URL = originalAppUrl
@@ -1057,11 +1074,11 @@ describe('API', () => {
     async function join(gameId, person, pastIdentityToken) {
       await addParticipants(gameId, [person.name], cookieHeader(owner))
       const invite = await request('GET', `/games/${gameId}/invite`, undefined, cookieHeader(owner))
-      const participant = invite.body.participants.find((item) => item.name === person.name)
+      const participant = invite.body.участники.find((item) => item.имя === person.name)
       const payload = pastIdentityToken ? { pastIdentityToken } : {}
       const accepted = await request(
         'POST',
-        `/invites/${participant.invite_token}/accept`,
+        `/invites/${participant.кодПриглашения}/accept`,
         payload,
         cookieHeader(person.session),
       )
@@ -1386,8 +1403,8 @@ describe('API', () => {
     const game = await createGame('Чат', headers)
     const [anna, boris] = await addParticipants(game.token, ['Аня', 'Борис'], headers)
     const invite = await request('GET', `/games/${game.token}/invite`, undefined, headers)
-    const annaToken = invite.body.participants.find((person) => person.id === anna.id).invite_token
-    const borisToken = invite.body.participants.find((person) => person.id === boris.id).invite_token
+    const annaToken = invite.body.участники.find((person) => person.номер === anna.id).кодПриглашения
+    const borisToken = invite.body.участники.find((person) => person.номер === boris.id).кодПриглашения
 
     const tooEarly = await request('GET', `/games/${game.token}/chat`, undefined, {
       'x-invite-token': annaToken,
@@ -1461,7 +1478,7 @@ describe('API', () => {
     const game = await createGame('Сохранение пар', headers)
     const [anna, boris] = await addParticipants(game.token, ['Аня', 'Борис'], headers)
     const invite = await request('GET', `/games/${game.token}/invite`, undefined, headers)
-    const annaToken = invite.body.participants.find((person) => person.id === anna.id).invite_token
+    const annaToken = invite.body.участники.find((person) => person.номер === anna.id).кодПриглашения
 
     await request('POST', `/games/${game.token}/exclusions`, { fromId: anna.id, toId: boris.id }, headers)
     await request('POST', `/games/${game.token}/exclusions`, { fromId: boris.id, toId: anna.id }, headers)

@@ -114,13 +114,13 @@ describe('E2E', () => {
 
     const invite = await organizer.request('GET', `/games/${game.token}/invite`)
     assert.equal(invite.status, 200)
-    const anya = invite.body.participants.find((person) => person.name === 'Аня')
-    assert.match(anya.url, /\/join\//)
+    const anya = invite.body.участники.find((person) => person.имя === 'Аня')
+    assert.match(anya.ссылка, /\/join\//)
 
     const inviteeSession = await invitee.request('POST', '/auth/session', {})
     assert.equal(inviteeSession.status, 201)
     assertAuthSuccessPayload(inviteeSession.body, ['пользователь', 'кодыВосстановления', 'ключЗащиты'])
-    const accepted = await invitee.request('POST', `/invites/${anya.invite_token}/accept`, {
+    const accepted = await invitee.request('POST', `/invites/${anya.кодПриглашения}/accept`, {
       wishlist: 'Книги',
       address: 'Москва',
     })
@@ -132,9 +132,9 @@ describe('E2E', () => {
 
     const answers = await invitee.request(
       'PUT',
-      `/games/${game.token}/participants/${anya.id}/answers`,
+      `/games/${game.token}/participants/${anya.номер}/answers`,
       { answers: [{ questionId: question.body.id, value: 'Книги и настолки' }] },
-      { 'x-invite-token': anya.invite_token },
+      { 'x-invite-token': anya.кодПриглашения },
     )
     assert.equal(answers.status, 200)
 
@@ -155,7 +155,7 @@ describe('E2E', () => {
     assert.ok(events.body.some((event) => event.kind === 'draw'))
 
     const reminder = await organizer.request('POST', `/games/${game.token}/reminders`, {
-      recipientIds: [anya.id],
+      recipientIds: [anya.номер],
       body: 'Напоминаю о подарке',
     })
     assert.equal(reminder.status, 201)
@@ -186,14 +186,14 @@ describe('E2E', () => {
     assert.equal(added.status, 201)
 
     const invite = await organizer.request('GET', `/games/${game.token}/invite`)
-    const anya = invite.body.participants.find((person) => person.name === 'Аня')
-    const boris = invite.body.participants.find((person) => person.name === 'Борис')
-    await organizer.request('PATCH', `/games/${game.token}/participants/${boris.id}`, { wishlist: 'Пазлы' })
+    const anya = invite.body.участники.find((person) => person.имя === 'Аня')
+    const boris = invite.body.участники.find((person) => person.имя === 'Борис')
+    await organizer.request('PATCH', `/games/${game.token}/participants/${boris.номер}`, { wishlist: 'Пазлы' })
 
     const participantSession = await participant.request('POST', '/auth/session', {})
     assert.equal(participantSession.status, 201)
     assertAuthSuccessPayload(participantSession.body, ['пользователь', 'кодыВосстановления', 'ключЗащиты'])
-    const accepted = await participant.request('POST', `/invites/${anya.invite_token}/accept`, {
+    const accepted = await participant.request('POST', `/invites/${anya.кодПриглашения}/accept`, {
       email: 'anya@example.test',
       wishlist: 'Настолки',
       address: 'Казань',
@@ -216,7 +216,7 @@ describe('E2E', () => {
     assert.equal(hidden.body[0].wishlist, null)
     assert.equal(hidden.body[0].address, null)
 
-    const reveal = await organizer.request('POST', `/games/${game.token}/reveal`, { fromId: anya.id })
+    const reveal = await organizer.request('POST', `/games/${game.token}/reveal`, { fromId: anya.номер })
     assert.equal(reveal.status, 200)
 
     const revealed = await participant.request('GET', '/me/exchanges')
@@ -224,13 +224,13 @@ describe('E2E', () => {
     assert.ok(revealed.body[0].receiver_name)
     assert.ok(revealed.body[0].wishlist)
 
-    const sent = await organizer.request('POST', `/games/${game.token}/participants/${anya.id}/gift-sent`)
-    const received = await organizer.request('POST', `/games/${game.token}/participants/${anya.id}/gift-received`)
+    const sent = await organizer.request('POST', `/games/${game.token}/participants/${anya.номер}/gift-sent`)
+    const received = await organizer.request('POST', `/games/${game.token}/participants/${anya.номер}/gift-received`)
     assert.equal(sent.status, 200)
     assert.equal(received.status, 200)
 
     const loaded = await organizer.request('GET', `/games/${game.token}`)
-    const stored = loaded.body.participants.find((person) => person.id === anya.id)
+    const stored = loaded.body.participants.find((person) => person.id === anya.номер)
     assert.ok(stored.gift_sent_at)
     assert.ok(stored.gift_received_at)
   })
@@ -260,9 +260,9 @@ describe('E2E', () => {
     assert.equal(question.status, 201)
 
     const invite = await organizer.request('GET', `/games/${game.token}/invite`)
-    const anna = invite.body.participants.find((person) => person.name === 'Аня')
+    const anna = invite.body.участники.find((person) => person.имя === 'Аня')
 
-    const accepted = await participant.request('POST', `/invites/${anna.invite_token}/accept`, {
+    const accepted = await participant.request('POST', `/invites/${anna.кодПриглашения}/accept`, {
       wishlist: 'Настолки',
     })
     assert.equal(accepted.status, 200)
@@ -274,9 +274,9 @@ describe('E2E', () => {
 
     const answers = await participant.request(
       'PUT',
-      `/games/${game.token}/participants/${anna.id}/answers`,
+      `/games/${game.token}/participants/${anna.номер}/answers`,
       { answers: [{ questionId: question.body.id, value: 'Настолки' }] },
-      { 'x-invite-token': anna.invite_token },
+      { 'x-invite-token': anna.кодПриглашения },
     )
     assert.equal(answers.status, 200)
 
@@ -284,18 +284,18 @@ describe('E2E', () => {
     assert.equal(draw.status, 200)
     assert.equal(draw.body.length, 3)
 
-    const reveal = await organizer.request('POST', `/games/${game.token}/reveal`, { fromId: anna.id })
+    const reveal = await organizer.request('POST', `/games/${game.token}/reveal`, { fromId: anna.номер })
     assert.equal(reveal.status, 200)
 
     const message = await participant.request(
       'POST',
       `/games/${game.token}/chat`,
       { body: 'Спасибо за игру!' },
-      { 'x-invite-token': anna.invite_token },
+      { 'x-invite-token': anna.кодПриглашения },
     )
     assert.equal(message.status, 201)
 
-    const sent = await organizer.request('POST', `/games/${game.token}/participants/${anna.id}/gift-sent`)
+    const sent = await organizer.request('POST', `/games/${game.token}/participants/${anna.номер}/gift-sent`)
     assert.equal(sent.status, 200)
     assert.equal(db.prepare('SELECT COUNT(*) AS total FROM users WHERE email IS NOT NULL').get().total, 0)
   })

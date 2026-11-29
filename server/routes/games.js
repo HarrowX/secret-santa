@@ -569,12 +569,15 @@ gamesRouter.get('/:id/invite', (req, res) => {
   const game = getGame(id)
   res.json({
     общаяСсылка: publicLink(req, `/game/${game.token}`),
-    participants: db
+    участники: db
       .prepare('SELECT id, name, invite_token, filled FROM participants WHERE game_id = ? ORDER BY id')
       .all(id)
       .map((person) => ({
-        ...person,
-        url: publicLink(req, `/join/${person.invite_token}`),
+        номер: person.id,
+        имя: person.name,
+        кодПриглашения: person.invite_token,
+        заполнено: person.filled,
+        ссылка: publicLink(req, `/join/${person.invite_token}`),
       })),
   })
 })

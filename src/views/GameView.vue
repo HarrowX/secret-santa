@@ -311,8 +311,8 @@ function commonInviteCopyStatus(failed = false) {
 function personalInviteCopyStatus(person, failed = false) {
   const title = addressedGameTitle(data.value?.game?.title)
   return failed
-    ? `Не удалось скопировать ссылку-приглашение: ${person.name} — ${title}`
-    : `Ссылка-приглашение скопирована: ${person.name} — ${title}`
+    ? `Не удалось скопировать ссылку-приглашение: ${person.имя} — ${title}`
+    : `Ссылка-приглашение скопирована: ${person.имя} — ${title}`
 }
 
 function addressedParticipantName(participantName) {
@@ -739,34 +739,34 @@ function saveTenant() {
               {{ copyStatus.common }}
             </p>
           </div>
-          <p v-if="invite.participants.length" class="opacity-50">Персональные ссылки-приглашения:</p>
-          <div v-for="person in invite.participants" :key="person.id" class="flex flex-wrap items-center gap-2">
-            <span class="min-w-24 font-semibold">{{ person.name }}</span>
+          <p v-if="invite.участники.length" class="opacity-50">Персональные ссылки-приглашения:</p>
+          <div v-for="person in invite.участники" :key="person.номер" class="flex flex-wrap items-center gap-2">
+            <span class="min-w-24 font-semibold">{{ person.имя }}</span>
             <button
               type="button"
               class="min-w-0 flex-1 truncate rounded-xl border border-white/15 bg-white/5 px-4 py-2 text-left transition hover:bg-white/10"
               @click="
                 copyLink(
-                  person.url,
-                  `person:${person.id}`,
+                  person.ссылка,
+                  `person:${person.номер}`,
                   personalInviteCopyStatus(person),
                   personalInviteCopyStatus(person, true),
                 )
               "
             >
-              {{ `Скопировать ссылку-приглашение для ${person.name} — ${addressedGameTitle(data?.game?.title)}` }}
+              {{ `Скопировать ссылку-приглашение для ${person.имя} — ${addressedGameTitle(data?.game?.title)}` }}
             </button>
-            <span class="min-w-0 flex-1 truncate">{{ person.url }}</span>
+            <span class="min-w-0 flex-1 truncate">{{ person.ссылка }}</span>
             <p
-              v-if="copyStatus[`person:${person.id}`]"
+              v-if="copyStatus[`person:${person.номер}`]"
               role="status"
               aria-live="polite"
               class="w-full text-xs"
-              :class="copyStatusClass(copyStatus[`person:${person.id}`])"
+              :class="copyStatusClass(copyStatus[`person:${person.номер}`])"
             >
-              {{ copyStatus[`person:${person.id}`] }}
+              {{ copyStatus[`person:${person.номер}`] }}
             </p>
-            <span class="text-xs opacity-50">{{ person.filled ? 'подтвердил' : 'ожидаем' }}</span>
+            <span class="text-xs opacity-50">{{ person.заполнено ? 'подтвердил' : 'ожидаем' }}</span>
           </div>
           <p class="opacity-50">Общую ссылку можно отправить всем: каждый участник сам укажет имя и заполнит анкету.</p>
         </div>
