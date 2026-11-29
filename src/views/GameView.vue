@@ -36,6 +36,7 @@ const copyStatus = ref({})
 const loading = ref(true)
 const busy = ref(false)
 const newParticipant = ref('')
+const participantSearch = ref('')
 const bulkNames = ref('')
 const settings = ref({
   title: '',
@@ -63,6 +64,20 @@ const questionType = ref('text')
 const questionRequired = ref(false)
 const questionCount = computed(() => data.value?.questions?.length ?? 0)
 const emptyParticipantsHint = computed(() => `${addressedGameSentence(data.value?.game?.title)} пока нет участников.`)
+const filteredParticipants = computed(() => {
+  const query = participantSearch.value.trim().toLocaleLowerCase('ru')
+  const participants = data.value?.participants ?? []
+  if (!query) return participants
+  return participants.filter((person) =>
+    String(person.name ?? '')
+      .trim()
+      .toLocaleLowerCase('ru')
+      .includes(query),
+  )
+})
+const noParticipantMatchesHint = computed(
+  () => `${addressedGameSentence(data.value?.game?.title)} нет участников с таким именем.`,
+)
 const emptyExclusionsHint = computed(() => `${addressedGameSentence(data.value?.game?.title)} пока нет исключений.`)
 const emptyAnswersHint = computed(
   () => `${addressedGameSentence(data.value?.game?.title)} ответы появятся после того, как участники заполнят анкеты.`,
@@ -1342,10 +1357,20 @@ function saveTenant() {
       <div class="grid gap-4 lg:grid-cols-2">
         <div class="rounded-2xl border border-white/10 bg-white/5 p-5">
           <h2 class="font-bold">Участники</h2>
+          <label v-if="data.canManage" class="mt-3 grid gap-1 text-sm">
+            <span class="text-xs font-semibold uppercase tracking-widest opacity-60">Поиск участника</span>
+            <input
+              v-model="participantSearch"
+              type="text"
+              maxlength="80"
+              placeholder="Например, Аня"
+              class="rounded-xl border border-white/15 bg-white/5 px-4 py-2 text-sm outline-none placeholder:text-current/40 focus:border-white/40"
+            />
+          </label>
           <div class="mt-3 grid gap-2">
             <template v-if="data.canManage">
               <ParticipantCard
-                v-for="person in data.participants"
+                v-for="person in filteredParticipants"
                 :key="person.id"
                 :person="person"
                 :accent="preferences.theme.accent"
@@ -1358,6 +1383,12 @@ function saveTenant() {
             <ul v-else class="grid gap-1 text-sm">
               <li v-for="person in data.participants" :key="person.id">{{ person.name }}</li>
             </ul>
+            <p
+              v-if="data.canManage && data.participants.length && !filteredParticipants.length"
+              class="text-sm opacity-50"
+            >
+              {{ noParticipantMatchesHint }}
+            </p>
             <p v-if="!data.participants.length" class="text-sm opacity-50">{{ emptyParticipantsHint }}</p>
             <p v-if="errors['participant-card']" role="alert" class="text-sm text-rose-300">
               {{ errors['participant-card'] }}

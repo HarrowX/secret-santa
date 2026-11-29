@@ -353,6 +353,9 @@ test('organizer and anonymous participants complete the game in the browser', as
   await expect(organizer.getByText('Не задан', { exact: true })).toHaveCount(0)
   await expect(organizer.getByText('Не задана', { exact: true })).toHaveCount(0)
   await expectEmptyParticipantsHint(organizer, 'В игре «Браузерная игра» пока нет участников.')
+  await expect(
+    organizer.getByText('В игре «Браузерная игра» нет участников с таким именем.', { exact: true }),
+  ).toHaveCount(0)
   await expect(organizer.getByRole('button', { name: /Скопировать все приглашения/ })).toHaveCount(0)
   await expectEmptyExclusionsHint(organizer, 'В игре «Браузерная игра» пока нет исключений.')
   await expectEmptyAnswersHint(
@@ -379,6 +382,9 @@ test('organizer and anonymous participants complete the game in the browser', as
     0,
   )
   await expectEmptyParticipantsHint(blankEmptyHintsPage, 'В этой игре пока нет участников.')
+  await expect(
+    blankEmptyHintsPage.getByText('В этой игре нет участников с таким именем.', { exact: true }),
+  ).toHaveCount(0)
   await expectEmptyExclusionsHint(blankEmptyHintsPage, 'В этой игре пока нет исключений.')
   await expectEmptyAnswersHint(
     blankEmptyHintsPage,
@@ -631,6 +637,59 @@ test('organizer and anonymous participants complete the game in the browser', as
   await expect(organizer.getByRole('button', { name: 'Добавить список: Аня, Борис', exact: true })).toBeVisible()
   await organizer.getByRole('button', { name: 'Добавить список: Аня, Борис', exact: true }).click()
   const giftForm = organizer.locator('form').filter({ has: organizer.getByLabel('Участник для отметки подарка') })
+  const participantsCard = organizer.getByRole('heading', { name: 'Участники', exact: true }).locator('xpath=..')
+  await expect(participantsCard.getByText('Поиск участника', { exact: true })).toBeVisible()
+  const participantSearch = participantsCard.getByLabel('Поиск участника')
+  await expect(participantSearch).toBeVisible()
+  await expect(participantSearch).toHaveAttribute('placeholder', 'Например, Аня')
+  await expect(participantSearch).not.toHaveAttribute('aria-label')
+  const aniaCard = participantsCard.getByRole('button', { name: /Аня.*(участвует|ожидаем)/ })
+  const borisCard = participantsCard.getByRole('button', { name: /Борис.*(участвует|ожидаем)/ })
+  await expect(aniaCard).toHaveCount(1)
+  await expect(borisCard).toHaveCount(1)
+  const noMatchHint = participantsCard.getByText('В игре «Браузерная игра» нет участников с таким именем.', {
+    exact: true,
+  })
+  await expect(noMatchHint).toHaveCount(0)
+  await participantSearch.fill('бор')
+  await expect(borisCard).toHaveCount(1)
+  await expect(aniaCard).toHaveCount(0)
+  await expect(noMatchHint).toHaveCount(0)
+  await expect(giftForm.getByLabel('Участник для отметки подарка').locator('option')).toHaveText([
+    'Выберите участника в игре «Браузерная игра»',
+    'Аня',
+    'Борис',
+  ])
+  await participantSearch.fill('Вика')
+  await expect(aniaCard).toHaveCount(0)
+  await expect(borisCard).toHaveCount(0)
+  await expect(noMatchHint).toBeVisible()
+  await expect(participantsCard.getByText('В этой игре нет участников с таким именем.', { exact: true })).toHaveCount(0)
+  await participantSearch.fill('')
+  await expect(aniaCard).toHaveCount(1)
+  await expect(borisCard).toHaveCount(1)
+  await expect(noMatchHint).toHaveCount(0)
+
+  const blankSearchPage = await organizerContext.newPage()
+  await blankSearchPage.route('**/api/games/*', async (route) => {
+    const response = await route.fetch()
+    const payload = await response.json()
+    await route.fulfill({ response, json: { ...payload, game: { ...payload.game, title: '   ' } } })
+  })
+  await blankSearchPage.goto(organizer.url())
+  const blankParticipantsCard = blankSearchPage
+    .getByRole('heading', { name: 'Участники', exact: true })
+    .locator('xpath=..')
+  const blankParticipantSearch = blankParticipantsCard.getByLabel('Поиск участника')
+  await blankParticipantSearch.fill('Вика')
+  await expect(
+    blankParticipantsCard.getByText('В этой игре нет участников с таким именем.', { exact: true }),
+  ).toBeVisible()
+  await expect(
+    blankParticipantsCard.getByText('В игре «эта игра» нет участников с таким именем.', { exact: true }),
+  ).toHaveCount(0)
+  await blankSearchPage.close()
+
   await expect(giftForm.getByLabel('Участник для отметки подарка').locator('option[value=""]')).toHaveText(
     'Выберите участника в игре «Браузерная игра»',
   )
