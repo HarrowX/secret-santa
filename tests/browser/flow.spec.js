@@ -3162,6 +3162,25 @@ test('login clears recovery codes and logout starts a fresh anonymous session', 
     expect(labelText).not.toContain(password)
     expect(labelText).not.toContain(oldCodes[0])
   }
+  const authAlert = page.getByRole('alert')
+  await page.route('**/api/auth/register', (route) =>
+    route.fulfill({ status: 409, json: { error: { message: 'Эта почта уже занята' } } }),
+  )
+  await registerButton.click()
+  await expect(authAlert).toBeVisible()
+  await expect(authAlert).toHaveText('Эта почта уже занята', { exact: true })
+
+  await page.unroute('**/api/auth/register')
+  await page.route('**/api/auth/login', (route) =>
+    route.fulfill({ status: 401, json: { error: { message: 'Неверная почта или пароль' } } }),
+  )
+  await loginButton.click()
+  await expect(authAlert).toBeVisible()
+  await expect(authAlert).toHaveText('Неверная почта или пароль', { exact: true })
+  await expect(page.getByText('Этот email уже занят', { exact: true })).toHaveCount(0)
+  await expect(page.getByText('Неверный email или пароль', { exact: true })).toHaveCount(0)
+
+  await page.unroute('**/api/auth/login')
   await loginButton.click()
 
   await expect(page.getByText(`Вы вошли как ${email}`)).toBeVisible()

@@ -439,11 +439,14 @@ describe('API', () => {
       0,
     )
 
-    const duplicate = await request('POST', '/auth/register', {
-      email: 'santa@example.com',
-      password: 'secret123',
-    })
+    const duplicate = await request(
+      'POST',
+      '/auth/register',
+      { email: 'santa@example.com', password: 'secret123' },
+      { 'x-test-no-cookies': true },
+    )
     assert.equal(duplicate.status, 409)
+    assert.equal(duplicate.body.error.message, 'Эта почта уже занята')
 
     await request('POST', '/auth/logout', {}, cookieHeader(registered))
     const afterLogout = await request('GET', '/auth/session', undefined, cookieHeader(registered))
@@ -454,6 +457,7 @@ describe('API', () => {
       password: 'wrongpass',
     })
     assert.equal(wrong.status, 401)
+    assert.equal(wrong.body.error.message, 'Неверная почта или пароль')
 
     const loggedIn = await request('POST', '/auth/login', {
       email: 'santa@example.com',

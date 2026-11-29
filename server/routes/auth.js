@@ -55,7 +55,7 @@ authRouter.post('/register', validateBody(schemas.credentials), (req, res) => {
         db.prepare('DELETE FROM recovery_codes WHERE user_id = ?').run(req.user.id)
       })()
     } catch (error) {
-      if (String(error.message).includes('UNIQUE')) fail(409, 'Этот email уже занят')
+      if (String(error.message).includes('UNIQUE')) fail(409, 'Эта почта уже занята')
       throw error
     }
     res.json({ user: publicUser(userById(req.user.id)) })
@@ -74,7 +74,7 @@ authRouter.post('/register', validateBody(schemas.credentials), (req, res) => {
       createSession(userId, res)
     })()
   } catch (error) {
-    if (String(error.message).includes('UNIQUE')) fail(409, 'Этот email уже занят')
+    if (String(error.message).includes('UNIQUE')) fail(409, 'Эта почта уже занята')
     throw error
   }
 
@@ -85,7 +85,7 @@ authRouter.post('/login', validateBody(schemas.credentials), (req, res) => {
   const { email, password } = req.body
   const user = userByEmail(email)
   if (!user || !verifyPassword(password, user.password_hash)) {
-    fail(401, 'Неверный email или пароль')
+    fail(401, 'Неверная почта или пароль')
   }
   createSession(user.id, res)
   res.json({ user: publicUser(user) })
@@ -126,7 +126,7 @@ authRouter.patch('/email', validateBody(schemas.email), (req, res) => {
   try {
     db.prepare('UPDATE users SET email = ? WHERE id = ?').run(email, req.user.id)
   } catch (error) {
-    if (String(error.message).includes('UNIQUE')) fail(409, 'Этот email уже занят')
+    if (String(error.message).includes('UNIQUE')) fail(409, 'Эта почта уже занята')
     throw error
   }
 
