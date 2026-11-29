@@ -46,6 +46,19 @@ function clampLimit(value, fallback) {
   return positiveInt(value, fallback, 1, 100_000)
 }
 
+const MONITORING_TYPES = new Map([
+  ['domain_check', 'Проверка домена'],
+  ['webhook', 'Уведомление'],
+  ['monitoring', 'Мониторинг'],
+  ['health', 'Проверка базы данных'],
+  ['request_failed', 'Ошибка запроса'],
+  ['unknown', 'Неизвестно'],
+])
+
+export function localizeMonitoringType(type) {
+  return MONITORING_TYPES.get(type) ?? type
+}
+
 function rotateErrors() {
   const keep = clampLimit(process.env.MONITORING_KEEP_ERRORS, 200)
   db.prepare(
@@ -63,7 +76,7 @@ function rotateChecks() {
 export function recordError(entry = {}) {
   const row = {
     at: new Date().toISOString(),
-    type: String(entry.type || 'неизвестно').slice(0, 64),
+    type: String(localizeMonitoringType(entry.type || 'неизвестно')).slice(0, 64),
     host: entry.host ? String(entry.host).slice(0, 255) : null,
     path: entry.path ? String(entry.path).slice(0, 255) : null,
     name: entry.name ? String(entry.name).slice(0, 128) : null,
@@ -103,6 +116,11 @@ export function latestChecks() {
     `,
     )
     .all()
+    .map(({ ok, latency_ms, ...row }) => ({
+      ...row,
+      ok: ok === 1 ? 'Работает' : 'Не работает',
+      latencyMs: latency_ms,
+    }))
 }
 
 async function checkHost(host, { fetcher, scheme, timeout }) {

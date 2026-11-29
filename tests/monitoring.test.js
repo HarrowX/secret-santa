@@ -11,6 +11,7 @@ let createApp
 let checkSubdomains
 let isMonitoringRunning
 let latestChecks
+let localizeMonitoringType
 let recordError
 let recentErrors
 let server
@@ -23,7 +24,7 @@ before(async () => {
   process.env.MONITORING_TOKEN = 'monitor-secret'
   ;({ createApp } = await import('../server/app.js'))
   ;({ db } = await import('../server/db.js'))
-  ;({ checkSubdomains, isMonitoringRunning, latestChecks, recordError, recentErrors } =
+  ;({ checkSubdomains, isMonitoringRunning, latestChecks, localizeMonitoringType, recordError, recentErrors } =
     await import('../server/services/monitoring.js'))
 })
 
@@ -70,13 +71,37 @@ function assertNoTechnicalMonitoringWords(entries) {
     'UnknownError',
     'DatabaseError',
     'SyntaxError',
+    'domain_check',
+    'webhook',
+    'request_failed',
     'unknown',
+    '"ok":1',
+    '"ok":0',
+    '"ok":true',
+    '"ok":false',
   ]) {
     assert.equal(payload.includes(phrase), false)
   }
 }
 
 describe('Мониторинг', () => {
+  it('переводит значения мониторинга и оставляет неизвестные без изменений', () => {
+    assert.deepEqual(
+      ['domain_check', 'webhook', 'monitoring', 'health', 'request_failed', 'unknown', 'проверка'].map(
+        localizeMonitoringType,
+      ),
+      [
+        'Проверка домена',
+        'Уведомление',
+        'Мониторинг',
+        'Проверка базы данных',
+        'Ошибка запроса',
+        'Неизвестно',
+        'проверка',
+      ],
+    )
+  })
+
   it('проверяет апекс и поддомены, сохраняя результаты в БД', async () => {
     addTenant('company')
     addTenant('team')
@@ -104,11 +129,40 @@ describe('Мониторинг', () => {
     )
     assert.ok(results.some((item) => item.host === 'team.santa.local' && !item.ok && item.error === 'Домен недоступен'))
     assert.ok(results.some((item) => item.host === 'santa.local' && !item.ok && item.error === 'Домен не ответил'))
-    assert.equal(latestChecks().length, 3)
+    const checks = latestChecks()
+    assert.equal(checks.length, 3)
+    assert.ok(
+      checks.some(
+        (item) =>
+          item.host === 'company.santa.local' &&
+          item.ok === 'Не работает' &&
+          item.status === 503 &&
+          typeof item.latencyMs === 'number',
+      ),
+    )
+    assert.ok(
+      checks.some(
+        (item) =>
+          item.host === 'team.santa.local' &&
+          item.ok === 'Не работает' &&
+          item.status === null &&
+          typeof item.latencyMs === 'number',
+      ),
+    )
+    assert.ok(
+      checks.some(
+        (item) =>
+          item.host === 'santa.local' &&
+          item.ok === 'Не работает' &&
+          item.status === null &&
+          typeof item.latencyMs === 'number',
+      ),
+    )
     assert.ok(
       recentErrors().some(
         (item) =>
           item.host === 'company.santa.local' &&
+          item.type === 'Проверка домена' &&
           item.name === 'Ошибка ответа домена' &&
           item.message === 'Домен недоступен: код ответа 503',
       ),
@@ -117,6 +171,7 @@ describe('Мониторинг', () => {
       recentErrors().some(
         (item) =>
           item.host === 'team.santa.local' &&
+          item.type === 'Проверка домена' &&
           item.name === 'Ошибка ответа домена' &&
           item.message === 'Домен недоступен',
       ),
@@ -124,15 +179,18 @@ describe('Мониторинг', () => {
     assert.ok(
       recentErrors().some(
         (item) =>
-          item.host === 'santa.local' && item.name === 'Ошибка проверки домена' && item.message === 'Домен не ответил',
+          item.host === 'santa.local' &&
+          item.type === 'Проверка домена' &&
+          item.name === 'Ошибка проверки домена' &&
+          item.message === 'Домен не ответил',
       ),
     )
-    assertNoTechnicalMonitoringWords(latestChecks())
+    assertNoTechnicalMonitoringWords(checks)
     assertNoTechnicalMonitoringWords(recentErrors())
   })
 
   it('отдаёт ошибки и проверки только по токену мониторинга, не раскрывая токен', async () => {
-    recordError({ type: 'проверка', name: 'Тестовая ошибка' })
+    recordError({ type: 'domain_check', name: 'Тестовая ошибка' })
     addTenant('company')
     await checkSubdomains({ fetcher: okFetcher })
 
@@ -145,8 +203,16 @@ describe('Мониторинг', () => {
     const allowed = await fetch(`${base}/monitoring`, { headers: { 'x-monitoring-token': 'monitor-secret' } })
     assert.equal(allowed.status, 200)
     const payload = await allowed.json()
-    assert.ok(payload.errors.some((item) => item.name === 'Тестовая ошибка'))
-    assert.ok(payload.checks.some((item) => item.host === 'company.santa.local' && item.ok === 1))
+    assert.ok(payload.errors.some((item) => item.type === 'Проверка домена' && item.name === 'Тестовая ошибка'))
+    assert.ok(
+      payload.checks.some(
+        (item) =>
+          item.host === 'company.santa.local' &&
+          item.ok === 'Работает' &&
+          item.status === 200 &&
+          typeof item.latencyMs === 'number',
+      ),
+    )
     assertNoTechnicalMonitoringWords(payload.errors)
     assertNoTechnicalMonitoringWords(payload.checks)
     assert.ok(!JSON.stringify(payload).includes('monitor-secret'))
@@ -203,7 +269,7 @@ describe('Мониторинг', () => {
     assert.ok(
       recentErrors().some(
         (item) =>
-          item.type === 'webhook' &&
+          item.type === 'Уведомление' &&
           item.name === 'Ошибка веб-уведомления' &&
           item.message === 'Код ответа веб-уведомления: 500',
       ),
@@ -226,7 +292,7 @@ describe('Мониторинг', () => {
     assert.ok(
       recentErrors().some(
         (item) =>
-          item.type === 'webhook' &&
+          item.type === 'Уведомление' &&
           item.name === 'Ошибка веб-уведомления' &&
           item.message === 'Ответ веб-уведомления без кода',
       ),

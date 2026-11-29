@@ -19,7 +19,7 @@ import { tenantsRouter } from './routes/tenants.js'
 import { themesRouter } from './routes/themes.js'
 import { db } from './db.js'
 import { metricsSummary } from './services/metrics.js'
-import { latestChecks, recordError, recentErrors } from './services/monitoring.js'
+import { latestChecks, localizeMonitoringType, recordError, recentErrors } from './services/monitoring.js'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -48,7 +48,7 @@ export function createApp() {
     } catch {
       databaseOk = false
       try {
-        recordError({ type: 'health', path: '/api/health', name: 'Ошибка базы данных' })
+        recordError({ type: localizeMonitoringType('health'), path: '/api/health', name: 'Ошибка базы данных' })
       } catch (recordErrorFailure) {
         console.error(
           JSON.stringify({ level: 'error', msg: 'health_error_record_failed', name: recordErrorFailure?.name }),
@@ -103,7 +103,7 @@ export function createApp() {
       return
     }
     const pathname = req.originalUrl.split('?')[0]
-    recordError({ type: 'request_failed', path: pathname, name: 'Ошибка запроса' })
+    recordError({ type: localizeMonitoringType('request_failed'), path: pathname, name: 'Ошибка запроса' })
     console.log(JSON.stringify({ level: 'error', msg: 'request_failed', path: pathname, name: error.name }))
     res.status(500).json({ error: { message: 'Не удалось выполнить действие. Попробуйте ещё раз.' } })
   })
