@@ -96,6 +96,9 @@ async function request(method, target, body, headers = {}) {
   if (response.ok && method === 'GET' && target === '/me/past-games') assertPastGamesPayload(payload)
   if (response.ok && method === 'GET' && target === '/me/exchanges') assertMyExchangesPayload(payload)
   if (response.ok && method === 'GET' && /^\/games\/[^/]+\/my-pair$/.test(target)) assertMyPairPayload(payload)
+  if (response.ok && method === 'GET' && /^\/games\/[^/]+\/recipient-answers$/.test(target)) {
+    assertRecipientAnswersPayload(payload)
+  }
   const sessionCookie = (response.headers.getSetCookie?.() ?? []).find((item) => item.startsWith('santa_session='))
   return {
     status: response.status,
@@ -280,6 +283,46 @@ function assertMyPairPayload(payload) {
     'имяОтправителя',
     'имяПолучателя',
   ])
+}
+
+function assertRecipientAnswersPayload(payload) {
+  assert.ok(payload && typeof payload === 'object')
+  assert.deepEqual(Object.keys(payload), ['участник', 'ответы'])
+  assert.deepEqual(Object.keys(payload.участник), ['номер', 'имя', 'желания', 'адрес', 'заметки', 'предпочтения'])
+  assert.ok(Array.isArray(payload.ответы))
+  const text = JSON.stringify(payload)
+  for (const key of [
+    'participant',
+    'answers',
+    'questionId',
+    'title',
+    'hint',
+    'type',
+    'options',
+    'required',
+    'position',
+    'value',
+    'id',
+    'name',
+    'wishlist',
+    'address',
+    'notes',
+    'preferred',
+  ]) {
+    assert.equal(text.includes(`"${key}"`), false)
+  }
+  for (const answer of payload.ответы) {
+    assert.deepEqual(Object.keys(answer), [
+      'номерВопроса',
+      'название',
+      'подсказка',
+      'тип',
+      'варианты',
+      'обязательно',
+      'порядок',
+      'ответ',
+    ])
+  }
 }
 
 async function createGame(title = 'Тестовая игра', headers = {}) {
@@ -805,8 +848,8 @@ describe('API', () => {
 
     const recipient = await request('GET', `/games/${game.token}/recipient-answers`, undefined, inviteHeaders)
     assert.equal(recipient.status, 200)
-    assert.equal(recipient.body.participant.name, 'Борис')
-    assert.ok(Array.isArray(recipient.body.answers))
+    assert.equal(recipient.body.участник.имя, 'Борис')
+    assert.ok(Array.isArray(recipient.body.ответы))
 
     const revealedPair = await request('GET', `/games/${game.token}/my-pair`, undefined, receiverInviteHeaders)
     assert.equal(revealedPair.status, 200)

@@ -43,15 +43,14 @@ const unrevealedPairHint = computed(
     `${addressedGameSentence(game.value?.название)} пара ещё не раскрыта. Как только организатор её откроет, здесь появятся анкета получателя и чат.`,
 )
 const recipientAnswers = computed(() => {
-  const data = recipientData.value
-  const rows = Array.isArray(data) ? data : data?.answers
+  const rows = recipientData.value?.ответы
   if (!Array.isArray(rows)) return []
   return rows.map((item) => ({
-    question_id: item.question_id ?? item.questionId,
-    value: item.value ?? '',
+    question_id: item.номерВопроса,
+    value: item.ответ ?? '',
   }))
 })
-const recipientCard = computed(() => recipientData.value?.participant ?? recipientData.value?.card ?? null)
+const recipientCard = computed(() => recipientData.value?.участник ?? null)
 
 function applyInvite(response) {
   invite.value = response
@@ -429,9 +428,9 @@ async function saveAnswers(payload) {
           <template v-else>
             <p v-if="myExchange?.имяПолучателя" class="mt-2 font-semibold">Вы дарите: {{ myExchange.имяПолучателя }}</p>
             <div v-if="recipientCard" class="mt-3 grid gap-1 text-sm opacity-75">
-              <p v-if="recipientCard.wishlist">Желания: {{ recipientCard.wishlist }}</p>
-              <p v-if="recipientCard.address">Адрес: {{ recipientCard.address }}</p>
-              <p v-if="recipientCard.notes">Заметки: {{ recipientCard.notes }}</p>
+              <p v-if="recipientCard.желания">Желания: {{ recipientCard.желания }}</p>
+              <p v-if="recipientCard.адрес">Адрес: {{ recipientCard.адрес }}</p>
+              <p v-if="recipientCard.заметки">Заметки: {{ recipientCard.заметки }}</p>
             </div>
             <div v-if="recipientAnswers.length" class="mt-4">
               <p class="text-xs font-semibold uppercase tracking-widest opacity-60">Анкета получателя</p>

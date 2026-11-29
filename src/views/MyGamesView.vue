@@ -66,17 +66,17 @@ function gameExchangeDateText(game) {
 }
 
 function normalizeAnswers(data) {
-  const rows = Array.isArray(data) ? data : data?.answers
+  const rows = data?.ответы
   if (!Array.isArray(rows)) return []
   return rows.map((item) => ({
-    question_id: item.question_id ?? item.questionId,
-    value: item.value ?? '',
+    question_id: item.номерВопроса,
+    value: item.ответ ?? '',
   }))
 }
 
 function recipientCard(exchange) {
   const data = recipientByGame.value[exchange.номер]
-  return data?.participant ?? data?.card ?? null
+  return data?.участник ?? null
 }
 
 function recipientAnswers(exchange) {
@@ -454,8 +454,8 @@ load()
               <p v-if="exchange.адрес" class="mt-1 opacity-80">Адрес: {{ exchange.адрес }}</p>
               <p v-if="exchange.заметки" class="mt-1 opacity-80">Заметки: {{ exchange.заметки }}</p>
               <div v-if="recipientCard(exchange)" class="mt-3 grid gap-1 opacity-75">
-                <p v-if="recipientCard(exchange).wishlist">Желания в анкете: {{ recipientCard(exchange).wishlist }}</p>
-                <p v-if="recipientCard(exchange).address">Адрес в анкете: {{ recipientCard(exchange).address }}</p>
+                <p v-if="recipientCard(exchange).желания">Желания в анкете: {{ recipientCard(exchange).желания }}</p>
+                <p v-if="recipientCard(exchange).адрес">Адрес в анкете: {{ recipientCard(exchange).адрес }}</p>
               </div>
               <div v-if="recipientAnswers(exchange).length" class="mt-3">
                 <p class="text-xs font-semibold uppercase tracking-widest opacity-60">Анкета получателя</p>

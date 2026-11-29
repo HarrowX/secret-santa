@@ -1072,18 +1072,28 @@ gamesRouter.get('/:id/recipient-answers', (req, res) => {
     .map((row) => {
       const question = serializeQuestion(row)
       return {
-        questionId: row.question_id,
-        title: question.title,
-        hint: question.hint,
-        type: question.type,
-        options: question.options,
-        required: Boolean(row.required),
-        position: row.position,
-        value: row.value ?? '',
+        номерВопроса: row.question_id,
+        название: question.title,
+        подсказка: question.hint,
+        тип: question.type,
+        варианты: question.options,
+        обязательно: Boolean(row.required),
+        порядок: row.position,
+        ответ: row.value ?? '',
       }
     })
 
-  res.json({ participant: recipient, answers })
+  res.json({
+    участник: {
+      номер: recipient.id,
+      имя: recipient.name,
+      желания: recipient.wishlist,
+      адрес: recipient.address,
+      заметки: recipient.notes,
+      предпочтения: recipient.preferred,
+    },
+    ответы: answers,
+  })
 })
 
 gamesRouter.get('/:id/messages', (req, res) => {
