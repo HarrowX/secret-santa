@@ -330,6 +330,9 @@ test('organizer and anonymous participants complete the game in the browser', as
     organizer,
     'В игре «Браузерная игра» ответы появятся после того, как участники заполнят анкеты.',
   )
+  await organizer.getByLabel('Название вопроса').fill('Любимый цвет')
+  await organizer.getByRole('button', { name: 'Добавить вопрос: Любимый цвет', exact: true }).click()
+  await expect(organizer.getByText('Любимый цвет · Текст', { exact: true })).toBeVisible()
   const gameTokenPrefix = new URL(organizer.url()).pathname.split('/').filter(Boolean).pop().slice(0, 8)
   const gameHeader = organizer.getByRole('heading', { name: 'Браузерная игра' }).locator('xpath=..')
   await expect(gameHeader.getByText('Игра', { exact: true })).toBeVisible()
@@ -543,6 +546,9 @@ test('organizer and anonymous participants complete the game in the browser', as
     'В игре «Браузерная игра» чаты появятся после раскрытия пары. До раскрытия собеседник неизвестен.',
   )
   await expect(ania.getByText('Вы дарите')).toHaveCount(0)
+  await ania.getByLabel('Любимый цвет', { exact: true }).fill('Синий')
+  await clickAddressedSaveAnswers(ania, 'Сохранить ответы: Браузерная игра')
+  await expect(ania.getByRole('textbox', { name: 'Любимый цвет', exact: true })).toHaveValue('Синий')
 
   const borisContext = await browser.newContext()
   const boris = await borisContext.newPage()
@@ -550,6 +556,9 @@ test('organizer and anonymous participants complete the game in the browser', as
   await boris.getByLabel('Желания').fill('Книга')
   await clickAddressedCardSubmit(boris, 'Подтвердить участие: Браузерная игра')
   await expect(boris.getByText('Вы в игре')).toBeVisible()
+  await boris.getByLabel('Любимый цвет', { exact: true }).fill('Зелёный')
+  await clickAddressedSaveAnswers(boris, 'Сохранить ответы: Браузерная игра')
+  await expect(boris.getByRole('textbox', { name: 'Любимый цвет', exact: true })).toHaveValue('Зелёный')
   await expect(
     organizer.getByText('В игре «Браузерная игра» ответы появятся после того, как участники заполнят анкеты.', {
       exact: true,
@@ -900,6 +909,33 @@ test('organizer and anonymous participants complete the game in the browser', as
     }),
   ).toHaveCount(0)
   await expectCabinetRecipientRevealedHint(cabinetExchange, 'Вы дарите: Борис')
+  const blankTitleCabinet = await aniaContext.newPage()
+  await blankTitleCabinet.route('**/api/me/exchanges', async (route) => {
+    const response = await route.fetch()
+    const exchanges = await response.json()
+    await route.fulfill({ response, json: exchanges })
+  })
+  await blankTitleCabinet.route('**/api/games/*/questions', async (route) => {
+    const response = await route.fetch()
+    const questions = await response.json()
+    await route.fulfill({
+      response,
+      json: questions.map((question, index) => (index === 0 ? { ...question, title: '   ' } : question)),
+    })
+  })
+  await blankTitleCabinet.goto('/my')
+  const blankTitleExchange = blankTitleCabinet.getByText('Браузерная игра', { exact: true }).locator('xpath=../..')
+  await expect(
+    blankTitleExchange.getByText('Вопрос в игре «Браузерная игра» без названия', { exact: true }),
+  ).toBeVisible()
+  const blankTitleAnswer = blankTitleExchange.getByRole('textbox', {
+    name: 'Вопрос в игре «Браузерная игра» без названия',
+    exact: true,
+  })
+  await expect(blankTitleAnswer).toBeVisible()
+  await expect(blankTitleAnswer).toHaveValue('Зелёный')
+  await expect(blankTitleExchange.getByText('Вопрос в игре «эта игра» без названия', { exact: true })).toHaveCount(0)
+  await blankTitleCabinet.close()
   const namelessCabinet = await aniaContext.newPage()
   await namelessCabinet.route('**/api/me/exchanges', async (route) => {
     const response = await route.fetch()

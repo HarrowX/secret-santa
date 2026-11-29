@@ -454,6 +454,7 @@ load()
                     :answers="recipientAnswers(exchange)"
                     :accent="preferences.theme.accent"
                     :editable="false"
+                    :game-title="exchange.title"
                   />
                 </div>
               </div>
