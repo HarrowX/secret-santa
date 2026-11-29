@@ -60,7 +60,18 @@ function okFetcher(url) {
 
 function assertNoTechnicalMonitoringWords(entries) {
   const payload = JSON.stringify(entries)
-  for (const phrase of ['HTTP', 'HttpError', 'CheckFailed', 'WebhookFailed', 'status=']) {
+  for (const phrase of [
+    'HTTP',
+    'HttpError',
+    'CheckFailed',
+    'WebhookFailed',
+    'status=',
+    'TestError',
+    'UnknownError',
+    'DatabaseError',
+    'SyntaxError',
+    'unknown',
+  ]) {
     assert.equal(payload.includes(phrase), false)
   }
 }
@@ -121,7 +132,7 @@ describe('Мониторинг', () => {
   })
 
   it('отдаёт ошибки и проверки только по токену мониторинга, не раскрывая токен', async () => {
-    recordError({ type: 'test', name: 'TestError' })
+    recordError({ type: 'проверка', name: 'Тестовая ошибка' })
     addTenant('company')
     await checkSubdomains({ fetcher: okFetcher })
 
@@ -134,7 +145,7 @@ describe('Мониторинг', () => {
     const allowed = await fetch(`${base}/monitoring`, { headers: { 'x-monitoring-token': 'monitor-secret' } })
     assert.equal(allowed.status, 200)
     const payload = await allowed.json()
-    assert.ok(payload.errors.some((item) => item.name === 'TestError'))
+    assert.ok(payload.errors.some((item) => item.name === 'Тестовая ошибка'))
     assert.ok(payload.checks.some((item) => item.host === 'company.santa.local' && item.ok === 1))
     assertNoTechnicalMonitoringWords(payload.errors)
     assertNoTechnicalMonitoringWords(payload.checks)

@@ -63,7 +63,7 @@ function rotateChecks() {
 export function recordError(entry = {}) {
   const row = {
     at: new Date().toISOString(),
-    type: String(entry.type || 'unknown').slice(0, 64),
+    type: String(entry.type || 'неизвестно').slice(0, 64),
     host: entry.host ? String(entry.host).slice(0, 255) : null,
     path: entry.path ? String(entry.path).slice(0, 255) : null,
     name: entry.name ? String(entry.name).slice(0, 128) : null,
@@ -209,8 +209,8 @@ export async function checkDomains({ fetcher = fetch, webhookFetcher = fetch, ti
     const failed = results.filter((item) => !item.ok)
     if (failed.length > 0) await sendAlert(failed, { webhookFetcher, timeout: runTimeout })
     return results
-  } catch (error) {
-    recordError({ type: 'monitoring', name: error?.name || 'UnknownError' })
+  } catch {
+    recordError({ type: 'monitoring', name: 'Неизвестная ошибка мониторинга' })
     return []
   } finally {
     checkInProgress = false

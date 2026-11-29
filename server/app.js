@@ -45,10 +45,10 @@ export function createApp() {
     try {
       db.prepare('SELECT 1').get()
       databaseOk = true
-    } catch (error) {
+    } catch {
       databaseOk = false
       try {
-        recordError({ type: 'health', path: '/api/health', name: error?.name || 'DatabaseError' })
+        recordError({ type: 'health', path: '/api/health', name: 'Ошибка базы данных' })
       } catch (recordErrorFailure) {
         console.error(
           JSON.stringify({ level: 'error', msg: 'health_error_record_failed', name: recordErrorFailure?.name }),
@@ -103,7 +103,7 @@ export function createApp() {
       return
     }
     const pathname = req.originalUrl.split('?')[0]
-    recordError({ type: 'request_failed', path: pathname, name: error.name })
+    recordError({ type: 'request_failed', path: pathname, name: 'Ошибка запроса' })
     console.log(JSON.stringify({ level: 'error', msg: 'request_failed', path: pathname, name: error.name }))
     res.status(500).json({ error: { message: 'Не удалось выполнить действие. Попробуйте ещё раз.' } })
   })
