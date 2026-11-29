@@ -130,6 +130,15 @@ describe('API', () => {
     assert.deepEqual(response.body, { status: 'ok' })
   })
 
+  it('приветствует по-русски', async () => {
+    const response = await request('GET', '/message')
+    assert.equal(response.status, 200)
+    assert.deepEqual(response.body, { message: 'Привет, это игра «Тайный Санта».' })
+    for (const phrase of ['API', 'Secret', 'Santa']) {
+      assert.equal(response.body.message.includes(phrase), false)
+    }
+  })
+
   it('отдаёт все темы оформления из базы', async () => {
     const response = await request('GET', '/themes')
     assert.equal(response.status, 200)

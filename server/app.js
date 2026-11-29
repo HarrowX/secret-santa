@@ -73,7 +73,7 @@ export function createApp() {
   })
 
   app.get('/api/message', (_req, res) => {
-    res.json({ message: 'Привет из Secret Santa API' })
+    res.json({ message: 'Привет, это игра «Тайный Санта».' })
   })
 
   app.get('/api/metrics', (_req, res) => {
