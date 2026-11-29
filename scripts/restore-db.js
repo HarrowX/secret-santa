@@ -6,17 +6,21 @@ import { resolveBackupDir, resolveDbPath } from '../server/migrations.js'
 const dbPath = resolveDbPath()
 const backupDir = resolveBackupDir()
 
-function fail(message, details = {}) {
-  console.error(JSON.stringify({ level: 'error', msg: 'db_restore_failed', message, ...details }))
+function fail(message) {
+  console.error(JSON.stringify({ уровень: 'ошибка', сообщение: message }))
   process.exitCode = 1
 }
 
-function checkIntegrity(databasePath) {
-  const database = new Database(databasePath, { readonly: true })
+function integrityOf(databasePath) {
   try {
-    return database.pragma('integrity_check', { simple: true })
-  } finally {
-    database.close()
+    const database = new Database(databasePath, { readonly: true })
+    try {
+      return database.pragma('integrity_check', { simple: true })
+    } finally {
+      database.close()
+    }
+  } catch {
+    return null
   }
 }
 
@@ -33,15 +37,31 @@ function latestBackup() {
 }
 
 const requested = process.argv[2]
-const backupPath = requested ? path.resolve(requested) : latestBackup()
 
-if (!backupPath || !fs.existsSync(backupPath)) {
-  fail('backup file not found', { requested: Boolean(requested) })
-} else {
+function run() {
+  let backupPath
+  try {
+    backupPath = requested ? path.resolve(requested) : latestBackup()
+  } catch {
+    fail('не удалось восстановить резервную копию')
+    return
+  }
+
+  if (!backupPath || !fs.existsSync(backupPath)) {
+    fail('файл резервной копии не найден')
+    return
+  }
+
   try {
     const stats = fs.statSync(backupPath)
-    if (!stats.isFile() || stats.size === 0) throw new Error('backup file is missing or empty')
-    if (checkIntegrity(backupPath) !== 'ok') throw new Error('backup integrity_check failed')
+    if (!stats.isFile() || stats.size === 0) {
+      fail('резервная копия отсутствует или пуста')
+      return
+    }
+    if (integrityOf(backupPath) !== 'ok') {
+      fail('проверка целостности не прошла')
+      return
+    }
 
     fs.mkdirSync(path.dirname(dbPath), { recursive: true })
     for (const suffix of ['-wal', '-shm', '-journal']) {
@@ -51,7 +71,10 @@ if (!backupPath || !fs.existsSync(backupPath)) {
     const temporary = `${dbPath}.restore-${process.pid}`
     fs.copyFileSync(backupPath, temporary)
     try {
-      if (checkIntegrity(temporary) !== 'ok') throw new Error('restored file integrity_check failed')
+      if (integrityOf(temporary) !== 'ok') {
+        fail('проверка целостности не прошла')
+        return
+      }
       fs.renameSync(temporary, dbPath)
     } finally {
       fs.rmSync(temporary, { force: true })
@@ -59,15 +82,17 @@ if (!backupPath || !fs.existsSync(backupPath)) {
 
     console.log(
       JSON.stringify({
-        level: 'info',
-        msg: 'db_restored',
-        path: dbPath,
-        source: backupPath,
-        bytes: fs.statSync(dbPath).size,
-        integrity: 'ok',
+        уровень: 'информация',
+        сообщение: 'резервная копия восстановлена',
+        путь: dbPath,
+        источник: backupPath,
+        размерБайт: fs.statSync(dbPath).size,
+        целостность: 'исправна',
       }),
     )
-  } catch (error) {
-    fail(error?.message || 'unknown error', { name: error?.name || 'Error' })
+  } catch {
+    fail('не удалось восстановить резервную копию')
   }
 }
+
+run()

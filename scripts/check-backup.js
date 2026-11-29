@@ -6,9 +6,22 @@ import { resolveBackupDir } from '../server/migrations.js'
 const backupDir = resolveBackupDir()
 const requested = process.argv[2]
 
-function fail(message, details = {}) {
-  console.error(JSON.stringify({ level: 'error', msg: 'db_backup_check_failed', message, ...details }))
+function fail(message) {
+  console.error(JSON.stringify({ уровень: 'ошибка', сообщение: message }))
   process.exitCode = 1
+}
+
+function integrityOf(backupPath) {
+  try {
+    const database = new Database(backupPath, { readonly: true })
+    try {
+      return database.pragma('integrity_check', { simple: true })
+    } finally {
+      database.close()
+    }
+  } catch {
+    return null
+  }
 }
 
 function latestBackup() {
@@ -24,26 +37,42 @@ function latestBackup() {
   return files[0]?.file || null
 }
 
-const backupPath = requested ? path.resolve(requested) : latestBackup()
+function run() {
+  let backupPath
+  try {
+    backupPath = requested ? path.resolve(requested) : latestBackup()
+  } catch {
+    fail('не удалось проверить резервную копию')
+    return
+  }
 
-if (!backupPath || !fs.existsSync(backupPath)) {
-  fail('backup file not found')
-} else {
+  if (!backupPath || !fs.existsSync(backupPath)) {
+    fail('файл резервной копии не найден')
+    return
+  }
+
   try {
     const stats = fs.statSync(backupPath)
-    if (!stats.isFile() || stats.size === 0) throw new Error('backup file is missing or empty')
-    const database = new Database(backupPath, { readonly: true })
-    let integrity
-    try {
-      integrity = database.pragma('integrity_check', { simple: true })
-    } finally {
-      database.close()
+    if (!stats.isFile() || stats.size === 0) {
+      fail('резервная копия отсутствует или пуста')
+      return
     }
-    if (integrity !== 'ok') throw new Error(`integrity_check: ${integrity}`)
+    if (integrityOf(backupPath) !== 'ok') {
+      fail('проверка целостности не прошла')
+      return
+    }
     console.log(
-      JSON.stringify({ level: 'info', msg: 'db_backup_checked', path: backupPath, bytes: stats.size, integrity: 'ok' }),
+      JSON.stringify({
+        уровень: 'информация',
+        сообщение: 'резервная копия проверена',
+        путь: backupPath,
+        размерБайт: stats.size,
+        целостность: 'исправна',
+      }),
     )
-  } catch (error) {
-    fail(error?.message || 'unknown error', { name: error?.name || 'Error' })
+  } catch {
+    fail('не удалось проверить резервную копию')
   }
 }
+
+run()

@@ -1,16 +1,24 @@
 import { applyMigrations, createDatabase } from '../server/migrations.js'
 
-const database = createDatabase()
+function fail(message) {
+  console.error(JSON.stringify({ уровень: 'ошибка', сообщение: message }))
+  process.exitCode = 1
+}
+
+let database
 try {
+  database = createDatabase()
   const result = applyMigrations(database)
   console.log(
     JSON.stringify({
-      level: 'info',
-      msg: 'migrations_applied',
-      applied: result.applied,
-      total: result.total,
+      уровень: 'информация',
+      сообщение: 'миграции применены',
+      применено: result.applied,
+      всего: result.total,
     }),
   )
+} catch {
+  fail('не удалось применить миграции')
 } finally {
-  database.close()
+  database?.close()
 }

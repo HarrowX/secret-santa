@@ -10,8 +10,8 @@ const dbPath = resolveDbPath()
 const backupDir = resolveBackupDir()
 const retention = Number.parseInt(process.env.BACKUP_RETENTION || '14', 10)
 
-function fail(message, details = {}) {
-  console.error(JSON.stringify({ level: 'error', msg: 'db_backup_failed', message, ...details }))
+function fail(message) {
+  console.error(JSON.stringify({ уровень: 'ошибка', сообщение: message }))
   process.exitCode = 1
 }
 
@@ -24,14 +24,27 @@ function checkIntegrity(databasePath) {
   }
 }
 
-if (!fs.existsSync(dbPath)) {
-  fail('database file not found')
-} else {
+function integrityOf(databasePath) {
+  try {
+    return checkIntegrity(databasePath)
+  } catch {
+    return null
+  }
+}
+
+async function run() {
+  if (!fs.existsSync(dbPath)) {
+    fail('файл базы данных не найден')
+    return
+  }
+
   try {
     fs.mkdirSync(backupDir, { recursive: true })
 
-    const integrity = checkIntegrity(dbPath)
-    if (integrity !== 'ok') throw new Error(`integrity_check: ${integrity}`)
+    if (integrityOf(dbPath) !== 'ok') {
+      fail('проверка целостности не прошла')
+      return
+    }
 
     const stamp = new Date().toISOString().replace(/[:.]/g, '-')
     const target = path.join(backupDir, `secret-santa-${stamp}.sqlite`)
@@ -43,8 +56,14 @@ if (!fs.existsSync(dbPath)) {
     }
 
     const stats = fs.statSync(target)
-    if (!stats.isFile() || stats.size === 0) throw new Error('backup file is missing or empty')
-    if (checkIntegrity(target) !== 'ok') throw new Error('backup integrity_check failed')
+    if (!stats.isFile() || stats.size === 0) {
+      fail('резервная копия отсутствует или пуста')
+      return
+    }
+    if (integrityOf(target) !== 'ok') {
+      fail('проверка целостности не прошла')
+      return
+    }
 
     const offsite = process.env.OFFSITE_BACKUP_COMMAND?.trim()
     if (offsite) {
@@ -53,8 +72,10 @@ if (!fs.existsSync(dbPath)) {
         env: { ...process.env, BACKUP_FILE: target, BACKUP_PATH: target },
         stdio: 'inherit',
       })
-      if (result.error) throw result.error
-      if (result.status !== 0) throw new Error(`offsite command exited with ${result.status}`)
+      if (result.error || result.status !== 0) {
+        fail('неизвестная ошибка')
+        return
+      }
     }
 
     const files = fs
@@ -79,16 +100,18 @@ if (!fs.existsSync(dbPath)) {
 
     console.log(
       JSON.stringify({
-        level: 'info',
-        msg: 'db_backup_created',
-        path: target,
-        bytes: stats.size,
-        integrity: 'ok',
-        retained,
-        offsite: Boolean(offsite),
+        уровень: 'информация',
+        сообщение: 'резервная копия создана',
+        путь: target,
+        размерБайт: stats.size,
+        целостность: 'исправна',
+        сохранено: retained,
+        внешняяКопия: Boolean(offsite),
       }),
     )
-  } catch (error) {
-    fail(error?.message || 'unknown error', { name: error?.name || 'Error' })
+  } catch {
+    fail('неизвестная ошибка')
   }
 }
+
+await run()
