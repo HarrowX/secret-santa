@@ -863,6 +863,56 @@ test('organizer and anonymous participants complete the game in the browser', as
   ).toBeVisible()
   await expect(unknownActorList.getByText('Участник', { exact: true })).toHaveCount(0)
   await unknownParticipantPage.close()
+  const blankTitleUnknownParticipantPage = await organizerContext.newPage()
+  await blankTitleUnknownParticipantPage.route('**/api/games/*', async (route) => {
+    const response = await route.fetch()
+    const payload = await response.json()
+    const ania = payload.participants.find((person) => person.name === 'Аня')
+    await route.fulfill({
+      response,
+      json: {
+        ...payload,
+        game: { ...payload.game, title: '   ' },
+        pairs: [{ id: 901, from_id: ania.id, to_id: 999999, manual: 0, revealed_at: null }],
+        events: [
+          { id: 901, kind: 'settings', text: 'Игра создана', actor: 'ghost-actor', created_at: '2026-01-02 03:04:05' },
+        ],
+      },
+    })
+  })
+  await blankTitleUnknownParticipantPage.goto(organizer.url())
+  const blankTitleUnknownPairCard = blankTitleUnknownParticipantPage
+    .getByRole('heading', { name: 'Пары', exact: true })
+    .locator('xpath=../..')
+  await expect(
+    blankTitleUnknownPairCard.getByText('Получает: Участник в этой игре без имени', { exact: true }),
+  ).toBeVisible()
+  await expect(
+    blankTitleUnknownPairCard.getByRole('button', {
+      name: 'Показать пару: Аня дарит Участник в этой игре без имени',
+      exact: true,
+    }),
+  ).toBeVisible()
+  const blankTitleUnknownActorList = blankTitleUnknownParticipantPage
+    .getByRole('heading', { name: 'История', exact: true })
+    .locator('xpath=..')
+    .locator('ol')
+  await expect(
+    blankTitleUnknownActorList.getByText('Инициатор: Участник в этой игре без имени', { exact: true }),
+  ).toBeVisible()
+  await expect(
+    blankTitleUnknownPairCard.getByText('Получает: Участник в игре «эта игра» без имени', { exact: true }),
+  ).toHaveCount(0)
+  await expect(
+    blankTitleUnknownPairCard.getByRole('button', {
+      name: 'Показать пару: Аня дарит Участник в игре «эта игра» без имени',
+      exact: true,
+    }),
+  ).toHaveCount(0)
+  await expect(
+    blankTitleUnknownActorList.getByText('Инициатор: Участник в игре «эта игра» без имени', { exact: true }),
+  ).toHaveCount(0)
+  await blankTitleUnknownParticipantPage.close()
   const unknownOrganizerActorPage = await organizerContext.newPage()
   await unknownOrganizerActorPage.route('**/api/games/*', async (route) => {
     const response = await route.fetch()
@@ -917,6 +967,64 @@ test('organizer and anonymous participants complete the game in the browser', as
   ).toBeVisible()
   await expect(unknownOrganizerActorList.getByText('future_role', { exact: true })).toHaveCount(0)
   await unknownOrganizerActorPage.close()
+  const blankTitleUnknownOrganizerActorPage = await organizerContext.newPage()
+  await blankTitleUnknownOrganizerActorPage.route('**/api/games/*', async (route) => {
+    const response = await route.fetch()
+    const payload = await response.json()
+    await route.fulfill({
+      response,
+      json: {
+        ...payload,
+        game: { ...payload.game, title: '   ' },
+        events: [
+          { id: 901, kind: 'settings', text: 'Настройки обновлены', actor: '900', created_at: '2026-01-02 03:04:05' },
+          { id: 902, kind: 'settings', text: 'Игра создана', actor: '901', created_at: '2026-01-02 03:05:05' },
+        ],
+      },
+    })
+  })
+  await blankTitleUnknownOrganizerActorPage.route('**/api/games/*/organizers', async (route) => {
+    const response = await route.fetch()
+    const organizersPayload = await response.json()
+    await route.fulfill({
+      response,
+      json: [
+        ...organizersPayload,
+        {
+          id: 900,
+          userId: 900,
+          role: 'organizer',
+          status: 'accepted',
+          invited: false,
+          displayName: 'Помощник организатора',
+        },
+        {
+          id: 901,
+          userId: 901,
+          role: 'future_role',
+          status: 'accepted',
+          invited: false,
+          displayName: 'Будущий помощник',
+        },
+      ],
+    })
+  })
+  await blankTitleUnknownOrganizerActorPage.goto(organizer.url())
+  const blankTitleUnknownOrganizerActorList = blankTitleUnknownOrganizerActorPage
+    .getByRole('heading', { name: 'История', exact: true })
+    .locator('xpath=..')
+    .locator('ol')
+  await expect(
+    blankTitleUnknownOrganizerActorList.getByText('Инициатор: Организатор в этой игре с неизвестной ролью.', {
+      exact: true,
+    }),
+  ).toBeVisible()
+  await expect(
+    blankTitleUnknownOrganizerActorList.getByText('Инициатор: Организатор в игре «эта игра» с неизвестной ролью.', {
+      exact: true,
+    }),
+  ).toHaveCount(0)
+  await blankTitleUnknownOrganizerActorPage.close()
   const filledGameDetailsPage = await organizerContext.newPage()
   await filledGameDetailsPage.route('**/api/games/*', async (route) => {
     const response = await route.fetch()

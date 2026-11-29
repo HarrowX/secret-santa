@@ -174,11 +174,7 @@ async function load(id, keepTenantUrl = false) {
 watch(() => route.params.token, load, { immediate: true })
 
 function unknownParticipantLabel() {
-  return `Участник в игре «${String(data.value?.game?.title || '').trim() || 'эта игра'}» без имени`
-}
-
-function gameTitleText() {
-  return String(data.value?.game?.title || '').trim() || 'эта игра'
+  return `Участник ${addressedGameTitle(data.value?.game?.title)} без имени`
 }
 
 function budgetText() {
@@ -206,7 +202,7 @@ function actorLabel(actor) {
   if (organizer) {
     if (organizer.role === 'owner') return 'Создатель'
     if (organizer.role === 'organizer') return 'Организатор'
-    return `Организатор в игре «${gameTitleText()}» с неизвестной ролью.`
+    return `Организатор ${addressedGameTitle(data.value?.game?.title)} с неизвестной ролью.`
   }
   const participant = data.value?.participants.find(
     (person) => (person.user_id && Number(person.user_id) === userId) || person.name === raw,
