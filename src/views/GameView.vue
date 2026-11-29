@@ -1071,19 +1071,19 @@ function saveTenant() {
           <p v-if="errors.question" role="alert" class="text-sm text-rose-300 sm:col-span-6">{{ errors.question }}</p>
         </form>
         <ul class="mt-3 grid gap-1 text-sm opacity-70">
-          <li v-for="question in data.questions" :key="question.id" class="flex items-center justify-between gap-3">
+          <li v-for="question in data.questions" :key="question.номер" class="flex items-center justify-between gap-3">
             <span
-              >{{ questionTitleLabel(question.title, data.game?.title) }} ·
-              {{ questionTypeLabel(question.type, question.title, data.game?.title) }}</span
+              >{{ questionTitleLabel(question.название, data.game?.title) }} ·
+              {{ questionTypeLabel(question.тип, question.название, data.game?.title) }}</span
             >
             <button
               v-if="data.canManage"
               type="button"
               class="text-xs underline opacity-70 transition hover:opacity-100 disabled:opacity-50"
               :disabled="busy"
-              @click="deleteQuestion(question.id)"
+              @click="deleteQuestion(question.номер)"
             >
-              Удалить вопрос: {{ questionTitleLabel(question.title, data.game?.title) }}
+              Удалить вопрос: {{ questionTitleLabel(question.название, data.game?.title) }}
             </button>
           </li>
           <li v-if="!data.questions.length" class="opacity-50">{{ emptyQuestionsHint }}</li>

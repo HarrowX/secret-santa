@@ -133,7 +133,7 @@ describe('E2E', () => {
     const answers = await invitee.request(
       'PUT',
       `/games/${game.token}/participants/${anya.номер}/answers`,
-      { answers: [{ questionId: question.body.id, value: 'Книги и настолки' }] },
+      { answers: [{ questionId: question.body.номер, value: 'Книги и настолки' }] },
       { 'x-invite-token': anya.кодПриглашения },
     )
     assert.equal(answers.status, 200)
@@ -275,7 +275,7 @@ describe('E2E', () => {
     const answers = await participant.request(
       'PUT',
       `/games/${game.token}/participants/${anna.номер}/answers`,
-      { answers: [{ questionId: question.body.id, value: 'Настолки' }] },
+      { answers: [{ questionId: question.body.номер, value: 'Настолки' }] },
       { 'x-invite-token': anna.кодПриглашения },
     )
     assert.equal(answers.status, 200)

@@ -911,31 +911,31 @@ test('organizer and anonymous participants complete the game in the browser', as
         ...payload,
         questions: [
           {
-            id: 901,
-            title: 'Любимый цвет',
-            type: 'single',
-            options: ['Синий'],
-            required: false,
-            hint: '',
-            position: 0,
+            номер: 901,
+            название: 'Любимый цвет',
+            тип: 'single',
+            варианты: ['Синий'],
+            обязательно: false,
+            подсказка: '',
+            порядок: 0,
           },
           {
-            id: 902,
-            title: 'Будущий тип',
-            type: 'future_type',
-            options: null,
-            required: false,
-            hint: '',
-            position: 1,
+            номер: 902,
+            название: 'Будущий тип',
+            тип: 'future_type',
+            варианты: null,
+            обязательно: false,
+            подсказка: '',
+            порядок: 1,
           },
           {
-            id: 903,
-            title: '   ',
-            type: 'boolean',
-            options: null,
-            required: false,
-            hint: '',
-            position: 2,
+            номер: 903,
+            название: '   ',
+            тип: 'boolean',
+            варианты: null,
+            обязательно: false,
+            подсказка: '',
+            порядок: 2,
           },
         ],
       },
@@ -985,31 +985,31 @@ test('organizer and anonymous participants complete the game in the browser', as
         game: { ...payload.game, title: '   ' },
         questions: [
           {
-            id: 901,
-            title: 'Любимый цвет',
-            type: 'single',
-            options: ['Синий'],
-            required: false,
-            hint: '',
-            position: 0,
+            номер: 901,
+            название: 'Любимый цвет',
+            тип: 'single',
+            варианты: ['Синий'],
+            обязательно: false,
+            подсказка: '',
+            порядок: 0,
           },
           {
-            id: 902,
-            title: 'Будущий тип',
-            type: 'future_type',
-            options: null,
-            required: false,
-            hint: '',
-            position: 1,
+            номер: 902,
+            название: 'Будущий тип',
+            тип: 'future_type',
+            варианты: null,
+            обязательно: false,
+            подсказка: '',
+            порядок: 1,
           },
           {
-            id: 903,
-            title: '   ',
-            type: 'boolean',
-            options: null,
-            required: false,
-            hint: '',
-            position: 2,
+            номер: 903,
+            название: '   ',
+            тип: 'boolean',
+            варианты: null,
+            обязательно: false,
+            подсказка: '',
+            порядок: 2,
           },
         ],
       },
@@ -1363,7 +1363,7 @@ test('organizer and anonymous participants complete the game in the browser', as
     const questions = await response.json()
     await route.fulfill({
       response,
-      json: questions.map((question, index) => (index === 0 ? { ...question, title: '   ' } : question)),
+      json: questions.map((question, index) => (index === 0 ? { ...question, название: '   ' } : question)),
     })
   })
   await blankTitleCabinet.goto('/my')
@@ -2460,7 +2460,7 @@ test('participants join by the common link and the organizer can remove a bad na
     const questions = await response.json()
     await route.fulfill({
       response,
-      json: questions.map((question, index) => (index === 0 ? { ...question, title: '   ' } : question)),
+      json: questions.map((question, index) => (index === 0 ? { ...question, название: '   ' } : question)),
     })
   })
   await blankGameTitlePage.route('**/api/invites/*', async (route) => {
@@ -2566,7 +2566,7 @@ test('participants join by the common link and the organizer can remove a bad na
     const questions = await response.json()
     await route.fulfill({
       response,
-      json: questions.map((question, index) => (index === 0 ? { ...question, title: '   ' } : question)),
+      json: questions.map((question, index) => (index === 0 ? { ...question, название: '   ' } : question)),
     })
   })
   await joiner.reload()
@@ -3822,22 +3822,22 @@ test('organizer creates a choice question through the game form', async ({ brows
     await route.fulfill({
       json: [
         {
-          id: 801,
-          title: '   ',
-          type: 'single',
-          options: ['Синий', 'Зелёный', 'Красный'],
-          required: true,
-          hint: '',
-          position: 0,
+          номер: 801,
+          название: '   ',
+          тип: 'single',
+          варианты: ['Синий', 'Зелёный', 'Красный'],
+          обязательно: true,
+          подсказка: '',
+          порядок: 0,
         },
         {
-          id: 802,
-          title: '   ',
-          type: 'multi',
-          options: ['Синий', 'Зелёный', 'Красный'],
-          required: true,
-          hint: '',
-          position: 1,
+          номер: 802,
+          название: '   ',
+          тип: 'multi',
+          варианты: ['Синий', 'Зелёный', 'Красный'],
+          обязательно: true,
+          подсказка: '',
+          порядок: 1,
         },
       ],
     })
@@ -3871,13 +3871,13 @@ test('organizer creates a choice question through the game form', async ({ brows
     await route.fulfill({
       json: [
         {
-          id: 901,
-          title: 'Любимые цвета',
-          type: 'multi',
-          options: [],
-          required: true,
-          hint: '',
-          position: 0,
+          номер: 901,
+          название: 'Любимые цвета',
+          тип: 'multi',
+          варианты: [],
+          обязательно: true,
+          подсказка: '',
+          порядок: 0,
         },
       ],
     })
@@ -3906,13 +3906,13 @@ test('organizer creates a choice question through the game form', async ({ brows
     await route.fulfill({
       json: [
         {
-          id: 901,
-          title: '   ',
-          type: 'multi',
-          options: [],
-          required: true,
-          hint: '',
-          position: 0,
+          номер: 901,
+          название: '   ',
+          тип: 'multi',
+          варианты: [],
+          обязательно: true,
+          подсказка: '',
+          порядок: 0,
         },
       ],
     })

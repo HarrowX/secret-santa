@@ -99,6 +99,17 @@ async function request(method, target, body, headers = {}) {
   if (response.ok && method === 'GET' && /^\/games\/[^/]+\/recipient-answers$/.test(target)) {
     assertRecipientAnswersPayload(payload)
   }
+  if (response.ok && method === 'GET' && /^\/games\/[^/]+$/.test(target) && Array.isArray(payload?.questions)) {
+    for (const question of payload.questions) assertQuestionPayload(question)
+  }
+  if (
+    response.ok &&
+    ['GET', 'POST', 'PATCH'].includes(method) &&
+    /^\/games\/[^/]+\/questions(?:\/[^/]+)?$/.test(target)
+  ) {
+    if (Array.isArray(payload)) for (const question of payload) assertQuestionPayload(question)
+    else assertQuestionPayload(payload)
+  }
   const sessionCookie = (response.headers.getSetCookie?.() ?? []).find((item) => item.startsWith('santa_session='))
   return {
     status: response.status,
@@ -322,6 +333,23 @@ function assertRecipientAnswersPayload(payload) {
       'порядок',
       'ответ',
     ])
+  }
+}
+
+function assertQuestionPayload(question) {
+  assert.ok(question && typeof question === 'object')
+  assert.deepEqual(Object.keys(question), [
+    'номер',
+    'название',
+    'подсказка',
+    'тип',
+    'варианты',
+    'обязательно',
+    'порядок',
+  ])
+  const text = JSON.stringify(question)
+  for (const key of ['id', 'title', 'hint', 'type', 'options', 'required', 'position']) {
+    assert.equal(text.includes(`"${key}"`), false)
   }
 }
 
@@ -988,7 +1016,7 @@ describe('API', () => {
       'PUT',
       `/games/${game.token}/participants/${people[0].id}/answers`,
       {
-        answers: [{ questionId: age.body.id, value: 'тридцать' }],
+        answers: [{ questionId: age.body.номер, value: 'тридцать' }],
       },
       { 'x-invite-token': people[0].invite_token, 'x-test-no-cookies': true },
     )
@@ -1000,8 +1028,8 @@ describe('API', () => {
       `/games/${game.token}/participants/${people[0].id}/answers`,
       {
         answers: [
-          { questionId: age.body.id, value: '30' },
-          { questionId: hobbies.body.id, value: 'Книги,Спорт' },
+          { questionId: age.body.номер, value: '30' },
+          { questionId: hobbies.body.номер, value: 'Книги,Спорт' },
         ],
       },
       { 'x-invite-token': people[0].invite_token, 'x-test-no-cookies': true },
@@ -1067,17 +1095,17 @@ describe('API', () => {
       headers,
     )
     assert.equal(modern.status, 201)
-    assert.equal(modern.body.hint, 'Например, чай')
-    assert.deepEqual(modern.body.options, ['Чай', 'Кофе'])
+    assert.equal(modern.body.подсказка, 'Например, чай')
+    assert.deepEqual(modern.body.варианты, ['Чай', 'Кофе'])
 
     const listed = await request('GET', `/games/${game.token}/questions`, undefined, headers)
     assert.equal(listed.status, 200)
-    const legacy = listed.body.find((question) => question.id === legacyId)
-    assert.deepEqual(legacy.options, ['Синий', 'Зелёный', 'Красный'])
-    assert.equal(legacy.hint, '')
-    const modernListed = listed.body.find((question) => question.id === modern.body.id)
-    assert.equal(modernListed.hint, 'Например, чай')
-    assert.deepEqual(modernListed.options, ['Чай', 'Кофе'])
+    const legacy = listed.body.find((question) => question.номер === legacyId)
+    assert.deepEqual(legacy.варианты, ['Синий', 'Зелёный', 'Красный'])
+    assert.equal(legacy.подсказка, '')
+    const modernListed = listed.body.find((question) => question.номер === modern.body.номер)
+    assert.equal(modernListed.подсказка, 'Например, чай')
+    assert.deepEqual(modernListed.варианты, ['Чай', 'Кофе'])
 
     const invalid = await request(
       'PUT',
@@ -1182,17 +1210,17 @@ describe('API', () => {
       cookieHeader(owner),
     )
     assert.equal(question.status, 201)
-    assert.deepEqual(question.body.options, ['Книги', 'Настолки'])
+    assert.deepEqual(question.body.варианты, ['Книги', 'Настолки'])
     const updated = await request(
       'PATCH',
-      `/games/${game.token}/questions/${question.body.id}`,
+      `/games/${game.token}/questions/${question.body.номер}`,
       { title: 'Идея подарка' },
       cookieHeader(owner),
     )
-    assert.equal(updated.body.title, 'Идея подарка')
+    assert.equal(updated.body.название, 'Идея подарка')
     const deleted = await request(
       'DELETE',
-      `/games/${game.token}/questions/${question.body.id}`,
+      `/games/${game.token}/questions/${question.body.номер}`,
       undefined,
       cookieHeader(owner),
     )

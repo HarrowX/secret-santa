@@ -102,6 +102,19 @@ function serializeQuestion(question) {
   return normalizeQuestion(question)
 }
 
+function localizeQuestion(question) {
+  const normalized = normalizeQuestion(question)
+  return {
+    номер: normalized.id,
+    название: normalized.title,
+    подсказка: normalized.hint,
+    тип: normalized.type,
+    варианты: normalized.options,
+    обязательно: Boolean(normalized.required),
+    порядок: normalized.position,
+  }
+}
+
 function normalizeOptions(type, options) {
   if (!['single', 'multi'].includes(type)) return null
   const cleaned = [...new Set((options ?? []).map((item) => String(item).trim()).filter(Boolean))]
@@ -330,7 +343,7 @@ gamesRouter.get('/:id', (req, res) => {
     questions: db
       .prepare('SELECT * FROM questions WHERE game_id = ? ORDER BY position, id')
       .all(id)
-      .map(serializeQuestion),
+      .map(localizeQuestion),
     exclusions: canManage ? db.prepare('SELECT from_id, to_id FROM exclusions WHERE game_id = ?').all(id) : [],
     pairs: canManage ? db.prepare('SELECT * FROM pairs WHERE game_id = ? ORDER BY from_id').all(id) : [],
     events: canManage ? db.prepare('SELECT * FROM events WHERE game_id = ? ORDER BY id DESC').all(id) : [],
@@ -897,7 +910,7 @@ gamesRouter.get('/:id/notifications', notificationRateLimit, (req, res) => {
 gamesRouter.get('/:id/questions', (req, res) => {
   const id = resolveGameId(req.params.id)
   requireQuestionAccess(req, id)
-  res.json(db.prepare('SELECT * FROM questions WHERE game_id = ? ORDER BY position, id').all(id).map(serializeQuestion))
+  res.json(db.prepare('SELECT * FROM questions WHERE game_id = ? ORDER BY position, id').all(id).map(localizeQuestion))
 })
 
 gamesRouter.post('/:id/questions', validateBody(schemas.questionCreate), (req, res) => {
@@ -916,9 +929,7 @@ gamesRouter.post('/:id/questions', validateBody(schemas.questionCreate), (req, r
     )
     .run(id, title, hint, type, options, required ? 1 : 0, position)
   addEvent(id, 'settings', `Добавлен вопрос «${title}»`, req.user.id)
-  res
-    .status(201)
-    .json(serializeQuestion(db.prepare('SELECT * FROM questions WHERE id = ?').get(result.lastInsertRowid)))
+  res.status(201).json(localizeQuestion(db.prepare('SELECT * FROM questions WHERE id = ?').get(result.lastInsertRowid)))
 })
 
 gamesRouter.patch('/:id/questions/:questionId', validateBody(schemas.questionUpdate), (req, res) => {
@@ -947,7 +958,7 @@ gamesRouter.patch('/:id/questions/:questionId', validateBody(schemas.questionUpd
     UPDATE questions SET title = ?, hint = ?, type = ?, options = ?, required = ?, position = ? WHERE id = ?
   `,
   ).run(title, hint, type, options, required, position, questionId)
-  res.json(serializeQuestion(db.prepare('SELECT * FROM questions WHERE id = ?').get(questionId)))
+  res.json(localizeQuestion(db.prepare('SELECT * FROM questions WHERE id = ?').get(questionId)))
 })
 
 gamesRouter.delete('/:id/questions/:questionId', (req, res) => {
