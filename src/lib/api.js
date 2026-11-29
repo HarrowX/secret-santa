@@ -58,7 +58,7 @@ async function request(path, options = {}) {
     const message = payload?.error?.message || payload?.message || text
     throw new ApiError(response.status, message || 'Не удалось выполнить действие. Попробуйте ещё раз.')
   }
-  if (raw && payload === null) throw new ApiError(response.status, 'Сервер вернул неожиданный ответ')
+  if (raw && payload === null) throw new ApiError(response.status, 'Не удалось выполнить действие. Попробуйте ещё раз.')
   return payload
 }
 

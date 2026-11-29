@@ -3188,6 +3188,13 @@ test('login clears recovery codes and logout starts a fresh anonymous session', 
   await expect(page.getByText(/Ошибка запроса \(\d+\)/)).toHaveCount(0)
 
   await page.unroute('**/api/auth/login')
+  await page.route('**/api/auth/login', (route) => route.fulfill({ status: 200, body: 'не JSON' }))
+  await loginButton.click()
+  await expect(authAlert).toBeVisible()
+  await expect(authAlert).toHaveText('Не удалось выполнить действие. Попробуйте ещё раз.', { exact: true })
+  await expect(page.getByText('Сервер вернул неожиданный ответ', { exact: true })).toHaveCount(0)
+
+  await page.unroute('**/api/auth/login')
   await loginButton.click()
 
   await expect(page.getByText(`Вы вошли как ${email}`)).toBeVisible()
