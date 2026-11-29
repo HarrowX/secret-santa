@@ -3227,7 +3227,9 @@ test('organizer creates a choice question through the game form', async ({ brows
   await expect(joiner).toHaveURL(/\/join\//)
   await expect(joiner.getByText('Например, синий', { exact: true })).toHaveCount(1)
   await expect(joiner.getByText('Синий, Зелёный, Красный')).toHaveCount(0)
-  await expect(joiner.getByText('Выберите подходящий вариант')).toHaveCount(2)
+  await expect(joiner.getByText('Выберите вариант: Любимый цвет (обязательно).', { exact: true })).toBeVisible()
+  await expect(joiner.getByText('Выберите вариант: Любимые цвета (обязательно).', { exact: true })).toBeVisible()
+  await expect(joiner.getByText('Выберите подходящий вариант', { exact: true })).toHaveCount(0)
   const multiGroup = joiner.getByRole('group', { name: 'Любимые цвета (обязательно)' })
   await expect(multiGroup).toBeVisible()
   await expect(multiGroup).not.toHaveAttribute('aria-label')
@@ -3331,6 +3333,60 @@ test('organizer creates a choice question through the game form', async ({ brows
 
   await organizer.reload()
   await expect(organizer.getByText('Оля — 1 ответ')).toBeVisible()
+
+  const blankTitleHelperContext = await browser.newContext()
+  const blankTitleHelperPage = await blankTitleHelperContext.newPage()
+  await blankTitleHelperPage.route('**/api/games/*', async (route) => {
+    const response = await route.fetch()
+    const payload = await response.json()
+    await route.fulfill({ response, json: { ...payload, title: '   ' } })
+  })
+  await blankTitleHelperPage.route('**/api/games/*/questions', async (route) => {
+    await route.fulfill({
+      json: [
+        {
+          id: 801,
+          title: '   ',
+          type: 'single',
+          options: ['Синий', 'Зелёный', 'Красный'],
+          required: true,
+          hint: '',
+          position: 0,
+        },
+        {
+          id: 802,
+          title: '   ',
+          type: 'multi',
+          options: ['Синий', 'Зелёный', 'Красный'],
+          required: true,
+          hint: '',
+          position: 1,
+        },
+      ],
+    })
+  })
+  await blankTitleHelperPage.route('**/api/invites/*', async (route) => {
+    const response = await route.fetch()
+    const payload = await response.json()
+    await route.fulfill({ response, json: { ...payload, game: { ...payload.game, title: '   ' } } })
+  })
+  await blankTitleHelperPage.goto(commonPath)
+  await blankTitleHelperPage.getByLabel('Ваше имя').fill('Без заголовков')
+  await blankTitleHelperPage.getByRole('button', { name: 'Присоединиться к игре: Без заголовков', exact: true }).click()
+  await expect(blankTitleHelperPage).toHaveURL(/\/join\//)
+  await expect(
+    blankTitleHelperPage.getByText('Выберите вариант: Вопрос в этой игре без названия (обязательно).', {
+      exact: true,
+    }),
+  ).toHaveCount(2)
+  await expect(blankTitleHelperPage.getByText('Выберите подходящий вариант', { exact: true })).toHaveCount(0)
+  await expect(
+    blankTitleHelperPage.getByText('Выберите вариант: Любимый цвет (обязательно).', { exact: true }),
+  ).toHaveCount(0)
+  await expect(
+    blankTitleHelperPage.getByText('Выберите вариант: Любимые цвета (обязательно).', { exact: true }),
+  ).toHaveCount(0)
+  await blankTitleHelperContext.close()
 
   const optionlessContext = await browser.newContext()
   const optionlessPage = await optionlessContext.newPage()

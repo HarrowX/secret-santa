@@ -128,7 +128,7 @@ function save() {
       }}</label>
       <span v-if="question.hint" class="text-xs opacity-50">{{ question.hint }}</span>
       <span v-if="['single', 'multi'].includes(question.type)" class="text-xs opacity-50">
-        Выберите подходящий вариант
+        Выберите вариант: {{ questionLabel(question, gameTitle) }}.
       </span>
 
       <input
