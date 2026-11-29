@@ -1565,6 +1565,13 @@ test('organizer and anonymous participants complete the game in the browser', as
   await expect(imageLink).not.toHaveAttribute('aria-label')
   await expect(ania.getByRole('link', { name: 'Открыть изображение (внешняя ссылка)', exact: true })).toHaveCount(0)
   await expect(imageLink).toHaveAttribute('href', 'https://example.com/gift.jpg')
+  const imageHint = imageLink.locator('xpath=..')
+  await expect(
+    imageHint.getByText('Ссылка ведёт на другой сайт. Изображение откроется в новой вкладке.', { exact: true }),
+  ).toBeVisible()
+  await expect(
+    imageHint.getByText('Ссылка внешняя — картинка загружается только по вашему действию.', { exact: true }),
+  ).toHaveCount(0)
 
   await boris.reload()
   await expect(boris.getByText('Привет, Борис!')).toBeVisible()
@@ -1576,6 +1583,13 @@ test('organizer and anonymous participants complete the game in the browser', as
   await expect(borisImageLink).not.toHaveAttribute('aria-label')
   await expect(boris.getByRole('link', { name: 'Открыть изображение (внешняя ссылка)', exact: true })).toHaveCount(0)
   await expect(borisImageLink).toHaveAttribute('href', 'https://example.com/gift.jpg')
+  const borisImageHint = borisImageLink.locator('xpath=..')
+  await expect(
+    borisImageHint.getByText('Ссылка ведёт на другой сайт. Изображение откроется в новой вкладке.', { exact: true }),
+  ).toBeVisible()
+  await expect(
+    borisImageHint.getByText('Ссылка внешняя — картинка загружается только по вашему действию.', { exact: true }),
+  ).toHaveCount(0)
 
   const remindersSection = organizer
     .getByRole('heading', { name: 'Массовые напоминания', exact: true })

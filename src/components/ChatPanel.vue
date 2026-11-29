@@ -231,7 +231,7 @@ async function send() {
             >
               Открыть изображение: {{ selectedContactLabel }}
             </a>
-            <span class="opacity-60">Ссылка внешняя — картинка загружается только по вашему действию.</span>
+            <span class="opacity-60">Ссылка ведёт на другой сайт. Изображение откроется в новой вкладке.</span>
           </div>
           <p class="mt-1 text-[10px] opacity-50">{{ message.mine ? 'Вы' : 'Собеседник' }}</p>
         </div>
