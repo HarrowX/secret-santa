@@ -57,19 +57,19 @@ export function createApp() {
     }
 
     if (!databaseOk) {
-      res.status(503).json({ status: 'недоступно', database: 'недоступно' })
+      res.status(503).json({ состояние: 'недоступно', база: 'недоступно' })
       return
     }
     if (req.query.deep === '1') {
       res.json({
-        status: 'работает',
+        состояние: 'работает',
         база: 'работает',
         времяРаботы: Math.round(process.uptime()),
         проверено: new Date().toISOString(),
       })
       return
     }
-    res.json({ status: 'работает' })
+    res.json({ состояние: 'работает' })
   })
 
   app.get('/api/message', (_req, res) => {

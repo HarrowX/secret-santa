@@ -127,7 +127,7 @@ describe('API', () => {
   it('отвечает health-check', async () => {
     const response = await request('GET', '/health')
     assert.equal(response.status, 200)
-    assert.deepEqual(response.body, { status: 'работает' })
+    assert.deepEqual(response.body, { состояние: 'работает' })
   })
 
   it('приветствует по-русски', async () => {

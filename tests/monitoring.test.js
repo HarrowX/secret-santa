@@ -86,7 +86,7 @@ function assertNoTechnicalMonitoringWords(entries) {
 
 function assertNoHealthTechnicalWords(payload) {
   const text = JSON.stringify(payload)
-  for (const phrase of ['ok', 'uptime', 'checkedAt']) {
+  for (const phrase of ['ok', 'uptime', 'checkedAt', 'status', 'database']) {
     assert.equal(text.includes(phrase), false)
   }
 }
@@ -312,14 +312,14 @@ describe('Мониторинг', () => {
     const response = await fetch(`${base}/health`)
     assert.equal(response.status, 200)
     const shallow = await response.json()
-    assert.deepEqual(shallow, { status: 'работает' })
+    assert.deepEqual(shallow, { состояние: 'работает' })
     assertNoHealthTechnicalWords(shallow)
 
     const deep = await fetch(`${base}/health?deep=1`)
     assert.equal(deep.status, 200)
     const payload = await deep.json()
-    assert.deepEqual(Object.keys(payload), ['status', 'база', 'времяРаботы', 'проверено'])
-    assert.equal(payload.status, 'работает')
+    assert.deepEqual(Object.keys(payload), ['состояние', 'база', 'времяРаботы', 'проверено'])
+    assert.equal(payload.состояние, 'работает')
     assert.equal(payload.база, 'работает')
     assert.ok(Number.isInteger(payload.времяРаботы))
     assert.equal(new Date(payload.проверено).toISOString(), payload.проверено)
@@ -337,7 +337,7 @@ describe('Мониторинг', () => {
       const response = await fetch(`${base}/health?deep=1`)
       assert.equal(response.status, 503)
       const payload = await response.json()
-      assert.deepEqual(payload, { status: 'недоступно', database: 'недоступно' })
+      assert.deepEqual(payload, { состояние: 'недоступно', база: 'недоступно' })
       assert.equal(JSON.stringify(payload).includes('error'), false)
       assertNoHealthTechnicalWords(payload)
       assert.ok(
