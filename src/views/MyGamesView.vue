@@ -57,6 +57,10 @@ function recipientAnswers(exchange) {
   return normalizeAnswers(recipientByGame.value[exchange.game_id])
 }
 
+function recipientHiddenHint(exchange) {
+  return `В игре «${String(exchange.title || '').trim() || 'эта игра'}» получатель станет известен после раскрытия пары.`
+}
+
 async function loadRecipientData() {
   const revealed = exchanges.value.filter((item) => item.revealed_at && item.invite_token)
   await Promise.all(
@@ -409,7 +413,7 @@ load()
           >
             <p class="text-xs uppercase tracking-widest opacity-50">{{ exchange.title }}</p>
             <p v-if="!exchange.revealed_at" class="mt-2 font-bold" :style="{ color: preferences.theme.accent }">
-              Получатель станет известен после раскрытия пары
+              {{ recipientHiddenHint(exchange) }}
             </p>
             <template v-else>
               <p class="mt-2 font-bold" :style="{ color: preferences.theme.accent }">

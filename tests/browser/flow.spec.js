@@ -156,6 +156,11 @@ async function expectNoChatsHint(scope, hint) {
   ).toHaveCount(0)
 }
 
+async function expectCabinetRecipientHiddenHint(scope, hint) {
+  await expect(scope.getByText(hint, { exact: true })).toBeVisible()
+  await expect(scope.getByText('Получатель станет известен после раскрытия пары', { exact: true })).toHaveCount(0)
+}
+
 async function expectAuthButton(scope, label) {
   const button = scope.getByRole('button', { name: label, exact: true })
   await expect(button).toBeVisible()
@@ -588,6 +593,14 @@ test('organizer and anonymous participants complete the game in the browser', as
   await expectAddressedClearPairs(pairsCard, clearPairsLabel)
   await expect(organizer.getByRole('button', { name: 'Сбросить пары', exact: false })).toHaveCount(0)
 
+  const aniaCabinet = await aniaContext.newPage()
+  await aniaCabinet.goto('/my')
+  const cabinetExchange = aniaCabinet.getByText('Браузерная игра', { exact: true }).locator('xpath=../..')
+  await expectCabinetRecipientHiddenHint(
+    cabinetExchange,
+    'В игре «Браузерная игра» получатель станет известен после раскрытия пары.',
+  )
+
   await expect(pairsCard.getByRole('button', { name: 'Показать пару', exact: true })).toHaveCount(0)
   await expect(pairsCard.getByRole('button', { name: 'Показать пару: Аня дарит Борис', exact: true })).toBeVisible()
   organizer.once('dialog', (dialog) => dialog.accept())
@@ -606,6 +619,13 @@ test('organizer and anonymous participants complete the game in the browser', as
       exact: true,
     }),
   ).toHaveCount(0)
+  await aniaCabinet.reload()
+  await expect(
+    cabinetExchange.getByText('В игре «Браузерная игра» получатель станет известен после раскрытия пары.', {
+      exact: true,
+    }),
+  ).toHaveCount(0)
+  await expect(cabinetExchange.getByText('Вы дарите: Борис', { exact: true })).toBeVisible()
   await expect(ania.getByText('Желания: Книга')).toBeVisible()
   await expect(ania.getByRole('button', { name: 'Получателю' })).toBeVisible()
   await expect(ania.getByRole('button', { name: 'Получателю' })).toHaveAttribute('aria-pressed', 'true')
