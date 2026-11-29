@@ -367,6 +367,17 @@ function allAnswersCopyStatus(failed = false) {
   return failed ? `Не удалось скопировать все ответы: ${title}` : `Ответы скопированы: ${title}`
 }
 
+function pairsPayload() {
+  return data.value.pairs
+    .map((pair) => `Дарит: ${participantName(pair.from_id)}; Получает: ${participantName(pair.to_id)}`)
+    .join('\n')
+}
+
+function pairsCopyStatus(failed = false) {
+  const title = addressedGameTitle(data.value?.game?.title)
+  return failed ? `Не удалось скопировать пары: ${title}` : `Пары скопированы: ${title}`
+}
+
 function addressedParticipantName(participantName) {
   const name = String(participantName || '').trim()
   if (name.endsWith('я')) return `${name.slice(0, -1)}и`
@@ -1449,8 +1460,26 @@ function saveTenant() {
               >
                 {{ `Очистить пары: ${addressedGameTitle(data.game?.title)} (исключения останутся)` }}
               </button>
+              <button
+                v-if="data.pairs.length"
+                type="button"
+                class="rounded-full border border-white/20 px-3 py-1 text-xs transition hover:bg-white/10 disabled:opacity-50"
+                :disabled="busy"
+                @click="copyLink(pairsPayload(), 'pairs', pairsCopyStatus(), pairsCopyStatus(true))"
+              >
+                {{ `Скопировать пары: ${addressedGameTitle(data.game?.title)}` }}
+              </button>
             </div>
           </div>
+          <p
+            v-if="copyStatus.pairs"
+            role="status"
+            aria-live="polite"
+            class="mt-2 text-xs"
+            :class="copyStatusClass(copyStatus.pairs)"
+          >
+            {{ copyStatus.pairs }}
+          </p>
           <ol class="mt-3 grid gap-2 text-sm opacity-80">
             <li v-for="pair in data.pairs" :key="pair.id" class="flex flex-wrap items-center gap-2">
               <span>Дарит: {{ participantName(pair.from_id) }}</span>

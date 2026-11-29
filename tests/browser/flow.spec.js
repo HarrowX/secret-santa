@@ -2453,6 +2453,8 @@ test('past pairs import button is addressed by the selected game', async ({ brow
   const organizer = await organizerContext.newPage()
 
   await organizer.goto('/new')
+  const origin = await organizer.evaluate(() => window.location.origin)
+  await organizerContext.grantPermissions(['clipboard-read', 'clipboard-write'], { origin })
   await organizer.getByLabel('Название').fill('Прошлая игра для импорта')
   await clickAddressedCreateGame(organizer, 'Прошлая игра для импорта')
   await expect(organizer).toHaveURL(/\/game\//)
@@ -2482,6 +2484,8 @@ test('past pairs import button is addressed by the selected game', async ({ brow
   await organizer.getByRole('button', { name: 'Добавить участника: Борис', exact: true }).click()
   const pastOrganizerCard = organizer.getByRole('heading', { name: 'Организатор', exact: true }).locator('xpath=../..')
   const pastPairsCard = organizer.getByRole('heading', { name: 'Пары', exact: true }).locator('xpath=../..')
+  await expect(pastPairsCard.getByRole('button', { name: /Скопировать пары/ })).toHaveCount(0)
+  await expect(pastPairsCard.locator('p[role="status"][aria-live="polite"]')).toHaveCount(0)
   await expectAddressedDrawButton(pastOrganizerCard, 'Провести жеребьёвку: в игре «Прошлая игра для импорта»')
   const pastDrawButton = await expectAddressedDrawButton(
     pastPairsCard,
@@ -2491,6 +2495,70 @@ test('past pairs import button is addressed by the selected game', async ({ brow
   await expectAddressedDrawButton(pastOrganizerCard, 'Перемешать заново: в игре «Прошлая игра для импорта»')
   await expectAddressedDrawButton(pastPairsCard, 'Перемешать заново: в игре «Прошлая игра для импорта»')
   await expect(pastPairsCard.locator('ol > li')).toHaveCount(2)
+  const expectedPairsClipboard = await pastPairsCard.locator('ol > li').evaluateAll((items) =>
+    items.map((item) =>
+      [...item.querySelectorAll(':scope > span')]
+        .slice(0, 2)
+        .map((span) => span.textContent.trim())
+        .join('; '),
+    ),
+  )
+  expect(expectedPairsClipboard.join('\n')).not.toContain('→')
+  expect(expectedPairsClipboard.join('\n')).not.toMatch(/\b\d+\b/)
+  const copyPairsLabel = 'Скопировать пары: в игре «Прошлая игра для импорта»'
+  const copyPairs = pastPairsCard.getByRole('button', { name: copyPairsLabel, exact: true })
+  await expect(pastPairsCard.getByRole('button', { name: /Скопировать пары/ })).toHaveCount(1)
+  await expect(copyPairs).toBeVisible()
+  await expect(copyPairs).toBeEnabled()
+  await expect(copyPairs).toHaveText(copyPairsLabel)
+  await expect(copyPairs).not.toHaveAttribute('aria-label')
+  await expect(pastPairsCard.getByRole('button', { name: 'Скопировать пары', exact: true })).toHaveCount(0)
+  await copyPairs.click()
+  expect(await organizer.evaluate(() => navigator.clipboard.readText())).toBe(expectedPairsClipboard.join('\n'))
+  const copiedPairsStatus = pastPairsCard
+    .locator('p[role="status"][aria-live="polite"]')
+    .filter({ hasText: 'Пары скопированы: в игре «Прошлая игра для импорта»' })
+  await expect(copiedPairsStatus).toBeVisible()
+  await expect(copiedPairsStatus).toHaveClass(/text-emerald-300/)
+  await expect(pastPairsCard.getByText('Скопировано', { exact: true })).toHaveCount(0)
+  await expect(pastPairsCard.getByText('Пары скопированы', { exact: true })).toHaveCount(0)
+
+  await organizer.evaluate(() => {
+    const original = navigator.clipboard.writeText.bind(navigator.clipboard)
+    navigator.clipboard.writeText = () => Promise.reject(new Error('copy failed'))
+    window.__restoreCopyPairs = () => {
+      navigator.clipboard.writeText = original
+    }
+  })
+  await copyPairs.click()
+  const failedCopyPairsStatus = pastPairsCard
+    .locator('p[role="status"][aria-live="polite"]')
+    .filter({ hasText: 'Не удалось скопировать пары: в игре «Прошлая игра для импорта»' })
+  await expect(failedCopyPairsStatus).toBeVisible()
+  await expect(failedCopyPairsStatus).toHaveClass(/text-rose-300/)
+  await organizer.evaluate(() => window.__restoreCopyPairs())
+
+  const blankPairsPage = await organizerContext.newPage()
+  await blankPairsPage.route('**/api/games/*', async (route) => {
+    const response = await route.fetch()
+    const payload = await response.json()
+    await route.fulfill({ response, json: { ...payload, game: { ...payload.game, title: '   ' } } })
+  })
+  await blankPairsPage.goto(organizer.url())
+  const blankPairsCard = blankPairsPage.getByRole('heading', { name: 'Пары', exact: true }).locator('xpath=../..')
+  const blankCopyPairs = blankPairsCard.getByRole('button', {
+    name: 'Скопировать пары: в этой игре',
+    exact: true,
+  })
+  await expect(blankCopyPairs).toBeVisible()
+  await expect(blankCopyPairs).toBeEnabled()
+  await expect(blankCopyPairs).not.toHaveAttribute('aria-label')
+  await blankCopyPairs.click()
+  await expect(
+    blankPairsCard.locator('p[role="status"][aria-live="polite"]').filter({ hasText: 'Пары скопированы: в этой игре' }),
+  ).toBeVisible()
+  await expect(blankPairsCard.getByText('Пары скопированы: в игре «эта игра»', { exact: true })).toHaveCount(0)
+  await blankPairsPage.close()
 
   await participant.goto('/new')
   await participant.getByLabel('Название').fill('Новая игра для импорта')
