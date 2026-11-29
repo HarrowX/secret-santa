@@ -81,7 +81,7 @@ invitesRouter.post('/:token/accept', inviteAcceptRateLimit, validateBody(schemas
     INSERT INTO notifications (game_id, participant_id, kind, payload) VALUES (?, ?, ?, ?)
   `,
   ).run(participant.game_id, participant.id, 'card_updated', JSON.stringify({ text: 'Карточка участника обновлена' }))
-  res.json({ ok: true, participant: updated })
+  res.json({ готово: true, участник: updated })
 })
 
 invitesRouter.use((error, _req, res, next) => {

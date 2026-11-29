@@ -125,7 +125,10 @@ describe('E2E', () => {
       address: 'Москва',
     })
     assert.equal(accepted.status, 200)
-    assert.equal(accepted.body.participant.user_id, inviteeSession.body.пользователь.id)
+    assert.deepEqual(Object.keys(accepted.body), ['готово', 'участник'])
+    assert.equal(accepted.body.готово, true)
+    assert.equal(JSON.stringify(accepted.body).includes('"participant"'), false)
+    assert.equal(accepted.body.участник.user_id, inviteeSession.body.пользователь.id)
 
     const answers = await invitee.request(
       'PUT',
@@ -263,8 +266,11 @@ describe('E2E', () => {
       wishlist: 'Настолки',
     })
     assert.equal(accepted.status, 200)
-    assert.equal(accepted.body.participant.user_id, null)
-    assert.equal(accepted.body.participant.email, null)
+    assert.deepEqual(Object.keys(accepted.body), ['готово', 'участник'])
+    assert.equal(accepted.body.готово, true)
+    assert.equal(JSON.stringify(accepted.body).includes('"participant"'), false)
+    assert.equal(accepted.body.участник.user_id, null)
+    assert.equal(accepted.body.участник.email, null)
 
     const answers = await participant.request(
       'PUT',

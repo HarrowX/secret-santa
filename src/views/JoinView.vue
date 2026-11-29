@@ -203,7 +203,7 @@ async function accept() {
     localStorage.setItem('santa-past-identity-token', pastIdentityToken.value.trim())
     invite.value.participant = {
       ...invite.value.participant,
-      ...(response?.participant ?? {}),
+      ...(response?.участник ?? {}),
       filled: true,
     }
     await loadParticipantData(invite.value, route.params.token)

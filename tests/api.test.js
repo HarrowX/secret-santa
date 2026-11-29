@@ -119,6 +119,12 @@ function assertAuthSuccessPayload(payload, expectedKeys) {
   }
 }
 
+function assertGameSuccessPayload(payload, expectedKeys) {
+  assert.ok(payload && typeof payload === 'object')
+  assert.deepEqual(Object.keys(payload), expectedKeys)
+  assert.equal(JSON.stringify(payload).includes('"ok"'), false)
+}
+
 async function createGame(title = 'Тестовая игра', headers = {}) {
   const merged = mergedCookies(headers)
   let authHeaders = headers
@@ -271,10 +277,12 @@ describe('API', () => {
       cookieHeader(session),
     )
     assert.equal(accepted.status, 200)
-    assert.equal(accepted.body.participant.user_id, session.body.пользователь.id)
-    assert.equal(accepted.body.participant.wishlist, 'Книги и настолки')
-    assert.equal(accepted.body.participant.notes, 'Только не сладости')
-    assert.equal(accepted.body.participant.filled, 1)
+    assertGameSuccessPayload(accepted.body, ['готово', 'участник'])
+    assert.equal(accepted.body.готово, true)
+    assert.equal(accepted.body.участник.user_id, session.body.пользователь.id)
+    assert.equal(accepted.body.участник.wishlist, 'Книги и настолки')
+    assert.equal(accepted.body.участник.notes, 'Только не сладости')
+    assert.equal(accepted.body.участник.filled, 1)
 
     const notifications = await request('GET', `/games/${game.token}/notifications`, undefined, {
       'x-invite-token': token,
@@ -310,6 +318,7 @@ describe('API', () => {
       email: 'anya@example.test',
     })
     assert.equal(accepted.status, 200)
+    assertGameSuccessPayload(accepted.body, ['готово', 'участник'])
     const updated = await request('GET', `/games/${game.token}`)
     const stored = updated.body.participants.find((item) => item.id === person.id)
     assert.equal(stored.email, 'anya@example.test')
@@ -367,6 +376,7 @@ describe('API', () => {
 
     const removed = await request('DELETE', `/games/${game.token}/participants/${joined.body.participant.id}`)
     assert.equal(removed.status, 200)
+    assertGameSuccessPayload(removed.body, ['готово', 'pairs'])
     const afterRemoval = await request('GET', `/games/${game.token}`)
     assert.ok(!afterRemoval.body.participants.some((person) => person.id === joined.body.participant.id))
   })
@@ -425,6 +435,7 @@ describe('API', () => {
 
     const removed = await request('DELETE', `/games/${game.token}/exclusions/${first.id}/${second.id}`)
     assert.equal(removed.status, 200)
+    assertGameSuccessPayload(removed.body, ['готово'])
     const reset = await request('POST', `/games/${game.token}/pairs/reset`)
     assert.equal(reset.status, 200)
     const pairs = await request('GET', `/games/${game.token}/pairs`)
@@ -574,13 +585,15 @@ describe('API', () => {
       { wishlist: 'Книги', address: 'Москва' },
       headers,
     )
-    assert.equal(accepted.body.participant.user_id, session.body.пользователь.id)
+    assertGameSuccessPayload(accepted.body, ['готово', 'участник'])
+    assert.equal(accepted.body.участник.user_id, session.body.пользователь.id)
 
     const receiverSession = await request('POST', '/auth/session', {})
     const receiverHeaders = cookieHeader(receiverSession)
     const receiverToken = invite.body.participants[1].invite_token
     const receiverAccepted = await request('POST', `/invites/${receiverToken}/accept`, {}, receiverHeaders)
     assert.equal(receiverAccepted.status, 200)
+    assertGameSuccessPayload(receiverAccepted.body, ['готово', 'участник'])
 
     await request('POST', `/games/${game.token}/draw`, undefined, cookieHeader(owner))
 
@@ -704,6 +717,7 @@ describe('API', () => {
     const removedPerson = drawn.body[0].from_id
     const removed = await request('DELETE', `/games/${game.token}/participants/${removedPerson}`)
     assert.equal(removed.status, 200)
+    assertGameSuccessPayload(removed.body, ['готово', 'pairs'])
     assert.equal(removed.body.pairs.length, 2)
     assert.ok(removed.body.pairs.every((pair) => pair.from_id !== removedPerson && pair.to_id !== removedPerson))
 
@@ -914,6 +928,7 @@ describe('API', () => {
       cookieHeader(owner),
     )
     assert.equal(firstRemoval.status, 200)
+    assertGameSuccessPayload(firstRemoval.body, ['готово'])
     const remaining = await request('GET', `/games/${game.token}/organizers`, undefined, cookieHeader(session))
     const lastAccepted = remaining.body.find((item) => item.status === 'accepted')
     const removePending = await request(
@@ -923,6 +938,7 @@ describe('API', () => {
       cookieHeader(session),
     )
     assert.equal(removePending.status, 200)
+    assertGameSuccessPayload(removePending.body, ['готово'])
     const guard = await request(
       'DELETE',
       `/games/${game.token}/organizers/${lastAccepted.id}`,
@@ -965,6 +981,7 @@ describe('API', () => {
       cookieHeader(owner),
     )
     assert.equal(deleted.status, 200)
+    assertGameSuccessPayload(deleted.body, ['готово'])
 
     const message = await request(
       'POST',
@@ -1040,7 +1057,8 @@ describe('API', () => {
         cookieHeader(person.session),
       )
       assert.equal(accepted.status, 200)
-      return accepted.body.participant
+      assertGameSuccessPayload(accepted.body, ['готово', 'участник'])
+      return accepted.body.участник
     }
 
     function pairNames(game, pairs) {
@@ -1108,6 +1126,7 @@ describe('API', () => {
       cookieHeader(owner),
     )
     assert.equal(sent.status, 200)
+    assertGameSuccessPayload(sent.body, ['готово'])
     const received = await request(
       'POST',
       `/games/${game.token}/participants/${people[0].id}/gift-received`,
@@ -1115,6 +1134,7 @@ describe('API', () => {
       cookieHeader(owner),
     )
     assert.equal(received.status, 200)
+    assertGameSuccessPayload(received.body, ['готово'])
 
     const after = await request('GET', `/games/${game.token}`, undefined, cookieHeader(owner))
     assert.equal(after.body.progress.sent, 50)
@@ -1249,6 +1269,7 @@ describe('API', () => {
 
     const accepted = await request('POST', `/invites/${person.invite_token}/accept`, {}, cookieHeader(invitee))
     assert.equal(accepted.status, 200)
+    assertGameSuccessPayload(accepted.body, ['готово', 'участник'])
 
     const conflict = await request('POST', `/invites/${person.invite_token}/accept`, {}, cookieHeader(outsider))
     assert.equal(conflict.status, 409)
@@ -1324,12 +1345,13 @@ describe('API', () => {
     const game = await createGame('Вторая игра', headers)
     await request('POST', `/games/${game.token}/participants/bulk`, { names: 'Аня, Борис, Вика' }, headers)
     await request('POST', `/games/${game.token}/draw`, undefined, headers)
-    await request(
+    const gift = await request(
       'POST',
       `/games/${game.token}/participants/${db.prepare('SELECT id FROM participants WHERE game_id = ? LIMIT 1').get(game.id).id}/gift-sent`,
       undefined,
       headers,
     )
+    assertGameSuccessPayload(gift.body, ['готово'])
     await createGame('Третья игра', headers)
 
     const response = await request('GET', '/metrics')
@@ -1439,8 +1461,20 @@ describe('API', () => {
     const unchanged = await request('GET', `/games/${game.token}`, undefined, headers)
     assert.deepEqual(unchanged.body.pairs, [])
 
-    await request('DELETE', `/games/${game.token}/exclusions/${anna.id}/${boris.id}`, undefined, headers)
-    await request('DELETE', `/games/${game.token}/exclusions/${boris.id}/${anna.id}`, undefined, headers)
+    const removedFirst = await request(
+      'DELETE',
+      `/games/${game.token}/exclusions/${anna.id}/${boris.id}`,
+      undefined,
+      headers,
+    )
+    assertGameSuccessPayload(removedFirst.body, ['готово'])
+    const removedSecond = await request(
+      'DELETE',
+      `/games/${game.token}/exclusions/${boris.id}/${anna.id}`,
+      undefined,
+      headers,
+    )
+    assertGameSuccessPayload(removedSecond.body, ['готово'])
     const saved = await request('POST', `/games/${game.token}/draw`, undefined, headers)
     assert.equal(saved.status, 200)
     const notifications = await request('GET', `/games/${game.token}/notifications`, undefined, {

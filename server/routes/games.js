@@ -507,7 +507,7 @@ function markGift(kind) {
     db.prepare(`UPDATE participants SET ${column} = datetime('now') WHERE id = ?`).run(participantId)
     addEvent(id, 'settings', kind === 'sent' ? 'Подарок отправлен' : 'Подарок получен', req.user.id)
     if (kind === 'sent') trackMetric('gift_sent', { gameId: id, userId: req.user.id })
-    res.json({ ok: true })
+    res.json({ готово: true })
   }
 }
 
@@ -559,7 +559,7 @@ gamesRouter.delete('/:id/participants/:participantId', (req, res) => {
   })()
 
   res.json({
-    ok: true,
+    готово: true,
     pairs: db.prepare('SELECT * FROM pairs WHERE game_id = ? ORDER BY from_id').all(id),
   })
 })
@@ -651,7 +651,7 @@ gamesRouter.delete('/:id/exclusions/:fromId/:toId', (req, res) => {
     Number(req.params.fromId),
     Number(req.params.toId),
   )
-  res.json({ ok: true })
+  res.json({ готово: true })
 })
 
 gamesRouter.post('/:id/draw', drawRateLimit, (req, res) => {
@@ -947,7 +947,7 @@ gamesRouter.delete('/:id/questions/:questionId', (req, res) => {
   const result = db.prepare('DELETE FROM questions WHERE id = ? AND game_id = ?').run(questionId, id)
   if (!result.changes) fail(404, 'Вопрос не найден')
   addEvent(id, 'settings', 'Вопрос удалён', req.user.id)
-  res.json({ ok: true })
+  res.json({ готово: true })
 })
 
 gamesRouter.get('/:id/answers', (req, res) => {
@@ -1312,7 +1312,7 @@ gamesRouter.delete('/:id/organizers/:organizerId', organizerActionRateLimit, (re
 
   db.prepare('DELETE FROM organizers WHERE id = ?').run(organizerId)
   addEvent(id, 'settings', 'Организатор удалён', req.user.id)
-  res.json({ ok: true })
+  res.json({ готово: true })
 })
 
 gamesRouter.use((error, _req, res, next) => {
