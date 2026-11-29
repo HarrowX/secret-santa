@@ -38,6 +38,7 @@ const busy = ref(false)
 const newParticipant = ref('')
 const participantSearch = ref('')
 const participantStatus = ref('all')
+const participantSort = ref('list')
 const bulkNames = ref('')
 const settings = ref({
   title: '',
@@ -73,7 +74,7 @@ const emptyParticipantsHint = computed(() => `${addressedGameSentence(data.value
 const filteredParticipants = computed(() => {
   const query = participantSearch.value.trim().toLocaleLowerCase('ru')
   const participants = data.value?.participants ?? []
-  return participants.filter((person) => {
+  const filtered = participants.filter((person) => {
     const matchesName =
       !query ||
       String(person.name ?? '')
@@ -84,6 +85,11 @@ const filteredParticipants = computed(() => {
       participantStatus.value === 'all' ||
       (participantStatus.value === 'filled' ? Boolean(person.filled) : !person.filled)
     return matchesName && matchesStatus
+  })
+  return [...filtered].sort((left, right) => {
+    if (participantSort.value === 'waiting') return Number(Boolean(left.filled)) - Number(Boolean(right.filled))
+    if (participantSort.value === 'filled') return Number(Boolean(right.filled)) - Number(Boolean(left.filled))
+    return 0
   })
 })
 const noParticipantMatchesHint = computed(() => {
@@ -1475,7 +1481,7 @@ function saveTenant() {
       <div class="grid gap-4 lg:grid-cols-2">
         <div class="rounded-2xl border border-white/10 bg-white/5 p-5">
           <h2 class="font-bold">Участники</h2>
-          <div v-if="data.canManage" class="mt-3 grid gap-2 sm:grid-cols-[2fr_1fr]">
+          <div v-if="data.canManage" class="mt-3 grid gap-2 sm:grid-cols-[2fr_1fr_1fr]">
             <label class="grid gap-1 text-sm">
               <span class="text-xs font-semibold uppercase tracking-widest opacity-60">Поиск участника</span>
               <input
@@ -1495,6 +1501,17 @@ function saveTenant() {
                 <option value="all">Все</option>
                 <option value="filled">Участвует</option>
                 <option value="waiting">Ожидаем</option>
+              </select>
+            </label>
+            <label class="grid gap-1 text-sm">
+              <span class="text-xs font-semibold uppercase tracking-widest opacity-60">Сортировка участников</span>
+              <select
+                v-model="participantSort"
+                class="rounded-xl border border-white/15 bg-white/5 px-4 py-2 text-sm outline-none focus:border-white/40"
+              >
+                <option value="list">Как в списке</option>
+                <option value="waiting">Сначала ожидающие</option>
+                <option value="filled">Сначала участвующие</option>
               </select>
             </label>
           </div>

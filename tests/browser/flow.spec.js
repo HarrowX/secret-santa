@@ -649,6 +649,17 @@ test('organizer and anonymous participants complete the game in the browser', as
   await expect(participantStatus).not.toHaveAttribute('aria-label')
   await expect(participantStatus).toHaveClass(/rounded-xl/)
   await expect(participantStatus.locator('option')).toHaveText(['Все', 'Участвует', 'Ожидаем'])
+  await expect(participantsCard.getByText('Сортировка участников', { exact: true })).toBeVisible()
+  const participantSort = participantsCard.getByLabel('Сортировка участников')
+  await expect(participantSort).toBeVisible()
+  await expect(participantSort).not.toHaveAttribute('aria-label')
+  await expect(participantSort).toHaveClass(/rounded-xl/)
+  await expect(participantSort.locator('option')).toHaveText([
+    'Как в списке',
+    'Сначала ожидающие',
+    'Сначала участвующие',
+  ])
+  await expect(participantSort).toHaveValue('list')
   const statusNoMatchHint = participantsCard.getByText('В игре «Браузерная игра» нет участников с таким статусом.', {
     exact: true,
   })
@@ -4999,6 +5010,83 @@ test('organizer participant cards show compact questionnaire answer summaries', 
   await expectSummary('Гриша', `Желания: ${clippedWishlist} · Адрес: ${clippedAddress}`)
 
   await context.close()
+})
+
+test('organizer sorts participants by readiness without losing filters or server order', async ({ browser }) => {
+  const organizerContext = await browser.newContext()
+  const organizer = await organizerContext.newPage()
+  const gameTitle = 'Игра с сортировкой участников'
+  const names = ['Аня', 'Борис', 'Вика', 'Гриша']
+
+  await organizer.goto('/new')
+  await organizer.getByLabel('Название').fill(gameTitle)
+  await clickAddressedCreateGame(organizer, gameTitle)
+  await expect(organizer).toHaveURL(/\/game\//)
+  await organizer.getByLabel('Список имён через запятую').fill(names.join(', '))
+  await organizer.getByRole('button', { name: `Добавить список: ${names.join(', ')}`, exact: true }).click()
+
+  const participantsCard = organizer.getByRole('heading', { name: 'Участники', exact: true }).locator('xpath=..')
+  const participantSort = participantsCard.getByLabel('Сортировка участников')
+  const participantSearch = participantsCard.getByLabel('Поиск участника')
+  const participantStatus = participantsCard.getByLabel('Статус участника')
+  const cardOrder = () =>
+    participantsCard
+      .locator('button')
+      .evaluateAll(
+        (buttons, allowedNames) =>
+          buttons
+            .map((button) => button.querySelector('.font-semibold')?.textContent.trim())
+            .filter((name) => allowedNames.includes(name)),
+        names,
+      )
+
+  await expect(participantSort.locator('option')).toHaveText([
+    'Как в списке',
+    'Сначала ожидающие',
+    'Сначала участвующие',
+  ])
+  await expect(participantSort).toHaveValue('list')
+  expect(await cardOrder()).toEqual(names)
+
+  for (const name of ['Борис', 'Гриша']) {
+    const inviteLink = organizer.getByRole('button', {
+      name: `Скопировать ссылку-приглашение для ${name} — в игре «${gameTitle}»`,
+      exact: true,
+    })
+    const inviteUrl = (await inviteLink.locator('xpath=..').locator('span').nth(1).textContent()).trim()
+    const joinerContext = await browser.newContext()
+    const joiner = await joinerContext.newPage()
+    await joiner.goto(inviteUrl)
+    await clickAddressedCardSubmit(joiner, `Подтвердить участие: в игре «${gameTitle}»`)
+    await expect(joiner.getByText('Вы в игре')).toBeVisible()
+    await joinerContext.close()
+  }
+
+  await organizer.reload()
+  await expect(participantsCard.getByRole('button', { name: /Аня.*ожидаем/ })).toBeVisible()
+  await expect(participantsCard.getByRole('button', { name: /Борис.*участвует/ })).toBeVisible()
+  await expect(participantsCard.getByRole('button', { name: /Вика.*ожидаем/ })).toBeVisible()
+  await expect(participantsCard.getByRole('button', { name: /Гриша.*участвует/ })).toBeVisible()
+  expect(await cardOrder()).toEqual(names)
+
+  await participantSort.selectOption('waiting')
+  expect(await cardOrder()).toEqual(['Аня', 'Вика', 'Борис', 'Гриша'])
+  await participantSort.selectOption('filled')
+  expect(await cardOrder()).toEqual(['Борис', 'Гриша', 'Аня', 'Вика'])
+
+  await participantStatus.selectOption('waiting')
+  expect(await cardOrder()).toEqual(['Аня', 'Вика'])
+  await participantSearch.fill('вик')
+  expect(await cardOrder()).toEqual(['Вика'])
+  await participantSort.selectOption('list')
+  expect(await cardOrder()).toEqual(['Вика'])
+  await participantSearch.fill('')
+  expect(await cardOrder()).toEqual(['Аня', 'Вика'])
+  await participantStatus.selectOption('all')
+  expect(await cardOrder()).toEqual(names)
+  await expect(participantSort).toHaveValue('list')
+
+  await organizerContext.close()
 })
 
 test('landing declines the theme count in Russian', async ({ browser }) => {
