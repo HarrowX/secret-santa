@@ -19,6 +19,10 @@ const props = defineProps({
     type: [String, Number],
     default: null,
   },
+  gameTitle: {
+    type: String,
+    default: '',
+  },
   accent: String,
 })
 
@@ -60,6 +64,10 @@ const selectedContact = computed(() =>
   normalizedContacts().find((item) => String(item.id) === String(selectedToId.value)),
 )
 const emptyChatHint = computed(() => `Сообщений пока нет: ${selectedContact.value?.name || 'собеседник'}.`)
+const noChatsHint = computed(
+  () =>
+    `В игре «${String(props.gameTitle || '').trim() || 'эта игра'}» чаты появятся после раскрытия пары. До раскрытия собеседник неизвестен.`,
+)
 
 function chooseTab(tab) {
   activeTab.value = tab.key
@@ -151,9 +159,7 @@ async function send() {
     <h3 class="text-sm font-bold">Анонимный чат</h3>
     <p class="mt-1 text-xs opacity-60">Сообщения видны только вам и выбранному собеседнику.</p>
 
-    <p v-if="!tabs.length" class="mt-3 text-sm opacity-60">
-      Чаты появятся после раскрытия пары. До раскрытия собеседник неизвестен.
-    </p>
+    <p v-if="!tabs.length" class="mt-3 text-sm opacity-60">{{ noChatsHint }}</p>
 
     <template v-else>
       <div class="mt-3 flex flex-wrap gap-2">

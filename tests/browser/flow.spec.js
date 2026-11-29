@@ -149,6 +149,13 @@ async function expectEmptyChatHint(scope, hint) {
   await expect(scope.getByText('Сообщений пока нет.', { exact: true })).toHaveCount(0)
 }
 
+async function expectNoChatsHint(scope, hint) {
+  await expect(scope.getByText(hint, { exact: true })).toBeVisible()
+  await expect(
+    scope.getByText('Чаты появятся после раскрытия пары. До раскрытия собеседник неизвестен.', { exact: true }),
+  ).toHaveCount(0)
+}
+
 async function expectAuthButton(scope, label) {
   const button = scope.getByRole('button', { name: label, exact: true })
   await expect(button).toBeVisible()
@@ -482,6 +489,10 @@ test('organizer and anonymous participants complete the game in the browser', as
     ania,
     'В игре «Браузерная игра» пара ещё не раскрыта. Как только организатор её откроет, здесь появятся анкета получателя и чат.',
   )
+  await expectNoChatsHint(
+    ania,
+    'В игре «Браузерная игра» чаты появятся после раскрытия пары. До раскрытия собеседник неизвестен.',
+  )
   await expect(ania.getByText('Вы дарите')).toHaveCount(0)
 
   const borisContext = await browser.newContext()
@@ -589,6 +600,11 @@ test('organizer and anonymous participants complete the game in the browser', as
       'В игре «Браузерная игра» пара ещё не раскрыта. Как только организатор её откроет, здесь появятся анкета получателя и чат.',
       { exact: true },
     ),
+  ).toHaveCount(0)
+  await expect(
+    ania.getByText('В игре «Браузерная игра» чаты появятся после раскрытия пары. До раскрытия собеседник неизвестен.', {
+      exact: true,
+    }),
   ).toHaveCount(0)
   await expect(ania.getByText('Желания: Книга')).toBeVisible()
   await expect(ania.getByRole('button', { name: 'Получателю' })).toBeVisible()

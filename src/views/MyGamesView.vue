@@ -439,6 +439,7 @@ load()
                 :invite-token="exchange.invite_token"
                 :contacts="chatContacts(exchange)"
                 :initial-to-id="exchange.receiver_id"
+                :game-title="exchange.title || 'эта игра'"
                 :accent="preferences.theme.accent"
               />
             </template>
