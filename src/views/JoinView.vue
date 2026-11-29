@@ -421,6 +421,7 @@ async function saveAnswers(payload) {
                   :answers="recipientAnswers"
                   :accent="preferences.theme.accent"
                   :editable="false"
+                  :game-title="game?.title"
                 />
               </div>
             </div>

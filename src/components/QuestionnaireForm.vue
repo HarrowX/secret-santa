@@ -60,8 +60,9 @@ function options(question) {
   return Array.isArray(question.options) ? question.options.map(String) : []
 }
 
-function questionLabel(question) {
-  return `${question.title}${question.required ? ' (обязательно)' : ''}`
+function questionLabel(question, gameTitle = '') {
+  const title = String(question.title || '').trim()
+  return `${title || `Вопрос в игре «${String(gameTitle || '').trim() || 'эта игра'}» без названия`}${question.required ? ' (обязательно)' : ''}`
 }
 
 function errorId(questionId) {
@@ -111,7 +112,7 @@ function save() {
   <form v-if="questions.length" data-testid="questionnaire-form" class="grid gap-3" @submit.prevent="save">
     <div v-for="question in questions" :key="question.id" class="grid gap-1 text-sm">
       <label v-if="question.type !== 'multi'" :for="`${formId}-question-${question.id}`" class="font-semibold">{{
-        questionLabel(question)
+        questionLabel(question, gameTitle)
       }}</label>
       <span v-if="question.hint" class="text-xs opacity-50">{{ question.hint }}</span>
       <span v-if="['single', 'multi'].includes(question.type)" class="text-xs opacity-50">
@@ -163,7 +164,7 @@ function save() {
         :aria-describedby="errors[question.id] ? errorId(question.id) : undefined"
         class="flex flex-wrap gap-2 rounded-xl border border-white/10 p-2"
       >
-        <legend class="font-semibold">{{ questionLabel(question) }}</legend>
+        <legend class="font-semibold">{{ questionLabel(question, gameTitle) }}</legend>
         <label
           v-for="option in options(question)"
           :key="option"

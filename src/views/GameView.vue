@@ -1083,6 +1083,7 @@ function saveTenant() {
                 "
                 :accent="preferences.theme.accent"
                 :editable="false"
+                :game-title="data.game?.title"
               />
             </div>
           </details>

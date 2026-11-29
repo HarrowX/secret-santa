@@ -1405,6 +1405,31 @@ test('participants join by the common link and the organizer can remove a bad na
   await clickAddressedSaveAnswers(joiner, 'Сохранить ответы: Игра с общими приглашениями')
   await expect(joiner.getByRole('combobox', { name: 'Любите ли вы читать? (обязательно)' })).toHaveValue('да')
 
+  await joiner.route('**/api/games/*/questions', async (route) => {
+    const response = await route.fetch()
+    const questions = await response.json()
+    await route.fulfill({
+      response,
+      json: questions.map((question, index) => (index === 0 ? { ...question, title: '   ' } : question)),
+    })
+  })
+  await joiner.reload()
+  await expect(
+    joiner.getByText('Вопрос в игре «Игра с общими приглашениями» без названия (обязательно)', { exact: true }),
+  ).toBeVisible()
+  await expect(
+    joiner.getByRole('combobox', {
+      name: 'Вопрос в игре «Игра с общими приглашениями» без названия (обязательно)',
+    }),
+  ).toBeVisible()
+  await expect(joiner.getByText('Любите ли вы читать? (обязательно)', { exact: true })).toHaveCount(0)
+  await joiner.unroute('**/api/games/*/questions')
+  await joiner.reload()
+  await expect(joiner.getByText('Любите ли вы читать? (обязательно)', { exact: true })).toBeVisible()
+  await expect(
+    joiner.getByText('Вопрос в игре «Игра с общими приглашениями» без названия (обязательно)', { exact: true }),
+  ).toHaveCount(0)
+
   await joiner.getByLabel('Желания').fill('Книга')
   await clickAddressedCardSubmit(joiner, 'Подтвердить участие: Игра с общими приглашениями')
   await expect(joiner.getByText('Вы в игре')).toBeVisible()
