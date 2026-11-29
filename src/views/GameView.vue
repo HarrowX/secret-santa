@@ -325,7 +325,7 @@ function addressedParticipantName(participantName) {
 function reminderStatus(status, participantName, gameTitle) {
   if (status === 'sent') return 'Отправлено'
   if (status === 'queued') return 'В очереди'
-  return `Статус напоминания для ${addressedParticipantName(participantName) || 'участника'} ${addressedGameTitle(gameTitle)} неизвестен.`
+  return `Неизвестно для ${addressedParticipantName(participantName) || 'участника'} ${addressedGameTitle(gameTitle)}.`
 }
 
 function formatDateTime(raw, context = '') {

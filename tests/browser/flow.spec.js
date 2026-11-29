@@ -1651,11 +1651,8 @@ test('organizer and anonymous participants complete the game in the browser', as
   const unknownRemindersSection = unknownStatusPage
     .getByRole('heading', { name: 'Массовые напоминания', exact: true })
     .locator('xpath=..')
-  await expectReminderStatus(unknownRemindersSection, 'Статус напоминания для Ани в игре «Браузерная игра» неизвестен.')
-  await expectReminderStatus(
-    unknownRemindersSection,
-    'Статус напоминания для Бориса в игре «Браузерная игра» неизвестен.',
-  )
+  await expectReminderStatus(unknownRemindersSection, 'Неизвестно для Ани в игре «Браузерная игра».')
+  await expectReminderStatus(unknownRemindersSection, 'Неизвестно для Бориса в игре «Браузерная игра».')
   await unknownStatusPage.close()
   const blankTitleUnknownStatusPage = await organizerContext.newPage()
   await blankTitleUnknownStatusPage.route('**/api/games/*', async (route) => {
@@ -1681,8 +1678,8 @@ test('organizer and anonymous participants complete the game in the browser', as
   const blankTitleUnknownRemindersSection = blankTitleUnknownStatusPage
     .getByRole('heading', { name: 'Массовые напоминания', exact: true })
     .locator('xpath=..')
-  await expectReminderStatus(blankTitleUnknownRemindersSection, 'Статус напоминания для Ани в этой игре неизвестен.')
-  await expectReminderStatus(blankTitleUnknownRemindersSection, 'Статус напоминания для Бориса в этой игре неизвестен.')
+  await expectReminderStatus(blankTitleUnknownRemindersSection, 'Неизвестно для Ани в этой игре.')
+  await expectReminderStatus(blankTitleUnknownRemindersSection, 'Неизвестно для Бориса в этой игре.')
   await expect(
     blankTitleUnknownRemindersSection.getByText('Получатели не выбраны в этой игре', { exact: true }),
   ).toBeVisible()
