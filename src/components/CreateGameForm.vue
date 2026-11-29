@@ -121,7 +121,7 @@ async function submit() {
             class="rounded-xl border border-white/15 px-4 py-2.5 text-sm outline-none focus:border-white/40"
             @change="applyPreset($event.target.value)"
           >
-            <option value="">Без пресета</option>
+            <option value="">Не использовать готовый вариант</option>
             <option v-for="preset in presets" :key="preset.id" :value="preset.id">{{ preset.label }}</option>
           </select>
         </label>

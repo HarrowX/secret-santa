@@ -321,6 +321,15 @@ test('organizer and anonymous participants complete the game in the browser', as
   await expect(organizer.getByLabel('Бюджет')).toHaveAttribute('placeholder', '1500 ₽')
   await expect(organizer.getByLabel('Правила')).toHaveAttribute('placeholder', 'Без сладкого, до 25 декабря')
   await expect(organizer.getByLabel('Формат')).toHaveCSS('color-scheme', 'light')
+  const formatField = organizer.getByLabel('Формат')
+  const emptyFormatOption = formatField.getByRole('option', {
+    name: 'Не использовать готовый вариант',
+    exact: true,
+  })
+  await expect(emptyFormatOption).toHaveText('Не использовать готовый вариант')
+  await expect(emptyFormatOption).toHaveAttribute('value', '')
+  await expect(formatField).toHaveValue('')
+  await expect(formatField.getByRole('option', { name: 'Без пресета', exact: true })).toHaveCount(0)
   await expectDateFieldTheme(organizer, 'light', 'rgba(255, 255, 255, 0.65)', 'rgba(15, 23, 42, 0.16)', '%23334155')
   await expect(organizer.locator('.theme-decor--winter').first()).toBeVisible()
   await expectAddressedCreateGame(organizer, '')
