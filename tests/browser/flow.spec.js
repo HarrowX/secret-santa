@@ -1497,6 +1497,44 @@ test('assistant invite is accepted in another browser context and survives page 
   await expect(organizerTeam).not.toContainText('@')
   await expect(organizerTeam).not.toContainText('/organizer/')
   await expect(organizerTeam).not.toContainText('Организатор #')
+  const unknownOrganizerPage = await organizerContext.newPage()
+  await unknownOrganizerPage.route('**/api/games/*/organizers', async (route) => {
+    const response = await route.fetch()
+    const organizersPayload = await response.json()
+    await route.fulfill({
+      response,
+      json: [
+        ...organizersPayload,
+        { id: 901, role: 'future_role', status: 'accepted', invited: false, displayName: 'Будущий помощник' },
+        {
+          id: 902,
+          role: 'organizer',
+          status: 'future_status',
+          invited: false,
+          displayName: 'Помощник с будущим статусом',
+        },
+      ],
+    })
+  })
+  await unknownOrganizerPage.goto(organizer.url())
+  const unknownOrganizerTeam = unknownOrganizerPage.getByTestId('organizer-team')
+  await expect(unknownOrganizerTeam.getByText('создатель', { exact: true })).toHaveCount(1)
+  await expect(unknownOrganizerTeam.getByText('организатор', { exact: true })).toHaveCount(1)
+  await expect(
+    unknownOrganizerTeam.getByText(
+      'Статус организатора «Будущий помощник» в игре «Игра с помощником» пока не указан.',
+      { exact: true },
+    ),
+  ).toBeVisible()
+  await expect(
+    unknownOrganizerTeam.getByText(
+      'Статус организатора «Помощник с будущим статусом» в игре «Игра с помощником» пока не указан.',
+      { exact: true },
+    ),
+  ).toBeVisible()
+  await expect(unknownOrganizerTeam.getByText('future_role', { exact: true })).toHaveCount(0)
+  await expect(unknownOrganizerTeam.getByText('future_status', { exact: true })).toHaveCount(0)
+  await unknownOrganizerPage.close()
   const removeAssistant = organizerTeam.getByRole('button', {
     name: 'Удалить организатора: Помощник организатора',
     exact: true,

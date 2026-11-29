@@ -355,8 +355,11 @@ function inviteOrganizer() {
 
 function organizerStatus(organizer) {
   if (organizer.role === 'owner') return 'создатель'
-  if (organizer.status === 'accepted' && !organizer.invited) return 'организатор'
-  return 'ожидает принятия'
+  if (organizer.role === 'organizer' && organizer.status === 'accepted' && !organizer.invited) return 'организатор'
+  if (organizer.role === 'organizer' && organizer.status === 'pending' && organizer.invited) return 'ожидает принятия'
+  const name = String(organizer?.displayName || '').trim() || 'организатор'
+  const title = String(data.value?.game?.title || '').trim() || 'эта игра'
+  return `Статус организатора «${name}» в игре «${title}» пока не указан.`
 }
 
 function canRemoveOrganizer(organizer) {
