@@ -12,6 +12,7 @@ const router = useRouter()
 const preferences = usePreferencesStore()
 const games = ref([])
 const exchanges = ref([])
+const gameSearch = ref('')
 const questionsByGame = ref({})
 const recipientByGame = ref({})
 const user = ref(null)
@@ -29,6 +30,15 @@ const recoveryBusy = ref(false)
 const emptyGamesHint = computed(() =>
   user.value?.email ? `В аккаунте ${user.value.email} пока нет игр.` : 'В этом кабинете пока нет игр.',
 )
+const filteredGames = computed(() => {
+  const query = gameSearch.value.trim().toLocaleLowerCase('ru')
+  if (!query) return games.value
+  return games.value.filter((game) => {
+    const title = String(game.название ?? '').trim() || 'эта игра'
+    return title.toLocaleLowerCase('ru').includes(query)
+  })
+})
+const noGameMatchesHint = computed(() => `В этом кабинете нет игр с названием «${gameSearch.value.trim()}».`)
 const emptyExchangesHint = computed(() =>
   games.value.length
     ? 'В ваших играх пока нет пар: они появятся после жеребьёвки.'
@@ -394,9 +404,19 @@ load()
     <div v-else class="mt-8 grid gap-4">
       <div class="rounded-2xl border border-white/10 bg-white/5 p-5">
         <h2 class="font-bold">Игры</h2>
+        <label class="mt-3 grid gap-1 text-sm">
+          <span class="text-xs font-semibold uppercase tracking-widest opacity-60">Поиск по названию игры</span>
+          <input
+            v-model="gameSearch"
+            type="text"
+            maxlength="120"
+            placeholder="Например, Браузерная игра"
+            class="rounded-xl border border-white/15 bg-white/5 px-4 py-2 text-sm outline-none focus:border-white/40"
+          />
+        </label>
         <div class="mt-3 grid gap-2 sm:grid-cols-2">
           <div
-            v-for="game in games"
+            v-for="game in filteredGames"
             :key="game.номер"
             class="rounded-xl border border-white/15 bg-white/5 p-4 transition hover:bg-white/10"
           >
@@ -431,6 +451,7 @@ load()
             <span>{{ emptyGamesHint }}</span>
             <RouterLink to="/new" class="underline">Создайте первую игру</RouterLink>.
           </p>
+          <p v-else-if="!filteredGames.length" class="text-sm opacity-50">{{ noGameMatchesHint }}</p>
         </div>
       </div>
 

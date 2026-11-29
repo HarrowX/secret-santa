@@ -1466,6 +1466,17 @@ test('organizer and anonymous participants complete the game in the browser', as
     cabinetExchange,
     'В игре «Браузерная игра» получатель станет известен после раскрытия пары.',
   )
+  const cabinetGamesSection = aniaCabinet.getByRole('heading', { name: 'Игры', exact: true }).locator('xpath=..')
+  const cabinetSearch = cabinetGamesSection.getByLabel('Поиск по названию игры', { exact: true })
+  await expect(
+    cabinetGamesSection.getByRole('button', { name: 'Открыть игру Браузерная игра', exact: true }),
+  ).toBeVisible()
+  await cabinetSearch.fill('нет такой игры')
+  await expect(cabinetExchange).toBeVisible()
+  await expect(
+    cabinetGamesSection.getByRole('button', { name: 'Открыть игру Браузерная игра', exact: true }),
+  ).toHaveCount(0)
+  await cabinetSearch.fill('')
   const blankRecipientCabinet = await aniaContext.newPage()
   await blankRecipientCabinet.route('**/api/me/exchanges', async (route) => {
     const response = await route.fetch()
@@ -3233,6 +3244,80 @@ test('my games copies an absolute game link from the cabinet', async ({ browser 
   await expect(futureRoleCard.getByText('участник', { exact: true })).toHaveCount(0)
   await expect(futureRoleCard.getByText('future_role', { exact: true })).toHaveCount(0)
   await futureRolePage.close()
+
+  await context.close()
+})
+
+test('cabinet game search filters only real game cards', async ({ browser }) => {
+  const context = await browser.newContext()
+  const page = await context.newPage()
+  const firstTitle = 'Летняя игра кабинета'
+  const secondTitle = 'Зимняя игра кабинета'
+
+  await page.goto('/my')
+  await expectEmptyGamesHint(page, 'В этом кабинете пока нет игр.')
+  await expect(page.getByText('В этом кабинете нет игр с названием', { exact: false })).toHaveCount(0)
+
+  await page.goto('/new')
+  await page.getByLabel('Название').fill(firstTitle)
+  await clickAddressedCreateGame(page, firstTitle)
+  await expect(page).toHaveURL(/\/game\//)
+  await page.goto('/new')
+  await page.getByLabel('Название').fill(secondTitle)
+  await clickAddressedCreateGame(page, secondTitle)
+  await expect(page).toHaveURL(/\/game\//)
+
+  await page.goto('/my')
+  const gamesSection = page.getByRole('heading', { name: 'Игры', exact: true }).locator('xpath=..')
+  const searchInput = gamesSection.getByLabel('Поиск по названию игры', { exact: true })
+  const searchLabel = gamesSection.locator('label').filter({ hasText: 'Поиск по названию игры' })
+  await expect(searchLabel.locator('span').first()).toHaveText('Поиск по названию игры')
+  await expect(searchLabel.locator('span').first()).toBeVisible()
+  await expect(searchInput).toBeVisible()
+  await expect(searchInput).toHaveAttribute('placeholder', 'Например, Браузерная игра')
+  await expect(searchInput).not.toHaveAttribute('aria-label')
+  await expect(searchInput).toHaveClass(/rounded-xl/)
+  await expect(searchInput).toHaveClass(/border-white\/15/)
+
+  const firstGame = page.getByRole('button', { name: `Открыть игру ${firstTitle}`, exact: true })
+  const secondGame = page.getByRole('button', { name: `Открыть игру ${secondTitle}`, exact: true })
+  await expect(firstGame).toBeVisible()
+  await expect(secondGame).toBeVisible()
+
+  await searchInput.fill('  ЛЕТНЯЯ  ')
+  await expect(firstGame).toBeVisible()
+  await expect(secondGame).toHaveCount(0)
+
+  await searchInput.fill('нет такой игры')
+  await expect(firstGame).toHaveCount(0)
+  await expect(secondGame).toHaveCount(0)
+  await expect(
+    gamesSection.getByText('В этом кабинете нет игр с названием «нет такой игры».', { exact: true }),
+  ).toBeVisible()
+  await expect(gamesSection.getByRole('link', { name: 'Создайте первую игру', exact: true })).toHaveCount(0)
+
+  await searchInput.fill('   ')
+  await expect(firstGame).toBeVisible()
+  await expect(secondGame).toBeVisible()
+  await expect(gamesSection.getByText('В этом кабинете нет игр с названием', { exact: false })).toHaveCount(0)
+
+  const blankTitlePage = await context.newPage()
+  await blankTitlePage.route('**/api/me/games', async (route) => {
+    const response = await route.fetch()
+    const gamesPayload = await response.json()
+    await route.fulfill({
+      response,
+      json: gamesPayload.map((game) => (game.название === firstTitle ? { ...game, название: '   ' } : game)),
+    })
+  })
+  await blankTitlePage.goto('/my')
+  const blankSearch = blankTitlePage.getByLabel('Поиск по названию игры', { exact: true })
+  await blankSearch.fill('ЭТА ИГРА')
+  await expect(blankTitlePage.getByRole('button', { name: /Открыть игру/ })).toHaveCount(1)
+  await expect(blankTitlePage.getByRole('button', { name: `Открыть игру ${secondTitle}`, exact: true })).toHaveCount(0)
+  await blankSearch.fill('')
+  await expect(blankTitlePage.getByRole('button', { name: /Открыть игру/ })).toHaveCount(2)
+  await blankTitlePage.close()
 
   await context.close()
 })
