@@ -60,9 +60,14 @@ function options(question) {
   return Array.isArray(question.options) ? question.options.map(String) : []
 }
 
+function addressedQuestionLabel(gameTitle = '') {
+  const title = String(gameTitle || '').trim()
+  return title ? `Вопрос в игре «${title}» без названия` : 'Вопрос в этой игре без названия'
+}
+
 function questionLabel(question, gameTitle = '') {
   const title = String(question.title || '').trim()
-  return `${title || `Вопрос в игре «${String(gameTitle || '').trim() || 'эта игра'}» без названия`}${question.required ? ' (обязательно)' : ''}`
+  return `${title || addressedQuestionLabel(gameTitle)}${question.required ? ' (обязательно)' : ''}`
 }
 
 function addressedGameTitle(gameTitle = '') {

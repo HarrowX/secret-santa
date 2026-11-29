@@ -2095,7 +2095,10 @@ test('participants join by the common link and the organizer can remove a bad na
   await blankGameTitlePage.route('**/api/games/*/questions', async (route) => {
     const response = await route.fetch()
     const questions = await response.json()
-    await route.fulfill({ response, json: questions })
+    await route.fulfill({
+      response,
+      json: questions.map((question, index) => (index === 0 ? { ...question, title: '   ' } : question)),
+    })
   })
   await blankGameTitlePage.route('**/api/invites/*', async (route) => {
     const response = await route.fetch()
@@ -2106,6 +2109,17 @@ test('participants join by the common link and the organizer can remove a bad na
   await blankGameTitlePage.getByLabel('Ваше имя').fill('Новый участник')
   await blankGameTitlePage.getByRole('button', { name: 'Присоединиться к игре: Новый участник', exact: true }).click()
   await expect(blankGameTitlePage).toHaveURL(/\/join\//)
+  await expect(
+    blankGameTitlePage.getByText('Вопрос в этой игре без названия (обязательно)', { exact: true }),
+  ).toBeVisible()
+  await expect(
+    blankGameTitlePage.getByRole('combobox', {
+      name: 'Вопрос в этой игре без названия (обязательно)',
+    }),
+  ).toBeVisible()
+  await expect(
+    blankGameTitlePage.getByText('Вопрос в игре «эта игра» без названия (обязательно)', { exact: true }),
+  ).toHaveCount(0)
   const blankGameTitleSave = blankGameTitlePage.getByRole('button', {
     name: 'Сохранить ответы: Вопросы в этой игре',
     exact: true,
