@@ -192,7 +192,10 @@ describe('API', () => {
   it('возвращает ошибку валидации в едином формате', async () => {
     const response = await request('POST', '/games', { title: '   ' })
     assert.equal(response.status, 400)
-    assert.ok(response.body.error.message)
+    assert.equal(response.body.error.message, 'Неверные данные: проверьте поля и попробуйте снова.')
+    for (const phrase of ['Too', 'Invalid', 'Required', 'expected']) {
+      assert.equal(response.body.error.message.includes(phrase), false)
+    }
   })
 
   it('сохраняет карточку участника и привязывает её к пользователю', async () => {

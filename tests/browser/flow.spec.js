@@ -334,6 +334,14 @@ test('organizer and anonymous participants complete the game in the browser', as
   await expect(organizer.locator('.theme-decor--winter').first()).toBeVisible()
   await expectAddressedCreateGame(organizer, '')
   await organizer.getByLabel('Название').fill('Браузерная игра')
+  await organizer.route('**/api/games', (route) =>
+    route.fulfill({ status: 400, json: { error: { message: 'Неверные данные: проверьте поля и попробуйте снова.' } } }),
+  )
+  await clickAddressedCreateGame(organizer, 'Браузерная игра')
+  const validationAlert = organizer.getByRole('alert')
+  await expect(validationAlert).toBeVisible()
+  await expect(validationAlert).toHaveText('Неверные данные: проверьте поля и попробуйте снова.', { exact: true })
+  await organizer.unroute('**/api/games')
   await clickAddressedCreateGame(organizer, 'Браузерная игра')
   await expect(organizer).toHaveURL(/\/game\//)
   await expect(organizer.getByRole('heading', { name: 'Браузерная игра' })).toBeVisible()
