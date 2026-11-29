@@ -683,7 +683,9 @@ function saveTenant() {
             :disabled="busy || !newParticipant.trim()"
           >
             {{
-              newParticipant.trim() ? `Добавить участника: ${newParticipant.trim()}` : 'Добавить участника: введите имя'
+              newParticipant.trim()
+                ? `Добавить участника: ${newParticipant.trim()}`
+                : `Добавить участника: введите имя ${addressedGameTitle(data?.game?.title)}`
             }}
           </button>
         </form>

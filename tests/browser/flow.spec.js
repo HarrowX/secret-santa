@@ -2062,6 +2062,24 @@ test('organizer and anonymous participants complete the game in the browser', as
       exact: true,
     }),
   ).toHaveCount(0)
+  const blankAddParticipantLabel = 'Добавить участника: введите имя в этой игре'
+  const blankAddParticipantButton = blankGameTitleLabelsPage.getByRole('button', {
+    name: blankAddParticipantLabel,
+    exact: true,
+  })
+  await expect(blankAddParticipantButton).toBeVisible()
+  await expect(blankAddParticipantButton).toBeDisabled()
+  await expect(blankAddParticipantButton).toHaveText(blankAddParticipantLabel)
+  await expect(blankAddParticipantButton).not.toHaveAttribute('aria-label')
+  await expect(
+    blankGameTitleLabelsPage.getByRole('button', { name: 'Добавить участника: введите имя', exact: true }),
+  ).toHaveCount(0)
+  await expect(
+    blankGameTitleLabelsPage.getByRole('button', {
+      name: 'Добавить участника: введите имя в игре «эта игра»',
+      exact: true,
+    }),
+  ).toHaveCount(0)
   await blankGameTitleLabelsPage.close()
 
   await organizerContext.close()
@@ -3171,7 +3189,19 @@ test('game copy links show local clipboard status', async ({ browser }) => {
 
   await expect(page.getByText('Имя участника', { exact: true })).toBeVisible()
   await expect(page.getByLabel('Имя участника')).toHaveAttribute('placeholder', 'Аня')
-  await expect(page.getByRole('button', { name: 'Добавить участника: введите имя', exact: true })).toBeVisible()
+  const emptyAddParticipantLabel = `Добавить участника: введите имя в игре «${title}»`
+  const emptyAddParticipantButton = page.getByRole('button', { name: emptyAddParticipantLabel, exact: true })
+  await expect(emptyAddParticipantButton).toBeVisible()
+  await expect(emptyAddParticipantButton).toBeDisabled()
+  await expect(emptyAddParticipantButton).toHaveText(emptyAddParticipantLabel)
+  await expect(emptyAddParticipantButton).not.toHaveAttribute('aria-label')
+  await expect(page.getByRole('button', { name: 'Добавить участника: введите имя', exact: true })).toHaveCount(0)
+  await expect(
+    page.getByRole('button', {
+      name: 'Добавить участника: введите имя в игре «эта игра»',
+      exact: true,
+    }),
+  ).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Добавить', exact: true })).toHaveCount(0)
   await page.getByLabel('Имя участника').fill('Аня')
   await expect(page.getByRole('button', { name: 'Добавить участника: Аня', exact: true })).toBeVisible()
