@@ -1870,6 +1870,16 @@ test('organizer and anonymous participants complete the game in the browser', as
   await expect(exclusionRow).toHaveCount(0)
 
   await expectAddressedSettingsSave(organizer, 'Сохранить настройки: Браузерная игра')
+  await organizer.getByLabel('Название', { exact: true }).fill('')
+  const clearedSettingsSave = await expectAddressedSettingsSave(
+    organizer,
+    'Сохранить настройки: укажите название в игре «Браузерная игра»',
+  )
+  await expect(clearedSettingsSave).not.toHaveAttribute('aria-label')
+  await expect(
+    organizer.getByRole('button', { name: 'Сохранить настройки: укажите название', exact: true }),
+  ).toHaveCount(0)
+  await organizer.getByLabel('Название', { exact: true }).fill('Браузерная игра')
   await organizer.getByLabel('Название', { exact: true }).fill('Браузерная игра: настройки')
   const saveRenamedSettings = await expectAddressedSettingsSave(
     organizer,
@@ -1897,6 +1907,20 @@ test('organizer and anonymous participants complete the game in the browser', as
     await route.fulfill({ json: blankNotificationItems })
   })
   await blankGameTitleLabelsPage.goto(organizer.url())
+  const blankSettingsSave = await expectAddressedSettingsSave(
+    blankGameTitleLabelsPage,
+    'Сохранить настройки: укажите название в этой игре',
+  )
+  await expect(blankSettingsSave).not.toHaveAttribute('aria-label')
+  await expect(
+    blankGameTitleLabelsPage.getByRole('button', { name: 'Сохранить настройки: укажите название', exact: true }),
+  ).toHaveCount(0)
+  await expect(
+    blankGameTitleLabelsPage.getByRole('button', {
+      name: 'Сохранить настройки: укажите название в игре «эта игра»',
+      exact: true,
+    }),
+  ).toHaveCount(0)
   const blankSelfCard = blankGameTitleLabelsPage.getByRole('button', {
     name: 'Открыть мою карточку: в этой игре',
     exact: true,
