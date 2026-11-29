@@ -28,7 +28,7 @@ let fileEnv = {}
 try {
   fileEnv = parseEnvFile(fs.readFileSync(envPath, 'utf8'))
 } catch (error) {
-  if (error.code !== 'ENOENT') errors.push(`.env: не удалось прочитать файл (${error.code || 'UnknownError'})`)
+  if (error.code !== 'ENOENT') errors.push('Внешний файл настроек: не удалось прочитать файл')
 }
 const env = { ...fileEnv, ...process.env }
 
@@ -116,4 +116,4 @@ if (errors.length > 0) {
   process.exit(1)
 }
 
-console.log('OK: окружение валидно')
+console.log('Окружение валидно')

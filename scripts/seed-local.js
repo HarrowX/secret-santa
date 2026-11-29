@@ -204,11 +204,11 @@ export function seedLocal({ dbPath, env = process.env } = {}) {
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
     const result = seedLocal()
-    console.log(`DB_PATH=${result.dbPath} npm run dev`)
-    console.log(`http://localhost:5173/game/${result.gameToken}`)
-    console.log(`http://localhost:5173/participant/${result.inviteToken}`)
-  } catch (error) {
-    console.error(error?.message || 'Локальный сидер завершился ошибкой')
+    console.log(`Локальная база: ${result.dbPath}`)
+    console.log(`Ссылка на игру: http://localhost:5173/game/${result.gameToken}`)
+    console.log(`Ссылка на анкету: http://localhost:5173/participant/${result.inviteToken}`)
+  } catch {
+    console.error('Локальный сидер завершился ошибкой')
     process.exitCode = 1
   }
 }

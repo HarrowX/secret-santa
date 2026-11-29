@@ -20,8 +20,8 @@ export function resetBrowserDb(dbPath = defaultDbPath) {
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
     resetBrowserDb()
-  } catch (error) {
-    console.error(error?.message || 'Не удалось сбросить браузерную БД')
+  } catch {
+    console.error('Не удалось сбросить браузерную БД')
     process.exitCode = 1
   }
 }
