@@ -3404,8 +3404,13 @@ test('randomizer draws pairs and reports clipboard status', async ({ browser }) 
   ).toBeVisible()
   await expect(page.getByLabel('Имена участников')).toHaveAttribute('placeholder', 'Аня, Борис, Вика')
   await expect(page.getByLabel('Имена участников')).not.toHaveAttribute('aria-label')
-  const emptyDrawButton = await expectAddressedRandomizerDraw(page, 'Провести жеребьёвку: введите имена')
+  const emptyDrawButton = await expectAddressedRandomizerDraw(
+    page,
+    'Провести жеребьёвку: введите имена через запятую или с новой строки',
+  )
   await expect(emptyDrawButton).toBeDisabled()
+  await expect(page.getByRole('button', { name: 'Провести жеребьёвку: введите имена', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Проводим жеребьёвку: введите имена', exact: true })).toHaveCount(0)
   await page.getByPlaceholder('Аня, Борис, Вика').fill('Аня, Борис, Вика')
   const drawButton = await expectAddressedRandomizerDraw(page, 'Провести жеребьёвку: Аня, Борис, Вика')
   await expect(drawButton).toBeEnabled()

@@ -25,7 +25,7 @@ const randomizerNames = computed(() => {
     .slice(0, 100)
 })
 const randomizerDrawLabel = computed(() => {
-  const label = randomizerNames.value.join(', ') || 'введите имена'
+  const label = randomizerNames.value.join(', ') || 'введите имена через запятую или с новой строки'
   return busy.value ? `Проводим жеребьёвку: ${label}` : `Провести жеребьёвку: ${label}`
 })
 
