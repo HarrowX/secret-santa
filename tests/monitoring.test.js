@@ -148,6 +148,8 @@ describe('Мониторинг', () => {
 
     assert.equal(alerts.length, 1)
     assert.equal(alerts[0].url, 'https://alerts.example.test/hook')
+    assert.equal(alerts[0].body.text, 'Тайный Санта: нарушена доступность доменов.')
+    assert.equal(alerts[0].body.text.includes('Secret Santa'), false)
     assert.ok(alerts[0].body.failed.some((item) => item.host === 'santa.local' && item.status === 503))
     assert.ok(!JSON.stringify(alerts[0].body).includes('monitor-secret'))
   })

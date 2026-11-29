@@ -164,7 +164,7 @@ async function sendAlert(failed, { webhookFetcher, timeout }) {
   if (!url) return
 
   const payload = JSON.stringify({
-    text: 'Secret Santa: доступность доменов нарушена',
+    text: 'Тайный Санта: нарушена доступность доменов.',
     failed: failed.map(({ host, status, error }) => ({ host, status, error })),
   })
 
