@@ -1,5 +1,5 @@
 <script setup>
-import { onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import { api } from '../lib/api'
 
 const titleId = useId()
@@ -35,6 +35,9 @@ const props = defineProps({
   },
 })
 
+const emptyNotificationsHint = computed(
+  () => `В игре «${String(props.gameTitle || '').trim() || 'эта игра'}» пока нет уведомлений.`,
+)
 const items = ref([])
 const error = ref('')
 const loading = ref(false)
@@ -117,7 +120,7 @@ defineExpose({ refresh })
         <span v-if="showNames && item.participant_name" class="opacity-60">· {{ item.participant_name }}</span>
         <time v-if="timeText(item)" class="text-xs opacity-50">{{ timeText(item) }}</time>
       </li>
-      <li v-if="!items.length && !error" class="opacity-50">Уведомлений пока нет</li>
+      <li v-if="!items.length && !error" class="opacity-50">{{ emptyNotificationsHint }}</li>
     </ol>
   </section>
 </template>

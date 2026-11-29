@@ -124,6 +124,11 @@ async function expectEmptyRemindersHint(scope, hint) {
   ).toHaveCount(0)
 }
 
+async function expectEmptyNotificationsHint(scope, hint) {
+  await expect(scope.getByText(hint, { exact: true })).toBeVisible()
+  await expect(scope.getByText('Уведомлений пока нет', { exact: true })).toHaveCount(0)
+}
+
 async function expectEmptyChatHint(scope, hint) {
   await expect(scope.getByText(hint, { exact: true })).toBeVisible()
   await expect(scope.getByText('Сообщений пока нет.', { exact: true })).toHaveCount(0)
@@ -290,6 +295,7 @@ test('organizer and anonymous participants complete the game in the browser', as
   )
   await refreshNotifications.click()
   expect((await refreshResponse).status()).toBe(200)
+  await expectEmptyNotificationsHint(organizer, 'В игре «Браузерная игра» пока нет уведомлений.')
   await expect(
     organizer.getByText(
       'До 1000 символов, выбранные получатели и один текст можно отправить тем же получателям только один раз',
@@ -535,6 +541,13 @@ test('organizer and anonymous participants complete the game in the browser', as
   await expect(pairsCard.getByText('Дарит: Аня', { exact: true })).toBeVisible()
   await expect(pairsCard.getByText('Получает: Борис', { exact: true })).toBeVisible()
   await expect(pairsCard.getByText('Аня → Борис', { exact: true })).toHaveCount(0)
+  const manualPairNotificationsResponse = organizer.waitForResponse(
+    (response) => response.url().includes('/notifications') && response.request().method() === 'GET',
+  )
+  await refreshNotifications.click()
+  expect((await manualPairNotificationsResponse).status()).toBe(200)
+  await expect(organizer.getByText('В игре «Браузерная игра» пока нет уведомлений.', { exact: true })).toHaveCount(0)
+  await expect(notifications.getByText('Распределение пар изменилось', { exact: true }).first()).toBeVisible()
   await expectAddressedDrawButton(organizerCard, 'Перемешать заново: Браузерная игра')
   await expectAddressedDrawButton(pairsCard, 'Перемешать заново: Браузерная игра')
   const exclusionsHeading = organizer.getByRole('heading', { name: 'Исключения и ручные пары', exact: true })
