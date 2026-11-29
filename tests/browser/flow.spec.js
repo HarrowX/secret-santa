@@ -4557,6 +4557,80 @@ test('organizer edits questionnaire questions in place', async ({ browser }) => 
   await context.close()
 })
 
+test('organizer participant cards show real gift status chips', async ({ browser }) => {
+  const context = await browser.newContext()
+  const organizer = await context.newPage()
+  const gameTitle = 'Игра с отметками подарков'
+  const names = ['Аня', 'Борис', 'Вика', 'Гриша']
+
+  await organizer.goto('/new')
+  await organizer.getByLabel('Название').fill(gameTitle)
+  await clickAddressedCreateGame(organizer, gameTitle)
+  await expect(organizer).toHaveURL(/\/game\//)
+  await organizer.getByLabel('Список имён через запятую').fill(names.join(', '))
+  await organizer.getByRole('button', { name: `Добавить список: ${names.join(', ')}`, exact: true }).click()
+
+  const giftForm = organizer.locator('form').filter({ has: organizer.getByLabel('Участник для отметки подарка') })
+  const participantsCard = organizer.getByRole('heading', { name: 'Участники', exact: true }).locator('xpath=..')
+  const cardFor = (name) => participantsCard.getByRole('button', { name: new RegExp(`${name} `) })
+  const expectChips = async (name, sent, received) => {
+    const card = cardFor(name)
+    await expect(card).toHaveCount(1)
+    const sentChip = card.getByText('Подарок отправлен', { exact: true })
+    const receivedChip = card.getByText('Подарок получен', { exact: true })
+    await expect(sentChip).toHaveCount(sent ? 1 : 0)
+    await expect(receivedChip).toHaveCount(received ? 1 : 0)
+    if (sent) {
+      expect(await sentChip.evaluate((element) => element.tagName)).toBe('SPAN')
+      await expect(sentChip).toHaveClass(/rounded-full/)
+      await expect(card.getByRole('button', { name: 'Подарок отправлен', exact: true })).toHaveCount(0)
+    }
+    if (received) {
+      expect(await receivedChip.evaluate((element) => element.tagName)).toBe('SPAN')
+      await expect(receivedChip).toHaveClass(/rounded-full/)
+      await expect(card.getByRole('button', { name: 'Подарок получен', exact: true })).toHaveCount(0)
+    }
+  }
+  const markGift = async (name, kind) => {
+    await giftForm.getByLabel('Участник для отметки подарка').selectOption({ label: name })
+    await giftForm
+      .getByRole('button', {
+        name: `${kind === 'sent' ? 'Подарок отправлен' : 'Подарок получен'}: ${name}`,
+        exact: true,
+      })
+      .click()
+  }
+
+  for (const name of names) await expectChips(name, false, false)
+
+  await markGift('Борис', 'sent')
+  await expectChips('Борис', true, false)
+  await expectChips('Аня', false, false)
+  await expectChips('Вика', false, false)
+  await expectChips('Гриша', false, false)
+
+  await markGift('Вика', 'received')
+  await expectChips('Вика', false, true)
+  await expectChips('Борис', true, false)
+  await expectChips('Аня', false, false)
+  await expectChips('Гриша', false, false)
+
+  await markGift('Аня', 'sent')
+  await markGift('Аня', 'received')
+  await expectChips('Аня', true, true)
+  await expectChips('Борис', true, false)
+  await expectChips('Вика', false, true)
+  await expectChips('Гриша', false, false)
+
+  await organizer.reload()
+  await expectChips('Аня', true, true)
+  await expectChips('Борис', true, false)
+  await expectChips('Вика', false, true)
+  await expectChips('Гриша', false, false)
+
+  await context.close()
+})
+
 test('landing declines the theme count in Russian', async ({ browser }) => {
   const context = await browser.newContext()
   const page = await context.newPage()

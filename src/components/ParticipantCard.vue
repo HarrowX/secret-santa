@@ -13,6 +13,8 @@ const props = defineProps({
 
 const emit = defineEmits(['save', 'remove'])
 
+const statusChipClass = 'rounded-full border border-white/20 px-2 py-0.5 text-xs opacity-70'
+
 const initials = computed(() =>
   (props.person.name ?? '')
     .trim()
@@ -72,8 +74,9 @@ function save() {
         </span>
       </span>
       <span class="flex items-center gap-2 text-xs opacity-60">
-        <span v-if="person.filled">участвует</span>
-        <span v-else>ожидаем</span>
+        <span :class="statusChipClass">{{ person.filled ? 'участвует' : 'ожидаем' }}</span>
+        <span v-if="person.gift_sent_at" :class="statusChipClass">Подарок отправлен</span>
+        <span v-if="person.gift_received_at" :class="statusChipClass">Подарок получен</span>
         <span>{{ open ? '−' : '+' }}</span>
       </span>
     </button>
