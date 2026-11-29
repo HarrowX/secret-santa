@@ -51,6 +51,20 @@ function kindText(kind) {
   return 'Изменение в игре'
 }
 
+function notificationText(item) {
+  const known = kindText(item.kind)
+  if (known !== 'Изменение в игре') return known
+  let text = ''
+  try {
+    const payload = typeof item.payload === 'string' ? JSON.parse(item.payload) : item.payload
+    text = String(payload?.text || '').trim()
+  } catch {
+    text = ''
+  }
+  const title = String(props.gameTitle || '').trim() || 'эта игра'
+  return text ? `В игре «${title}»: ${text}` : `В игре «${title}» появилось новое уведомление.`
+}
+
 function timeText(item) {
   const raw = item.created_at || item.sent_at
   if (!raw) return ''
@@ -116,7 +130,7 @@ defineExpose({ refresh })
     <p v-if="error" role="alert" class="mt-3 text-sm text-rose-300">{{ error }}</p>
     <ol class="mt-3 grid gap-2 text-sm opacity-70">
       <li v-for="item in items" :key="item.id" class="flex flex-wrap items-center gap-x-2">
-        <span>{{ kindText(item.kind) }}</span>
+        <span>{{ notificationText(item) }}</span>
         <span v-if="showNames && item.participant_name" class="opacity-60">· {{ item.participant_name }}</span>
         <time v-if="timeText(item)" class="text-xs opacity-50">{{ timeText(item) }}</time>
       </li>
