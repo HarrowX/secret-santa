@@ -320,6 +320,9 @@ test('organizer and anonymous participants complete the game in the browser', as
   await clickAddressedCreateGame(organizer, 'Браузерная игра')
   await expect(organizer).toHaveURL(/\/game\//)
   await expect(organizer.getByRole('heading', { name: 'Браузерная игра' })).toBeVisible()
+  await expect(organizer.getByRole('heading', { level: 1, name: 'Браузерная игра', exact: true })).toHaveText(
+    'Браузерная игра',
+  )
   await expect(organizer.getByText('В игре «Браузерная игра» пока не задан.', { exact: true })).toBeVisible()
   await expect(organizer.getByText('В игре «Браузерная игра» пока не задана.', { exact: true })).toBeVisible()
   await expect(organizer.getByText('Не задан', { exact: true })).toHaveCount(0)
@@ -338,6 +341,16 @@ test('organizer and anonymous participants complete the game in the browser', as
   })
   await blankEmptyHintsPage.route('**/api/games/*/organizers', (route) => route.fulfill({ json: [] }))
   await blankEmptyHintsPage.goto(organizer.url())
+  const blankGameHeading = blankEmptyHintsPage.getByRole('heading', {
+    level: 1,
+    name: 'Игра без названия',
+    exact: true,
+  })
+  await expect(blankGameHeading).toBeVisible()
+  await expect(blankGameHeading).toHaveText('Игра без названия')
+  await expect(blankEmptyHintsPage.getByRole('heading', { level: 1, name: 'Загрузка игры', exact: true })).toHaveCount(
+    0,
+  )
   await expectEmptyParticipantsHint(blankEmptyHintsPage, 'В этой игре пока нет участников.')
   await expectEmptyExclusionsHint(blankEmptyHintsPage, 'В этой игре пока нет исключений.')
   await expectEmptyAnswersHint(

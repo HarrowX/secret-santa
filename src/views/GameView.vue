@@ -74,6 +74,11 @@ const emptyPastGamesHint = computed(
 )
 const emptyOrganizersHint = computed(() => `${addressedGameSentence(data.value?.game?.title)} пока нет организаторов.`)
 const gameToken = computed(() => String(route.params.token ?? ''))
+const gameHeadingTitle = computed(() => {
+  if (!data.value?.game) return 'Загрузка игры'
+  const title = data.value.game.title
+  return String(title ?? '').trim() ? title : 'Игра без названия'
+})
 const drawButtonLabel = computed(() => {
   const title = addressedGameTitle(data.value?.game?.title)
   return data.value?.pairs?.length ? `Перемешать заново: ${title}` : `Провести жеребьёвку: ${title}`
@@ -546,7 +551,7 @@ function saveTenant() {
       <p class="text-xs font-semibold uppercase tracking-[0.3em] opacity-60">
         Игра<span v-if="data?.game.format"> · {{ data.game.format }}</span>
       </p>
-      <h1 class="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">{{ data?.game.title ?? 'Загрузка игры' }}</h1>
+      <h1 class="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">{{ gameHeadingTitle }}</h1>
     </div>
 
     <div v-if="data?.game.rules" class="mt-6 rounded-2xl border border-white/10 bg-white/5 p-5">
