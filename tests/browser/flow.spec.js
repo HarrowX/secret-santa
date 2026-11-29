@@ -646,6 +646,47 @@ test('organizer and anonymous participants complete the game in the browser', as
   await expectNotificationTime(timedNotifications, 'Время уведомления в игре «Браузерная игра» пока не указано.')
   await expect(timedNotifications.getByText('2026-01-02 03:04:05', { exact: true })).toHaveCount(0)
   await invalidTimePage.close()
+  const unknownQuestionTypePage = await organizerContext.newPage()
+  await unknownQuestionTypePage.route('**/api/games/*', async (route) => {
+    const response = await route.fetch()
+    const payload = await response.json()
+    await route.fulfill({
+      response,
+      json: {
+        ...payload,
+        questions: [
+          {
+            id: 901,
+            title: 'Любимый цвет',
+            type: 'single',
+            options: ['Синий'],
+            required: false,
+            hint: '',
+            position: 0,
+          },
+          {
+            id: 902,
+            title: 'Будущий тип',
+            type: 'future_type',
+            options: null,
+            required: false,
+            hint: '',
+            position: 1,
+          },
+        ],
+      },
+    })
+  })
+  await unknownQuestionTypePage.goto(organizer.url())
+  await expect(unknownQuestionTypePage.getByText('Любимый цвет · Один выбор')).toBeVisible()
+  await expect(
+    unknownQuestionTypePage.getByText(
+      'Будущий тип · тип вопроса «Будущий тип» в игре «Браузерная игра» пока не указан.',
+      { exact: true },
+    ),
+  ).toBeVisible()
+  await expect(unknownQuestionTypePage.getByText('future_type', { exact: true })).toHaveCount(0)
+  await unknownQuestionTypePage.close()
   await expectAddressedDrawButton(organizerCard, 'Перемешать заново: Браузерная игра')
   await expectAddressedDrawButton(pairsCard, 'Перемешать заново: Браузерная игра')
   const exclusionsHeading = organizer.getByRole('heading', { name: 'Исключения и ручные пары', exact: true })

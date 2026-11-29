@@ -206,8 +206,9 @@ const questionTypeLabels = {
   multi: 'Несколько',
 }
 
-function questionTypeLabel(type) {
-  return questionTypeLabels[type] ?? type ?? 'Текст'
+function questionTypeLabel(type, questionTitle = '', gameTitle = '') {
+  if (questionTypeLabels[type]) return questionTypeLabels[type]
+  return `тип вопроса «${String(questionTitle || '').trim() || 'без названия'}» в игре «${String(gameTitle || '').trim() || 'эта игра'}» пока не указан.`
 }
 
 function inviteStorageKey(id) {
@@ -1014,7 +1015,7 @@ function saveTenant() {
         </form>
         <ul class="mt-3 grid gap-1 text-sm opacity-70">
           <li v-for="question in data.questions" :key="question.id" class="flex items-center justify-between gap-3">
-            <span>{{ question.title }} · {{ questionTypeLabel(question.type) }}</span>
+            <span>{{ question.title }} · {{ questionTypeLabel(question.type, question.title, data.game?.title) }}</span>
             <button
               v-if="data.canManage"
               type="button"
