@@ -62,26 +62,17 @@ const questionOptions = ref('')
 const questionType = ref('text')
 const questionRequired = ref(false)
 const questionCount = computed(() => data.value?.questions?.length ?? 0)
-const emptyParticipantsHint = computed(
-  () => `В игре «${data.value?.game?.title?.trim() || 'эта игра'}» пока нет участников.`,
-)
-const emptyExclusionsHint = computed(
-  () => `В игре «${data.value?.game?.title?.trim() || 'эта игра'}» пока нет исключений.`,
-)
+const emptyParticipantsHint = computed(() => `${addressedGameSentence(data.value?.game?.title)} пока нет участников.`)
+const emptyExclusionsHint = computed(() => `${addressedGameSentence(data.value?.game?.title)} пока нет исключений.`)
 const emptyAnswersHint = computed(
-  () =>
-    `В игре «${data.value?.game?.title?.trim() || 'эта игра'}» ответы появятся после того, как участники заполнят анкеты.`,
+  () => `${addressedGameSentence(data.value?.game?.title)} ответы появятся после того, как участники заполнят анкеты.`,
 )
-const emptyQuestionsHint = computed(
-  () => `В игре «${data.value?.game?.title?.trim() || 'эта игра'}» пока нет вопросов.`,
-)
+const emptyQuestionsHint = computed(() => `${addressedGameSentence(data.value?.game?.title)} пока нет вопросов.`)
 const emptyPastGamesHint = computed(
   () =>
-    `В игре «${data.value?.game?.title?.trim() || 'эта игра'}» пока нет прошлых игр. Они появятся после вашего участия в другой игре.`,
+    `${addressedGameSentence(data.value?.game?.title)} пока нет прошлых игр. Они появятся после вашего участия в другой игре.`,
 )
-const emptyOrganizersHint = computed(
-  () => `В игре «${data.value?.game?.title?.trim() || 'эта игра'}» пока нет организаторов.`,
-)
+const emptyOrganizersHint = computed(() => `${addressedGameSentence(data.value?.game?.title)} пока нет организаторов.`)
 const gameToken = computed(() => String(route.params.token ?? ''))
 const drawButtonLabel = computed(() => {
   const title = addressedGameTitle(data.value?.game?.title)
@@ -107,7 +98,7 @@ const reminderSubmitLabel = computed(() =>
 )
 const emptyRemindersHint = computed(
   () =>
-    `В игре «${data.value?.game?.title?.trim() || 'эта игра'}» пока нет напоминаний. Отправленные напоминания появятся здесь.`,
+    `${addressedGameSentence(data.value?.game?.title)} пока нет напоминаний. Отправленные напоминания появятся здесь.`,
 )
 const selfName = ref('')
 const selfInviteToken = ref('')
@@ -290,6 +281,11 @@ function copyStatusClass(message) {
 function addressedGameTitle(title = '') {
   const gameTitle = String(title || '').trim()
   return gameTitle ? `в игре «${gameTitle}»` : 'в этой игре'
+}
+
+function addressedGameSentence(title = '') {
+  const addressed = addressedGameTitle(title)
+  return `${addressed.charAt(0).toUpperCase()}${addressed.slice(1)}`
 }
 
 function organizerInviteCopyStatus(failed = false) {

@@ -330,6 +330,53 @@ test('organizer and anonymous participants complete the game in the browser', as
     organizer,
     'В игре «Браузерная игра» ответы появятся после того, как участники заполнят анкеты.',
   )
+  const blankEmptyHintsPage = await organizerContext.newPage()
+  await blankEmptyHintsPage.route('**/api/games/*', async (route) => {
+    const response = await route.fetch()
+    const payload = await response.json()
+    await route.fulfill({ response, json: { ...payload, game: { ...payload.game, title: '   ' } } })
+  })
+  await blankEmptyHintsPage.route('**/api/games/*/organizers', (route) => route.fulfill({ json: [] }))
+  await blankEmptyHintsPage.goto(organizer.url())
+  await expectEmptyParticipantsHint(blankEmptyHintsPage, 'В этой игре пока нет участников.')
+  await expectEmptyExclusionsHint(blankEmptyHintsPage, 'В этой игре пока нет исключений.')
+  await expectEmptyAnswersHint(
+    blankEmptyHintsPage,
+    'В этой игре ответы появятся после того, как участники заполнят анкеты.',
+  )
+  await expectEmptyQuestionsHint(blankEmptyHintsPage, 'В этой игре пока нет вопросов.')
+  await expectEmptyPastGamesHint(
+    blankEmptyHintsPage,
+    'В этой игре пока нет прошлых игр. Они появятся после вашего участия в другой игре.',
+  )
+  await expectEmptyOrganizersHint(blankEmptyHintsPage, 'В этой игре пока нет организаторов.')
+  await expectEmptyRemindersHint(
+    blankEmptyHintsPage,
+    'В этой игре пока нет напоминаний. Отправленные напоминания появятся здесь.',
+  )
+  await expect(blankEmptyHintsPage.getByText('В игре «эта игра» пока нет участников.', { exact: true })).toHaveCount(0)
+  await expect(blankEmptyHintsPage.getByText('В игре «эта игра» пока нет исключений.', { exact: true })).toHaveCount(0)
+  await expect(
+    blankEmptyHintsPage.getByText('В игре «эта игра» ответы появятся после того, как участники заполнят анкеты.', {
+      exact: true,
+    }),
+  ).toHaveCount(0)
+  await expect(blankEmptyHintsPage.getByText('В игре «эта игра» пока нет вопросов.', { exact: true })).toHaveCount(0)
+  await expect(
+    blankEmptyHintsPage.getByText(
+      'В игре «эта игра» пока нет прошлых игр. Они появятся после вашего участия в другой игре.',
+      { exact: true },
+    ),
+  ).toHaveCount(0)
+  await expect(blankEmptyHintsPage.getByText('В игре «эта игра» пока нет организаторов.', { exact: true })).toHaveCount(
+    0,
+  )
+  await expect(
+    blankEmptyHintsPage.getByText('В игре «эта игра» пока нет напоминаний. Отправленные напоминания появятся здесь.', {
+      exact: true,
+    }),
+  ).toHaveCount(0)
+  await blankEmptyHintsPage.close()
   await organizer.getByLabel('Название вопроса').fill('Любимый цвет')
   await organizer.getByRole('button', { name: 'Добавить вопрос: Любимый цвет', exact: true }).click()
   await expect(organizer.getByText('Любимый цвет · Текст', { exact: true })).toBeVisible()
