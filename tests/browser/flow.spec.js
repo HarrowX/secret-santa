@@ -643,13 +643,31 @@ test('organizer and anonymous participants complete the game in the browser', as
   await expect(participantSearch).toBeVisible()
   await expect(participantSearch).toHaveAttribute('placeholder', 'Например, Аня')
   await expect(participantSearch).not.toHaveAttribute('aria-label')
+  await expect(participantsCard.getByText('Статус участника', { exact: true })).toBeVisible()
+  const participantStatus = participantsCard.getByLabel('Статус участника')
+  await expect(participantStatus).toBeVisible()
+  await expect(participantStatus).not.toHaveAttribute('aria-label')
+  await expect(participantStatus).toHaveClass(/rounded-xl/)
+  await expect(participantStatus.locator('option')).toHaveText(['Все', 'Участвует', 'Ожидаем'])
+  const statusNoMatchHint = participantsCard.getByText('В игре «Браузерная игра» нет участников с таким статусом.', {
+    exact: true,
+  })
+  await expect(statusNoMatchHint).toHaveCount(0)
+  await participantStatus.selectOption('filled')
   const aniaCard = participantsCard.getByRole('button', { name: /Аня.*(участвует|ожидаем)/ })
   const borisCard = participantsCard.getByRole('button', { name: /Борис.*(участвует|ожидаем)/ })
-  await expect(aniaCard).toHaveCount(1)
-  await expect(borisCard).toHaveCount(1)
   const noMatchHint = participantsCard.getByText('В игре «Браузерная игра» нет участников с таким именем.', {
     exact: true,
   })
+  await expect(aniaCard).toHaveCount(0)
+  await expect(borisCard).toHaveCount(0)
+  await expect(statusNoMatchHint).toBeVisible()
+  await expect(noMatchHint).toHaveCount(0)
+  await participantStatus.selectOption('waiting')
+  await expect(aniaCard).toHaveCount(1)
+  await expect(borisCard).toHaveCount(1)
+  await expect(statusNoMatchHint).toHaveCount(0)
+  await participantStatus.selectOption('all')
   await expect(noMatchHint).toHaveCount(0)
   await participantSearch.fill('бор')
   await expect(borisCard).toHaveCount(1)
@@ -681,6 +699,16 @@ test('organizer and anonymous participants complete the game in the browser', as
     .getByRole('heading', { name: 'Участники', exact: true })
     .locator('xpath=..')
   const blankParticipantSearch = blankParticipantsCard.getByLabel('Поиск участника')
+  const blankParticipantStatus = blankParticipantsCard.getByLabel('Статус участника')
+  await expect(blankParticipantStatus.locator('option')).toHaveText(['Все', 'Участвует', 'Ожидаем'])
+  await blankParticipantStatus.selectOption('filled')
+  await expect(
+    blankParticipantsCard.getByText('В этой игре нет участников с таким статусом.', { exact: true }),
+  ).toBeVisible()
+  await expect(
+    blankParticipantsCard.getByText('В игре «эта игра» нет участников с таким статусом.', { exact: true }),
+  ).toHaveCount(0)
+  await blankParticipantStatus.selectOption('all')
   await blankParticipantSearch.fill('Вика')
   await expect(
     blankParticipantsCard.getByText('В этой игре нет участников с таким именем.', { exact: true }),
@@ -4554,6 +4582,87 @@ test('organizer edits questionnaire questions in place', async ({ browser }) => 
   await expect(timeGroup.getByRole('checkbox', { name: 'Зима' })).toBeChecked()
 
   await joinerContext.close()
+  await context.close()
+})
+
+test('organizer filters real participants by participation status and name', async ({ browser }) => {
+  const context = await browser.newContext()
+  const organizer = await context.newPage()
+  const gameTitle = 'Игра со статусами участников'
+  const names = ['Аня', 'Борис']
+
+  await organizer.goto('/new')
+  await organizer.getByLabel('Название').fill(gameTitle)
+  await clickAddressedCreateGame(organizer, gameTitle)
+  await expect(organizer).toHaveURL(/\/game\//)
+  await organizer.getByLabel('Список имён через запятую').fill(names.join(', '))
+  await organizer.getByRole('button', { name: `Добавить список: ${names.join(', ')}`, exact: true }).click()
+
+  const participantsCard = organizer.getByRole('heading', { name: 'Участники', exact: true }).locator('xpath=..')
+  const participantSearch = participantsCard.getByLabel('Поиск участника')
+  const participantStatus = participantsCard.getByLabel('Статус участника')
+  const cardFor = (name) => participantsCard.getByRole('button', { name: new RegExp(`${name} `) })
+  const aniaCard = cardFor('Аня')
+  const borisCard = cardFor('Борис')
+  const nameNoMatchHint = participantsCard.getByText(`В игре «${gameTitle}» нет участников с таким именем.`, {
+    exact: true,
+  })
+  const statusNoMatchHint = participantsCard.getByText(`В игре «${gameTitle}» нет участников с таким статусом.`, {
+    exact: true,
+  })
+
+  const aniaLink = organizer.getByRole('button', {
+    name: `Скопировать ссылку-приглашение для Аня — в игре «${gameTitle}»`,
+    exact: true,
+  })
+  const aniaUrl = (await aniaLink.locator('xpath=..').locator('span').nth(1).textContent()).trim()
+  const aniaContext = await browser.newContext()
+  const aniaPage = await aniaContext.newPage()
+  await aniaPage.goto(aniaUrl)
+  await clickAddressedCardSubmit(aniaPage, `Подтвердить участие: в игре «${gameTitle}»`)
+  await expect(aniaPage.getByText('Вы в игре')).toBeVisible()
+  await organizer.reload()
+
+  const giftForm = organizer.locator('form').filter({ has: organizer.getByLabel('Участник для отметки подарка') })
+  await giftForm.getByLabel('Участник для отметки подарка').selectOption({ label: 'Аня' })
+  await giftForm.getByRole('button', { name: 'Подарок отправлен: Аня', exact: true }).click()
+
+  await participantStatus.selectOption('filled')
+  await expect(aniaCard).toHaveCount(1)
+  await expect(borisCard).toHaveCount(0)
+  await expect(aniaCard.getByText('Подарок отправлен', { exact: true })).toBeVisible()
+  await expect(statusNoMatchHint).toHaveCount(0)
+
+  await participantStatus.selectOption('waiting')
+  await expect(aniaCard).toHaveCount(0)
+  await expect(borisCard).toHaveCount(1)
+  await expect(statusNoMatchHint).toHaveCount(0)
+
+  await participantStatus.selectOption('all')
+  await expect(aniaCard).toHaveCount(1)
+  await expect(borisCard).toHaveCount(1)
+
+  await participantSearch.fill('бор')
+  await expect(aniaCard).toHaveCount(0)
+  await expect(borisCard).toHaveCount(1)
+  await participantStatus.selectOption('waiting')
+  await expect(aniaCard).toHaveCount(0)
+  await expect(borisCard).toHaveCount(1)
+
+  await participantStatus.selectOption('filled')
+  await expect(aniaCard).toHaveCount(0)
+  await expect(borisCard).toHaveCount(0)
+  await expect(nameNoMatchHint).toBeVisible()
+  await expect(statusNoMatchHint).toHaveCount(0)
+
+  await participantSearch.fill('')
+  await participantStatus.selectOption('all')
+  await expect(aniaCard).toHaveCount(1)
+  await expect(borisCard).toHaveCount(1)
+  await expect(nameNoMatchHint).toHaveCount(0)
+  await expect(statusNoMatchHint).toHaveCount(0)
+
+  await aniaContext.close()
   await context.close()
 })
 

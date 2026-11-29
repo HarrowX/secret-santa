@@ -37,6 +37,7 @@ const loading = ref(true)
 const busy = ref(false)
 const newParticipant = ref('')
 const participantSearch = ref('')
+const participantStatus = ref('all')
 const bulkNames = ref('')
 const settings = ref({
   title: '',
@@ -72,17 +73,25 @@ const emptyParticipantsHint = computed(() => `${addressedGameSentence(data.value
 const filteredParticipants = computed(() => {
   const query = participantSearch.value.trim().toLocaleLowerCase('ru')
   const participants = data.value?.participants ?? []
-  if (!query) return participants
-  return participants.filter((person) =>
-    String(person.name ?? '')
-      .trim()
-      .toLocaleLowerCase('ru')
-      .includes(query),
-  )
+  return participants.filter((person) => {
+    const matchesName =
+      !query ||
+      String(person.name ?? '')
+        .trim()
+        .toLocaleLowerCase('ru')
+        .includes(query)
+    const matchesStatus =
+      participantStatus.value === 'all' ||
+      (participantStatus.value === 'filled' ? Boolean(person.filled) : !person.filled)
+    return matchesName && matchesStatus
+  })
 })
-const noParticipantMatchesHint = computed(
-  () => `${addressedGameSentence(data.value?.game?.title)} нет участников с таким именем.`,
-)
+const noParticipantMatchesHint = computed(() => {
+  const addressed = addressedGameSentence(data.value?.game?.title)
+  return participantSearch.value.trim()
+    ? `${addressed} нет участников с таким именем.`
+    : `${addressed} нет участников с таким статусом.`
+})
 const emptyExclusionsHint = computed(() => `${addressedGameSentence(data.value?.game?.title)} пока нет исключений.`)
 const emptyAnswersHint = computed(
   () => `${addressedGameSentence(data.value?.game?.title)} ответы появятся после того, как участники заполнят анкеты.`,
@@ -1477,16 +1486,29 @@ function saveTenant() {
       <div class="grid gap-4 lg:grid-cols-2">
         <div class="rounded-2xl border border-white/10 bg-white/5 p-5">
           <h2 class="font-bold">Участники</h2>
-          <label v-if="data.canManage" class="mt-3 grid gap-1 text-sm">
-            <span class="text-xs font-semibold uppercase tracking-widest opacity-60">Поиск участника</span>
-            <input
-              v-model="participantSearch"
-              type="text"
-              maxlength="80"
-              placeholder="Например, Аня"
-              class="rounded-xl border border-white/15 bg-white/5 px-4 py-2 text-sm outline-none placeholder:text-current/40 focus:border-white/40"
-            />
-          </label>
+          <div v-if="data.canManage" class="mt-3 grid gap-2 sm:grid-cols-[2fr_1fr]">
+            <label class="grid gap-1 text-sm">
+              <span class="text-xs font-semibold uppercase tracking-widest opacity-60">Поиск участника</span>
+              <input
+                v-model="participantSearch"
+                type="text"
+                maxlength="80"
+                placeholder="Например, Аня"
+                class="rounded-xl border border-white/15 bg-white/5 px-4 py-2 text-sm outline-none placeholder:text-current/40 focus:border-white/40"
+              />
+            </label>
+            <label class="grid gap-1 text-sm">
+              <span class="text-xs font-semibold uppercase tracking-widest opacity-60">Статус участника</span>
+              <select
+                v-model="participantStatus"
+                class="rounded-xl border border-white/15 bg-white/5 px-4 py-2 text-sm outline-none focus:border-white/40"
+              >
+                <option value="all">Все</option>
+                <option value="filled">Участвует</option>
+                <option value="waiting">Ожидаем</option>
+              </select>
+            </label>
+          </div>
           <div class="mt-3 grid gap-2">
             <template v-if="data.canManage">
               <ParticipantCard
