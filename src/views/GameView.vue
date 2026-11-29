@@ -1351,7 +1351,7 @@ function saveTenant() {
                 v-model="historyKind"
                 class="rounded-xl border border-white/15 px-3 py-2 text-sm outline-none"
               >
-                <option value="all">Все события</option>
+                <option value="all">Все</option>
                 <option value="join">Участники</option>
                 <option value="settings">Настройки</option>
                 <option value="draw">Жеребьёвка</option>

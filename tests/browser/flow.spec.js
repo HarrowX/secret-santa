@@ -1486,7 +1486,11 @@ test('organizer and anonymous participants complete the game in the browser', as
   await expect(historyPeriodSelect).toBeVisible()
   await expect(historyCard.getByRole('combobox')).toHaveCount(3)
   await expect(historyCard.getByRole('combobox', { name: /^\s*$/ })).toHaveCount(0)
-  await expect(historyCard.getByRole('combobox', { name: /^(Все события|Все участники|Всё время)$/ })).toHaveCount(0)
+  const allHistoryOption = organizer.getByLabel('События').locator('option', { hasText: 'Все' })
+  await expect(allHistoryOption).toHaveText('Все', { exact: true })
+  await expect(allHistoryOption).toHaveAttribute('value', 'all')
+  await expect(organizer.getByLabel('События')).toHaveValue('all')
+  await expect(organizer.getByText('Все события', { exact: true })).toHaveCount(0)
   await historyKindSelect.selectOption('message')
   await expect(
     historyCard.getByText('Под выбранные условия событий пока нет. Попробуйте другой фильтр или период.', {
