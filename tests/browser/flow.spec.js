@@ -4191,3 +4191,23 @@ test('mobile menu button has a visible name and toggles navigation', async ({ br
   await expect(mobileNavigation).toHaveCount(0)
   await context.close()
 })
+
+test('информационные страницы говорят о почте по-русски', async ({ browser }) => {
+  const context = await browser.newContext()
+  const page = await context.newPage()
+
+  await page.goto('/faq')
+  await expect(page.getByText('Если вы добавили почту и пароль, войдите в кабинет.', { exact: false })).toBeVisible()
+  await expect(
+    page.getByText('Напоминания отправляются участникам, у которых указана почта.', { exact: false }),
+  ).toBeVisible()
+  await expect(page.getByText('Если вы добавили email и пароль, войдите в кабинет.', { exact: false })).toHaveCount(0)
+  await expect(
+    page.getByText('Напоминания отправляются участникам, у которых указан email.', { exact: false }),
+  ).toHaveCount(0)
+
+  await page.goto('/privacy')
+  await expect(page.getByText('Почта используется для входа и напоминаний.', { exact: false })).toBeVisible()
+  await expect(page.getByText('Email используется для входа и напоминаний.', { exact: false })).toHaveCount(0)
+  await context.close()
+})
