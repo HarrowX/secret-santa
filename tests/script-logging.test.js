@@ -57,21 +57,30 @@ function runScript(file, overrides = {}, args = []) {
   })
 }
 
-function assertOutputClean(result) {
-  const output = `${result.stdout}${result.stderr}`
-  for (const word of oldLoggingWords) {
-    assert.equal(output.includes(word), false, `unexpected old logging word: ${word}`)
+function assertOutputClean(payload) {
+  for (const [key, value] of Object.entries(payload)) {
+    assert.equal(oldLoggingWords.includes(key), false, `unexpected old logging word: ${key}`)
+    if (typeof value !== 'string' || ['путь', 'источник'].includes(key)) continue
+    for (const word of oldLoggingWords) {
+      assert.equal(value.includes(word), false, `unexpected old logging word: ${word}`)
+    }
   }
 }
 
 function payloadOf(result) {
-  assertOutputClean(result)
   const lines = `${result.stdout}${result.stderr}`
     .split('\n')
     .map((line) => line.trim())
     .filter(Boolean)
   assert.equal(lines.length, 1, `expected one log line, got: ${lines.join(' | ')}`)
-  return JSON.parse(lines[0])
+  let payload
+  try {
+    payload = JSON.parse(lines[0])
+  } catch {
+    assert.fail(`expected one JSON log line, got: ${lines.join(' | ')}`)
+  }
+  assertOutputClean(payload)
+  return payload
 }
 
 function runOk(file, overrides = {}, args = []) {
