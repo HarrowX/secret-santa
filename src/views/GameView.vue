@@ -287,20 +287,25 @@ function copyStatusClass(message) {
   return message.startsWith('Не удалось') ? 'text-rose-300' : 'text-emerald-300'
 }
 
+function addressedGameTitle(title = '') {
+  const gameTitle = String(title || '').trim()
+  return gameTitle ? `в игре «${gameTitle}»` : 'в этой игре'
+}
+
 function organizerInviteCopyStatus(failed = false) {
-  const title = data.value?.game?.title || 'игра'
+  const title = addressedGameTitle(data.value?.game?.title)
   return failed
     ? `Не удалось скопировать приглашение помощника: ${title}`
     : `Приглашение помощника скопировано: ${title}`
 }
 
 function commonInviteCopyStatus(failed = false) {
-  const title = data.value?.game?.title || 'игра'
+  const title = addressedGameTitle(data.value?.game?.title)
   return failed ? `Не удалось скопировать общую ссылку на игру: ${title}` : `Общая ссылка на игру скопирована: ${title}`
 }
 
 function personalInviteCopyStatus(person, failed = false) {
-  const title = data.value?.game?.title || 'игра'
+  const title = addressedGameTitle(data.value?.game?.title)
   return failed
     ? `Не удалось скопировать ссылку-приглашение: ${person.name} — ${title}`
     : `Ссылка-приглашение скопирована: ${person.name} — ${title}`
@@ -567,7 +572,7 @@ function saveTenant() {
           :style="{ background: preferences.theme.accent, color: '#0b1120' }"
           @click="openMyCard"
         >
-          {{ `Открыть мою карточку: ${data?.game?.title || 'игра'}` }}
+          {{ `Открыть мою карточку: ${addressedGameTitle(data?.game?.title)}` }}
         </button>
       </div>
       <form v-else class="mt-4 flex flex-wrap gap-2" @submit.prevent="selfJoin">
@@ -708,7 +713,7 @@ function saveTenant() {
               class="min-w-0 flex-1 truncate rounded-xl border border-white/15 bg-white/5 px-4 py-2 text-left transition hover:bg-white/10"
               @click="copyLink(invite.commonUrl, 'common', commonInviteCopyStatus(), commonInviteCopyStatus(true))"
             >
-              {{ `Скопировать общую ссылку на игру: ${data?.game?.title || 'игра'}` }}
+              {{ `Скопировать общую ссылку на игру: ${addressedGameTitle(data?.game?.title)}` }}
             </button>
             <span class="min-w-0 flex-1 truncate">{{ invite.commonUrl }}</span>
             <p
@@ -736,7 +741,7 @@ function saveTenant() {
                 )
               "
             >
-              {{ `Скопировать ссылку-приглашение для ${person.name} — ${data?.game?.title || 'игра'}` }}
+              {{ `Скопировать ссылку-приглашение для ${person.name} — ${addressedGameTitle(data?.game?.title)}` }}
             </button>
             <span class="min-w-0 flex-1 truncate">{{ person.url }}</span>
             <p
@@ -850,7 +855,7 @@ function saveTenant() {
         </form>
         <div v-if="tenantUrl" class="mt-2 flex flex-wrap items-center gap-2 text-sm">
           <a :href="tenantUrl" target="_blank" rel="noopener noreferrer" class="truncate underline">
-            Открыть адрес игры: {{ data?.game?.title || 'игра' }}
+            Открыть адрес игры: {{ addressedGameTitle(data?.game?.title) }}
           </a>
           <span class="min-w-0 truncate">{{ tenantUrl }}</span>
         </div>
@@ -932,7 +937,7 @@ function saveTenant() {
             :disabled="busy || organizers.length >= MAX_ORGANIZERS"
             @click="inviteOrganizer"
           >
-            {{ `Пригласить помощника в игру: ${data?.game?.title || 'игра'}` }}
+            {{ `Пригласить помощника в игру: ${addressedGameTitle(data?.game?.title)}` }}
           </button>
         </div>
         <button
@@ -943,7 +948,7 @@ function saveTenant() {
             copyLink(lastOrganizerInvite, 'organizer', organizerInviteCopyStatus(), organizerInviteCopyStatus(true))
           "
         >
-          {{ `Скопировать приглашение помощника: ${data?.game?.title || 'игра'}` }}
+          {{ `Скопировать приглашение помощника: ${addressedGameTitle(data?.game?.title)}` }}
         </button>
         <p
           v-if="copyStatus.organizer"

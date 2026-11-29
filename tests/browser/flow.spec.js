@@ -406,7 +406,7 @@ test('organizer and anonymous participants complete the game in the browser', as
   await expect(organizer.getByRole('button', { name: 'Сохранить адрес', exact: true })).toHaveCount(0)
   await expect(organizer.getByRole('button', { name: 'Сохранить адрес игры', exact: true })).toHaveCount(0)
   await saveTenantButton.click()
-  const tenantLinkLabel = 'Открыть адрес игры: Браузерная игра'
+  const tenantLinkLabel = 'Открыть адрес игры: в игре «Браузерная игра»'
   const tenantLink = organizer.getByRole('link', { name: tenantLinkLabel, exact: true })
   await expect(tenantLink).toBeVisible()
   await expect(tenantLink).toHaveText(tenantLinkLabel)
@@ -485,17 +485,17 @@ test('organizer and anonymous participants complete the game in the browser', as
   await expect(sentProgress.locator('span').last()).toHaveText('50%')
 
   const aniaLink = organizer.getByRole('button', {
-    name: 'Скопировать ссылку-приглашение для Аня — Браузерная игра',
+    name: 'Скопировать ссылку-приглашение для Аня — в игре «Браузерная игра»',
     exact: true,
   })
   const borisLink = organizer.getByRole('button', {
-    name: 'Скопировать ссылку-приглашение для Борис — Браузерная игра',
+    name: 'Скопировать ссылку-приглашение для Борис — в игре «Браузерная игра»',
     exact: true,
   })
   await expect(aniaLink).toBeVisible()
   await expect(borisLink).toBeVisible()
-  await expect(aniaLink).toHaveText('Скопировать ссылку-приглашение для Аня — Браузерная игра')
-  await expect(borisLink).toHaveText('Скопировать ссылку-приглашение для Борис — Браузерная игра')
+  await expect(aniaLink).toHaveText('Скопировать ссылку-приглашение для Аня — в игре «Браузерная игра»')
+  await expect(borisLink).toHaveText('Скопировать ссылку-приглашение для Борис — в игре «Браузерная игра»')
   await expect(
     organizer.getByRole('button', { name: 'Скопировать ссылку-приглашение для Аня', exact: true }),
   ).toHaveCount(0)
@@ -1258,6 +1258,53 @@ test('organizer and anonymous participants complete the game in the browser', as
   await expect(organizer.getByRole('heading', { name: 'Браузерная игра: настройки' })).toBeVisible()
   await expect(organizer.getByLabel('Название', { exact: true })).toHaveValue('Браузерная игра: настройки')
 
+  const blankGameTitleLabelsPage = await organizerContext.newPage()
+  await blankGameTitleLabelsPage.route('**/api/games/*', async (route) => {
+    const response = await route.fetch()
+    const payload = await response.json()
+    await route.fulfill({ response, json: { ...payload, game: { ...payload.game, title: '   ' } } })
+  })
+  await blankGameTitleLabelsPage.goto(organizer.url())
+  const blankSelfCard = blankGameTitleLabelsPage.getByRole('button', {
+    name: 'Открыть мою карточку: в этой игре',
+    exact: true,
+  })
+  if (await blankSelfCard.count()) {
+    await expect(blankSelfCard).toBeVisible()
+    await expect(blankSelfCard).not.toHaveAttribute('aria-label')
+  }
+  const blankCommonInvite = blankGameTitleLabelsPage.getByRole('button', {
+    name: 'Скопировать общую ссылку на игру: в этой игре',
+    exact: true,
+  })
+  const blankPersonalInvite = blankGameTitleLabelsPage.getByRole('button', {
+    name: 'Скопировать ссылку-приглашение для Аня — в этой игре',
+    exact: true,
+  })
+  const blankAssistantInvite = blankGameTitleLabelsPage.getByRole('button', {
+    name: 'Пригласить помощника в игру: в этой игре',
+    exact: true,
+  })
+  await expect(blankCommonInvite).toBeVisible()
+  await expect(blankPersonalInvite).toBeVisible()
+  await expect(blankAssistantInvite).toBeVisible()
+  await expect(blankCommonInvite).not.toHaveAttribute('aria-label')
+  await expect(blankPersonalInvite).not.toHaveAttribute('aria-label')
+  await expect(blankAssistantInvite).not.toHaveAttribute('aria-label')
+  for (const label of [
+    'Открыть мою карточку: игра',
+    'Скопировать общую ссылку на игру: игра',
+    'Скопировать ссылку-приглашение для Аня — игра',
+    'Пригласить помощника в игру: игра',
+    'Скопировать приглашение помощника: игра',
+  ]) {
+    await expect(blankGameTitleLabelsPage.getByRole('button', { name: label, exact: true })).toHaveCount(0)
+  }
+  await expect(
+    blankGameTitleLabelsPage.getByRole('link', { name: 'Открыть адрес игры: игра', exact: true }),
+  ).toHaveCount(0)
+  await blankGameTitleLabelsPage.close()
+
   await organizerContext.close()
   await aniaContext.close()
   await borisContext.close()
@@ -1274,7 +1321,7 @@ test('past-game autofill button inserts the saved code into the questionnaire', 
   await clickAddressedCreateGame(organizer, 'Первая игра')
   await expect(organizer).toHaveURL(/\/game\//)
   const firstCommonButton = organizer.getByRole('button', {
-    name: 'Скопировать общую ссылку на игру: Первая игра',
+    name: 'Скопировать общую ссылку на игру: в игре «Первая игра»',
     exact: true,
   })
   await expect(firstCommonButton).toBeVisible()
@@ -1292,10 +1339,10 @@ test('past-game autofill button inserts the saved code into the questionnaire', 
   await expect(participant).toHaveURL(/\/join\//)
   await participant.goto(firstCommonPath)
   await expect(
-    participant.getByRole('button', { name: 'Открыть мою карточку: Первая игра', exact: true }),
+    participant.getByRole('button', { name: 'Открыть мою карточку: в игре «Первая игра»', exact: true }),
   ).toBeVisible()
   await expect(participant.getByRole('button', { name: 'Открыть мою карточку', exact: true })).toHaveCount(0)
-  await participant.getByRole('button', { name: 'Открыть мою карточку: Первая игра', exact: true }).click()
+  await participant.getByRole('button', { name: 'Открыть мою карточку: в игре «Первая игра»', exact: true }).click()
   await expect(participant).toHaveURL(/\/join\//)
   await expect(participant.getByRole('heading', { name: 'Анкета' })).toBeVisible()
   await clickAddressedCardSubmit(participant, 'Подтвердить участие: в игре «Первая игра»')
@@ -1316,7 +1363,7 @@ test('past-game autofill button inserts the saved code into the questionnaire', 
   await expect(organizer).toHaveURL(/\/game\//)
   const secondCommonUrl = String(
     await organizer
-      .getByRole('button', { name: 'Скопировать общую ссылку на игру: Вторая игра', exact: true })
+      .getByRole('button', { name: 'Скопировать общую ссылку на игру: в игре «Вторая игра»', exact: true })
       .locator('xpath=..')
       .locator('span')
       .textContent(),
@@ -1356,7 +1403,9 @@ test('past-game autofill button inserts the saved code into the questionnaire', 
   await blankPastTitlePage.getByRole('button', { name: 'Присоединиться к игре: Аня без названия', exact: true }).click()
   await expect(blankPastTitlePage).toHaveURL(/\/join\//)
   await blankPastTitlePage.goto(secondCommonPath)
-  await blankPastTitlePage.getByRole('button', { name: 'Открыть мою карточку: Вторая игра', exact: true }).click()
+  await blankPastTitlePage
+    .getByRole('button', { name: 'Открыть мою карточку: в игре «Вторая игра»', exact: true })
+    .click()
   await expect(blankPastTitlePage).toHaveURL(/\/join\//)
   const blankPastAutofill = blankPastTitlePage.getByRole('button', {
     name: 'Подставить код из прошлой игры: из прошлой игры без названия',
@@ -1384,7 +1433,7 @@ test('past pairs import button is addressed by the selected game', async ({ brow
   await clickAddressedCreateGame(organizer, 'Прошлая игра для импорта')
   await expect(organizer).toHaveURL(/\/game\//)
   const commonGameButton = organizer.getByRole('button', {
-    name: 'Скопировать общую ссылку на игру: Прошлая игра для импорта',
+    name: 'Скопировать общую ссылку на игру: в игре «Прошлая игра для импорта»',
     exact: true,
   })
   await expect(commonGameButton).toBeVisible()
@@ -1398,7 +1447,9 @@ test('past pairs import button is addressed by the selected game', async ({ brow
   await participant.getByRole('button', { name: 'Присоединиться к игре: Аня', exact: true }).click()
   await expect(participant).toHaveURL(/\/join\//)
   await participant.goto(commonGamePath)
-  await participant.getByRole('button', { name: 'Открыть мою карточку: Прошлая игра для импорта', exact: true }).click()
+  await participant
+    .getByRole('button', { name: 'Открыть мою карточку: в игре «Прошлая игра для импорта»', exact: true })
+    .click()
   await expect(participant).toHaveURL(/\/join\//)
   await clickAddressedCardSubmit(participant, 'Подтвердить участие: в игре «Прошлая игра для импорта»')
   await expect(participant.getByText('Вы в игре')).toBeVisible()
@@ -1471,11 +1522,11 @@ test('participants join by the common link and the organizer can remove a bad na
   await expect(organizer.getByText('Любите ли вы читать? · Да/Нет')).toBeVisible()
 
   const commonButton = organizer.getByRole('button', {
-    name: 'Скопировать общую ссылку на игру: Игра с общими приглашениями',
+    name: 'Скопировать общую ссылку на игру: в игре «Игра с общими приглашениями»',
     exact: true,
   })
   await expect(commonButton).toBeVisible()
-  await expect(commonButton).toHaveText('Скопировать общую ссылку на игру: Игра с общими приглашениями')
+  await expect(commonButton).toHaveText('Скопировать общую ссылку на игру: в игре «Игра с общими приглашениями»')
   await expect(organizer.getByRole('button', { name: 'Скопировать общую ссылку на игру', exact: true })).toHaveCount(0)
   await expect(commonButton).not.toHaveAttribute('aria-label')
   const commonUrl = String(await commonButton.locator('xpath=..').locator('span').textContent()).trim()
@@ -1604,7 +1655,7 @@ test('participants join by the common link and the organizer can remove a bad na
 
   await organizer.reload()
   const badInvite = organizer.getByRole('button', {
-    name: 'Скопировать ссылку-приглашение для Глупое имя — Игра с общими приглашениями',
+    name: 'Скопировать ссылку-приглашение для Глупое имя — в игре «Игра с общими приглашениями»',
     exact: true,
   })
   await expect(badInvite).toBeVisible()
@@ -1615,7 +1666,7 @@ test('participants join by the common link and the organizer can remove a bad na
   await saveRenamedCard.click()
   await expect(badInvite).toHaveCount(0)
   const renamedInvite = organizer.getByRole('button', {
-    name: 'Скопировать ссылку-приглашение для Аня — Игра с общими приглашениями',
+    name: 'Скопировать ссылку-приглашение для Аня — в игре «Игра с общими приглашениями»',
     exact: true,
   })
   await expect(renamedInvite).toBeVisible()
@@ -1660,13 +1711,13 @@ test('assistant invite is accepted in another browser context and survives page 
   await organizer.getByRole('button', { name: 'Добавить список: Вера, Глеб', exact: true }).click()
   await expect(
     organizer.getByRole('button', {
-      name: 'Скопировать ссылку-приглашение для Вера — Игра с помощником',
+      name: 'Скопировать ссылку-приглашение для Вера — в игре «Игра с помощником»',
       exact: true,
     }),
   ).toBeVisible()
 
   const inviteAssistant = organizer.getByRole('button', {
-    name: 'Пригласить помощника в игру: Игра с помощником',
+    name: 'Пригласить помощника в игру: в игре «Игра с помощником»',
     exact: true,
   })
   await expect(inviteAssistant).toBeVisible()
@@ -1680,14 +1731,14 @@ test('assistant invite is accepted in another browser context and survives page 
   const inviteUrl = (await inviteResponse.json()).url
   const invitePath = new URL(inviteUrl).pathname
   const assistantInviteCopy = organizer.getByRole('button', {
-    name: 'Скопировать приглашение помощника: Игра с помощником',
+    name: 'Скопировать приглашение помощника: в игре «Игра с помощником»',
     exact: true,
   })
   await expect(assistantInviteCopy).toBeVisible()
   await expect(organizer.getByRole('button', { name: 'Скопировать приглашение помощника', exact: true })).toHaveCount(0)
   await assistantInviteCopy.click()
   const assistantInviteStatus = assistantInviteCopy.locator('xpath=..').getByRole('status')
-  await expect(assistantInviteStatus).toHaveText('Приглашение помощника скопировано: Игра с помощником')
+  await expect(assistantInviteStatus).toHaveText('Приглашение помощника скопировано: в игре «Игра с помощником»')
   await expect(assistantInviteStatus).not.toHaveText(/^Скопировано$/)
   expect(await organizer.evaluate(() => navigator.clipboard.readText())).toBe(inviteUrl)
 
@@ -1813,7 +1864,9 @@ test('assistant invite is accepted in another browser context and survives page 
   const secondInviteResponsePromise = organizer.waitForResponse(
     (response) => response.url().includes('/organizers/invite') && response.request().method() === 'POST',
   )
-  await organizer.getByRole('button', { name: 'Пригласить помощника в игру: Игра с помощником', exact: true }).click()
+  await organizer
+    .getByRole('button', { name: 'Пригласить помощника в игру: в игре «Игра с помощником»', exact: true })
+    .click()
   expect((await secondInviteResponsePromise).status()).toBe(201)
   await organizer.reload()
   const cancelOrganizers = await readOrganizers()
@@ -2227,13 +2280,13 @@ test('game copy links show local clipboard status', async ({ browser }) => {
   await expect(gameHeading).toBeVisible()
 
   const commonButton = page.getByRole('button', {
-    name: `Скопировать общую ссылку на игру: ${title}`,
+    name: `Скопировать общую ссылку на игру: в игре «${title}»`,
     exact: true,
   })
   const commonRow = commonButton.locator('xpath=..')
   const commonUrl = String(await commonButton.locator('xpath=following-sibling::span[1]').textContent()).trim()
-  const commonFailureStatus = `Не удалось скопировать общую ссылку на игру: ${title}`
-  const commonSuccessStatus = `Общая ссылка на игру скопирована: ${title}`
+  const commonFailureStatus = `Не удалось скопировать общую ссылку на игру: в игре «${title}»`
+  const commonSuccessStatus = `Общая ссылка на игру скопирована: в игре «${title}»`
   await expect(commonButton).toBeVisible()
   await commonButton.click()
   await expect(gameHeading).toBeVisible()
@@ -2254,13 +2307,13 @@ test('game copy links show local clipboard status', async ({ browser }) => {
   })
 
   const inviteButton = page.getByRole('button', {
-    name: `Скопировать ссылку-приглашение для Аня — ${title}`,
+    name: `Скопировать ссылку-приглашение для Аня — в игре «${title}»`,
     exact: true,
   })
   const inviteRow = inviteButton.locator('xpath=..')
   const inviteUrl = String(await inviteButton.locator('xpath=following-sibling::span[1]').textContent()).trim()
-  const failureStatus = `Не удалось скопировать ссылку-приглашение: Аня — ${title}`
-  const successStatus = `Ссылка-приглашение скопирована: Аня — ${title}`
+  const failureStatus = `Не удалось скопировать ссылку-приглашение: Аня — в игре «${title}»`
+  const successStatus = `Ссылка-приглашение скопирована: Аня — в игре «${title}»`
   await expect(inviteButton).toBeVisible()
   await expect(inviteRow).toContainText('Аня')
   await inviteButton.click()
@@ -2502,11 +2555,11 @@ test('organizer creates a choice question through the game form', async ({ brows
   await expect(organizer.getByText('Любимые цвета · Несколько')).toBeVisible()
 
   const commonButton = organizer.getByRole('button', {
-    name: 'Скопировать общую ссылку на игру: Игра с вариантами вопроса',
+    name: 'Скопировать общую ссылку на игру: в игре «Игра с вариантами вопроса»',
     exact: true,
   })
   await expect(commonButton).toBeVisible()
-  await expect(commonButton).toHaveText('Скопировать общую ссылку на игру: Игра с вариантами вопроса')
+  await expect(commonButton).toHaveText('Скопировать общую ссылку на игру: в игре «Игра с вариантами вопроса»')
   await expect(organizer.getByRole('button', { name: 'Скопировать общую ссылку на игру', exact: true })).toHaveCount(0)
   await expect(commonButton).not.toHaveAttribute('aria-label')
   const commonUrl = String(await commonButton.locator('xpath=..').locator('span').textContent()).trim()
