@@ -467,6 +467,13 @@ test('organizer and anonymous participants complete the game in the browser', as
   await expect(organizer.getByLabel('Бюджет')).not.toHaveAttribute('aria-label')
   await expect(organizer.getByLabel('Дата обмена')).not.toHaveAttribute('aria-label')
   await expect(organizer.getByLabel('Формат')).not.toHaveAttribute('aria-label')
+  await expect(organizer.getByLabel('Формат').locator('option[value=""]')).toHaveText(
+    'Не использовать готовый вариант',
+    {
+      exact: true,
+    },
+  )
+  await expect(organizer.getByText('Без формата', { exact: true })).toHaveCount(0)
   await expect(organizer.getByLabel('Тема')).not.toHaveAttribute('aria-label')
   await expect(organizer.getByLabel('Правила')).not.toHaveAttribute('aria-label')
   await expect(organizer.getByLabel('Адрес игры на поддомене')).not.toHaveAttribute('aria-label')
