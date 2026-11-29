@@ -817,6 +817,80 @@ test('organizer and anonymous participants complete the game in the browser', as
   await expect(blankQuestionDelete).not.toHaveAttribute('aria-label')
   await expect(questionList.getByText(/^\s*·\s*Да\/Нет$/)).toHaveCount(0)
   await unknownQuestionTypePage.close()
+  const blankTitleQuestionPage = await organizerContext.newPage()
+  await blankTitleQuestionPage.route('**/api/games/*', async (route) => {
+    const response = await route.fetch()
+    const payload = await response.json()
+    await route.fulfill({
+      response,
+      json: {
+        ...payload,
+        game: { ...payload.game, title: '   ' },
+        questions: [
+          {
+            id: 901,
+            title: 'Любимый цвет',
+            type: 'single',
+            options: ['Синий'],
+            required: false,
+            hint: '',
+            position: 0,
+          },
+          {
+            id: 902,
+            title: 'Будущий тип',
+            type: 'future_type',
+            options: null,
+            required: false,
+            hint: '',
+            position: 1,
+          },
+          {
+            id: 903,
+            title: '   ',
+            type: 'boolean',
+            options: null,
+            required: false,
+            hint: '',
+            position: 2,
+          },
+        ],
+      },
+    })
+  })
+  await blankTitleQuestionPage.goto(organizer.url())
+  await expect(
+    blankTitleQuestionPage.getByText('Будущий тип · тип вопроса «Будущий тип» в этой игре пока не указан.', {
+      exact: true,
+    }),
+  ).toBeVisible()
+  const blankTitleQuestionManagement = blankTitleQuestionPage
+    .getByRole('heading', { name: 'Вопросы анкеты', exact: true })
+    .locator('xpath=..')
+  const blankTitleQuestionList = blankTitleQuestionManagement.locator('ul').first()
+  await expect(
+    blankTitleQuestionList.getByText('Вопрос в этой игре без названия · Да/Нет', { exact: true }),
+  ).toBeVisible()
+  const blankTitleQuestionDelete = blankTitleQuestionList.getByRole('button', {
+    name: 'Удалить вопрос: Вопрос в этой игре без названия',
+    exact: true,
+  })
+  await expect(blankTitleQuestionDelete).toBeVisible()
+  await expect(
+    blankTitleQuestionList.getByText('тип вопроса «Будущий тип» в игре «эта игра» пока не указан.', {
+      exact: false,
+    }),
+  ).toHaveCount(0)
+  await expect(blankTitleQuestionList.getByText('Вопрос в игре «эта игра» без названия', { exact: false })).toHaveCount(
+    0,
+  )
+  await expect(
+    blankTitleQuestionList.getByRole('button', {
+      name: 'Удалить вопрос: Вопрос в игре «эта игра» без названия',
+      exact: true,
+    }),
+  ).toHaveCount(0)
+  await blankTitleQuestionPage.close()
   const unknownParticipantPage = await organizerContext.newPage()
   await unknownParticipantPage.route('**/api/games/*', async (route) => {
     const response = await route.fetch()

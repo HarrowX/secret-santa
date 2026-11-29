@@ -220,12 +220,12 @@ const questionTypeLabels = {
 
 function questionTypeLabel(type, questionTitle = '', gameTitle = '') {
   if (questionTypeLabels[type]) return questionTypeLabels[type]
-  return `тип вопроса «${String(questionTitle || '').trim() || 'без названия'}» в игре «${String(gameTitle || '').trim() || 'эта игра'}» пока не указан.`
+  return `тип вопроса «${String(questionTitle || '').trim() || 'без названия'}» ${addressedGameTitle(gameTitle)} пока не указан.`
 }
 
 function questionTitleLabel(title = '', gameTitle = '') {
   const text = String(title || '').trim()
-  return text || `Вопрос в игре «${String(gameTitle || '').trim() || 'эта игра'}» без названия`
+  return text || `Вопрос ${addressedGameTitle(gameTitle)} без названия`
 }
 
 function inviteStorageKey(id) {
