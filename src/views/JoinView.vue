@@ -444,7 +444,7 @@ async function saveAnswers(payload) {
             :game-token="gameToken || String(route.params.token)"
             :invite-token="String(route.params.token)"
             :contacts="chatContacts"
-            :game-title="game?.title || 'эта игра'"
+            :game-title="game?.title"
             :accent="preferences.theme.accent"
           />
         </div>

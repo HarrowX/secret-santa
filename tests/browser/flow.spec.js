@@ -548,6 +548,24 @@ test('organizer and anonymous participants complete the game in the browser', as
     ania,
     'В игре «Браузерная игра» чаты появятся после раскрытия пары. До раскрытия собеседник неизвестен.',
   )
+  const blankChatsPage = await aniaContext.newPage()
+  await blankChatsPage.route('**/api/invites/*', async (route) => {
+    const response = await route.fetch()
+    const payload = await response.json()
+    await route.fulfill({ response, json: { ...payload, game: { ...payload.game, title: '   ' } } })
+  })
+  await blankChatsPage.goto(aniaUrl)
+  await expectNoChatsHint(
+    blankChatsPage,
+    'В этой игре чаты появятся после раскрытия пары. До раскрытия собеседник неизвестен.',
+  )
+  await expect(
+    blankChatsPage.getByText(
+      'В игре «эта игра» чаты появятся после раскрытия пары. До раскрытия собеседник неизвестен.',
+      { exact: true },
+    ),
+  ).toHaveCount(0)
+  await blankChatsPage.close()
   await expect(ania.getByText('Вы дарите')).toHaveCount(0)
   await ania.getByLabel('Любимый цвет', { exact: true }).fill('Синий')
   await clickAddressedSaveAnswers(ania, 'Сохранить ответы: Вопросы в игре «Браузерная игра»')
@@ -976,6 +994,58 @@ test('organizer and anonymous participants complete the game in the browser', as
   })
   await namelessBorisChat.goto(borisUrl)
   await expectChatContactLabel(namelessBorisChat, 'Санта в игре «Браузерная игра»')
+  const blankNamelessAniaChat = await aniaContext.newPage()
+  await blankNamelessAniaChat.route('**/api/invites/*', async (route) => {
+    const response = await route.fetch()
+    const payload = await response.json()
+    await route.fulfill({ response, json: { ...payload, game: { ...payload.game, title: '   ' } } })
+  })
+  await blankNamelessAniaChat.route('**/api/games/*/my-pair', async (route) => {
+    const response = await route.fetch()
+    const pair = await response.json()
+    await route.fulfill({ response, json: { ...pair, to_name: null } })
+  })
+  await blankNamelessAniaChat.route('**/api/me/exchanges', async (route) => {
+    const response = await route.fetch()
+    const exchanges = await response.json()
+    await route.fulfill({
+      response,
+      json: exchanges.map((exchange) => (exchange.revealed_at ? { ...exchange, receiver_name: null } : exchange)),
+    })
+  })
+  await blankNamelessAniaChat.goto(aniaUrl)
+  await expectChatContactLabel(blankNamelessAniaChat, 'Получатель в этой игре')
+  await expect(blankNamelessAniaChat.getByText('Получатель в игре «эта игра»', { exact: true })).toHaveCount(0)
+  await blankNamelessAniaChat.close()
+  const blankNamelessBorisChat = await borisContext.newPage()
+  await blankNamelessBorisChat.route('**/api/invites/*', async (route) => {
+    const response = await route.fetch()
+    const payload = await response.json()
+    await route.fulfill({ response, json: { ...payload, game: { ...payload.game, title: '   ' } } })
+  })
+  await blankNamelessBorisChat.route('**/api/games/*/my-pair', async (route) => {
+    const response = await route.fetch()
+    const pair = await response.json()
+    await route.fulfill({ response, json: { ...pair, from_name: null } })
+  })
+  await blankNamelessBorisChat.goto(borisUrl)
+  await expectChatContactLabel(blankNamelessBorisChat, 'Санта в этой игре')
+  await expect(blankNamelessBorisChat.getByText('Санта в игре «эта игра»', { exact: true })).toHaveCount(0)
+  await blankNamelessBorisChat.close()
+  const blankNamelessCabinet = await aniaContext.newPage()
+  await blankNamelessCabinet.route('**/api/me/exchanges', async (route) => {
+    const response = await route.fetch()
+    const exchanges = await response.json()
+    await route.fulfill({
+      response,
+      json: exchanges.map((exchange) =>
+        exchange.revealed_at ? { ...exchange, title: '   ', receiver_name: null } : exchange,
+      ),
+    })
+  })
+  await blankNamelessCabinet.goto('/my')
+  await expectChatContactLabel(blankNamelessCabinet, 'Получатель в этой игре')
+  await blankNamelessCabinet.close()
   await expect(ania.getByText('Желания: Книга')).toBeVisible()
   await expect(ania.getByRole('button', { name: 'Получателю' })).toBeVisible()
   await expect(ania.getByRole('button', { name: 'Получателю' })).toHaveAttribute('aria-pressed', 'true')

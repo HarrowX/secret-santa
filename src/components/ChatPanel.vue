@@ -2,6 +2,16 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { api } from '../lib/api'
 
+function addressedGameTitle(title = '') {
+  const gameTitle = String(title || '').trim()
+  return gameTitle ? `в игре «${gameTitle}»` : 'в этой игре'
+}
+
+function addressedGameSentence(title = '') {
+  const addressed = addressedGameTitle(title)
+  return `${addressed.charAt(0).toUpperCase()}${addressed.slice(1)}`
+}
+
 const props = defineProps({
   gameToken: {
     type: String,
@@ -55,8 +65,8 @@ function normalizedContacts() {
 function contactLabel(contact) {
   const name = String(contact?.name ?? '').trim()
   if (name) return name
-  const title = String(props.gameTitle || '').trim() || 'эта игра'
-  return contact?.direction === 'santa' ? `Санта в игре «${title}»` : `Получатель в игре «${title}»`
+  const title = addressedGameTitle(props.gameTitle)
+  return contact?.direction === 'santa' ? `Санта ${title}` : `Получатель ${title}`
 }
 
 const tabs = computed(() => {
@@ -74,7 +84,7 @@ const selectedContactLabel = computed(() => contactLabel(selectedContact.value))
 const emptyChatHint = computed(() => `Сообщений пока нет: ${selectedContactLabel.value}.`)
 const noChatsHint = computed(
   () =>
-    `В игре «${String(props.gameTitle || '').trim() || 'эта игра'}» чаты появятся после раскрытия пары. До раскрытия собеседник неизвестен.`,
+    `${addressedGameSentence(props.gameTitle)} чаты появятся после раскрытия пары. До раскрытия собеседник неизвестен.`,
 )
 
 function chooseTab(tab) {
