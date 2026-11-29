@@ -9,6 +9,11 @@ function addressedGameTitle(title = '') {
   return gameTitle ? `в игре «${gameTitle}»` : 'в этой игре'
 }
 
+function addressedGameSentence(title = '') {
+  const addressed = addressedGameTitle(title)
+  return `${addressed.charAt(0).toUpperCase()}${addressed.slice(1)}`
+}
+
 const props = defineProps({
   gameId: {
     type: [String, Number],
@@ -40,9 +45,7 @@ const props = defineProps({
   },
 })
 
-const emptyNotificationsHint = computed(
-  () => `В игре «${String(props.gameTitle || '').trim() || 'эта игра'}» пока нет уведомлений.`,
-)
+const emptyNotificationsHint = computed(() => `${addressedGameSentence(props.gameTitle)} пока нет уведомлений.`)
 const items = ref([])
 const error = ref('')
 const loading = ref(false)
@@ -66,16 +69,15 @@ function notificationText(item) {
   } catch {
     text = ''
   }
-  const title = String(props.gameTitle || '').trim() || 'эта игра'
-  return text ? `В игре «${title}»: ${text}` : `В игре «${title}» появилось новое уведомление.`
+  const title = addressedGameSentence(props.gameTitle)
+  return text ? `${title}: ${text}` : `${title} появилось новое уведомление.`
 }
 
 function timeText(item) {
   const raw = item.created_at || item.sent_at
   if (!raw) return ''
   const date = new Date(String(raw).replace(' ', 'T'))
-  if (Number.isNaN(date.getTime()))
-    return `Время уведомления в игре «${String(props.gameTitle || '').trim() || 'эта игра'}» пока не указано.`
+  if (Number.isNaN(date.getTime())) return `Время уведомления ${addressedGameTitle(props.gameTitle)} пока не указано.`
   return date.toLocaleString('ru-RU', { dateStyle: 'short', timeStyle: 'short' })
 }
 

@@ -1277,6 +1277,10 @@ test('organizer and anonymous participants complete the game in the browser', as
       json: { ...payload, game: { ...payload.game, title: '   ' }, pairs: drawnPairs },
     })
   })
+  let blankNotificationItems = []
+  await blankGameTitleLabelsPage.route('**/api/games/*/notifications', async (route) => {
+    await route.fulfill({ json: blankNotificationItems })
+  })
   await blankGameTitleLabelsPage.goto(organizer.url())
   const blankSelfCard = blankGameTitleLabelsPage.getByRole('button', {
     name: 'Открыть мою карточку: в этой игре',
@@ -1317,6 +1321,8 @@ test('organizer and anonymous participants complete the game in the browser', as
     blankGameTitleLabelsPage.getByRole('link', { name: 'Открыть адрес игры: игра', exact: true }),
   ).toHaveCount(0)
   const blankNotifications = blankGameTitleLabelsPage.getByRole('region', { name: 'Уведомления об изменениях' })
+  await expectEmptyNotificationsHint(blankNotifications, 'В этой игре пока нет уведомлений.')
+  await expect(blankNotifications.getByText('В игре «эта игра» пока нет уведомлений.', { exact: true })).toHaveCount(0)
   const blankRefreshNotifications = blankNotifications.getByRole('button', {
     name: 'Обновить уведомления: в этой игре',
     exact: true,
@@ -1327,6 +1333,26 @@ test('organizer and anonymous participants complete the game in the browser', as
   await expect(
     blankGameTitleLabelsPage.getByRole('button', { name: 'Обновить уведомления: игра', exact: true }),
   ).toHaveCount(0)
+  blankNotificationItems = [
+    { id: 1, kind: 'future_kind', payload: '{"text":"Обновлены правила игры"}' },
+    { id: 2, kind: 'future_kind', payload: '{}' },
+    { id: 3, kind: 'card_updated', created_at: 'bad-date' },
+  ]
+  const blankNotificationsResponse = blankGameTitleLabelsPage.waitForResponse(
+    (response) => response.url().includes('/notifications') && response.request().method() === 'GET',
+  )
+  await blankRefreshNotifications.click()
+  expect((await blankNotificationsResponse).status()).toBe(200)
+  await expectNotificationText(blankNotifications, 'В этой игре: Обновлены правила игры')
+  await expectNotificationText(blankNotifications, 'В этой игре появилось новое уведомление.')
+  await expectNotificationTime(blankNotifications, 'Время уведомления в этой игре пока не указано.')
+  for (const label of [
+    'В игре «эта игра»: Обновлены правила игры',
+    'В игре «эта игра» появилось новое уведомление.',
+    'Время уведомления в игре «эта игра» пока не указано.',
+  ]) {
+    await expect(blankNotifications.getByText(label, { exact: true })).toHaveCount(0)
+  }
   const blankOrganizerCard = blankGameTitleLabelsPage
     .getByRole('heading', { name: 'Организатор', exact: true })
     .locator('xpath=../..')
