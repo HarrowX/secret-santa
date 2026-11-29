@@ -163,7 +163,14 @@ async function load(id, keepTenantUrl = false) {
     syncSettings(data.value.game)
     if (!data.value.canManage) return
     invite.value = await api.games.invite(id)
-    answers.value = await api.games.answers(id)
+    answers.value = (await api.games.answers(id)).map((item) => ({
+      id: item.номер,
+      question_id: item.номерВопроса,
+      participant_id: item.номерУчастника,
+      value: item.ответ,
+      question_title: item.названиеВопроса,
+      participant_name: item.имяУчастника,
+    }))
     organizers.value = await api.games.organizers(id)
     reminders.value = await api.games.reminders(id)
     try {

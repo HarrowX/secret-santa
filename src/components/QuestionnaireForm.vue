@@ -44,7 +44,10 @@ watch(
   () => [props.questions, props.answers],
   () => {
     const next = {}
-    for (const answer of props.answers) next[answer.question_id] = answer.value ?? ''
+    for (const answer of props.answers) {
+      const questionId = answer.номерВопроса ?? answer.question_id
+      next[questionId] = answer.ответ ?? answer.value ?? ''
+    }
     for (const question of props.questions) {
       if (next[question.номер] === undefined) next[question.номер] = question.тип === 'multi' ? [] : ''
       else if (question.тип === 'multi') next[question.номер] = toArray(next[question.номер])

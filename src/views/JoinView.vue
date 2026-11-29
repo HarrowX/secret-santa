@@ -52,6 +52,14 @@ const recipientAnswers = computed(() => {
 })
 const recipientCard = computed(() => recipientData.value?.участник ?? null)
 
+function normalizeAnswers(rows) {
+  if (!Array.isArray(rows)) return []
+  return rows.map((item) => ({
+    question_id: item.номерВопроса ?? item.question_id,
+    value: item.ответ ?? item.value ?? '',
+  }))
+}
+
 function applyInvite(response) {
   invite.value = response
   email.value = response.участник.почта ?? ''
@@ -168,11 +176,8 @@ watch(
       const response = await api.invites.get(token)
       applyInvite(response)
       questions.value = await api.games.questions(response.игра.номер, token, response.игра.кодИгры)
-      answers.value = await api.games.participantAnswers(
-        response.игра.номер,
-        response.участник.номер,
-        token,
-        response.игра.кодИгры,
+      answers.value = normalizeAnswers(
+        await api.games.participantAnswers(response.игра.номер, response.участник.номер, token, response.игра.кодИгры),
       )
       if (response.участник.заполнено) await loadParticipantData(response, token)
     } catch (requestError) {
@@ -257,11 +262,13 @@ async function saveAnswers(payload) {
       route.params.token,
       gameToken.value,
     )
-    answers.value = await api.games.participantAnswers(
-      invite.value.игра.номер,
-      invite.value.участник.номер,
-      route.params.token,
-      gameToken.value,
+    answers.value = normalizeAnswers(
+      await api.games.participantAnswers(
+        invite.value.игра.номер,
+        invite.value.участник.номер,
+        route.params.token,
+        gameToken.value,
+      ),
     )
   } catch (requestError) {
     questionnaireError.value = requestError.message

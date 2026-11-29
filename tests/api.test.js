@@ -110,6 +110,12 @@ async function request(method, target, body, headers = {}) {
     if (Array.isArray(payload)) for (const question of payload) assertQuestionPayload(question)
     else assertQuestionPayload(payload)
   }
+  if (response.ok && method === 'GET' && /^\/games\/[^/]+\/answers$/.test(target)) {
+    for (const answer of payload) assertAnswerPayload(answer, true)
+  }
+  if (response.ok && ['GET', 'PUT'].includes(method) && /^\/games\/[^/]+\/participants\/[^/]+\/answers$/.test(target)) {
+    for (const answer of payload) assertAnswerPayload(answer)
+  }
   const sessionCookie = (response.headers.getSetCookie?.() ?? []).find((item) => item.startsWith('santa_session='))
   return {
     status: response.status,
@@ -349,6 +355,28 @@ function assertQuestionPayload(question) {
   ])
   const text = JSON.stringify(question)
   for (const key of ['id', 'title', 'hint', 'type', 'options', 'required', 'position']) {
+    assert.equal(text.includes(`"${key}"`), false)
+  }
+}
+
+function assertAnswerPayload(answer, organizer = false) {
+  assert.ok(answer && typeof answer === 'object')
+  assert.deepEqual(
+    Object.keys(answer),
+    organizer
+      ? ['номер', 'номерВопроса', 'номерУчастника', 'ответ', 'названиеВопроса', 'имяУчастника']
+      : ['номерВопроса', 'ответ'],
+  )
+  const text = JSON.stringify(answer)
+  for (const key of [
+    'id',
+    'questionId',
+    'question_id',
+    'participant_id',
+    'value',
+    'question_title',
+    'participant_name',
+  ]) {
     assert.equal(text.includes(`"${key}"`), false)
   }
 }
@@ -1042,12 +1070,12 @@ describe('API', () => {
       'x-test-no-cookies': true,
     })
     assert.equal(mine.body.length, 2)
-    assert.equal(mine.body[0].value, '30')
+    assert.equal(mine.body[0].ответ, '30')
 
     const all = await request('GET', `/games/${game.token}/answers`, undefined, headers)
     assert.equal(all.body.length, 2)
-    assert.equal(all.body[0].question_title, 'Возраст')
-    assert.equal(all.body[0].participant_name, 'Аня')
+    assert.equal(all.body[0].названиеВопроса, 'Возраст')
+    assert.equal(all.body[0].имяУчастника, 'Аня')
 
     for (let index = 2; index < MAX_QUESTIONS; index += 1) {
       const extra = await request(

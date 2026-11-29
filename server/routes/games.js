@@ -115,6 +115,24 @@ function localizeQuestion(question) {
   }
 }
 
+function localizeAnswer(answer) {
+  return {
+    номерВопроса: answer.question_id,
+    ответ: answer.value,
+  }
+}
+
+function localizeOrganizerAnswer(answer) {
+  return {
+    номер: answer.id,
+    номерВопроса: answer.question_id,
+    номерУчастника: answer.participant_id,
+    ответ: answer.value,
+    названиеВопроса: answer.question_title,
+    имяУчастника: answer.participant_name,
+  }
+}
+
 function normalizeOptions(type, options) {
   if (!['single', 'multi'].includes(type)) return null
   const cleaned = [...new Set((options ?? []).map((item) => String(item).trim()).filter(Boolean))]
@@ -984,7 +1002,8 @@ gamesRouter.get('/:id/answers', (req, res) => {
         ORDER BY questions.position, questions.id, participants.id
       `,
       )
-      .all(id),
+      .all(id)
+      .map(localizeOrganizerAnswer),
   )
 })
 
@@ -1006,7 +1025,8 @@ gamesRouter.get('/:id/participants/:participantId/answers', (req, res) => {
         ORDER BY questions.position, questions.id
       `,
       )
-      .all(participantId, id),
+      .all(participantId, id)
+      .map(localizeAnswer),
   )
 })
 
@@ -1051,7 +1071,8 @@ gamesRouter.put('/:id/participants/:participantId/answers', validateBody(schemas
         ORDER BY questions.position, questions.id
       `,
       )
-      .all(participantId, id),
+      .all(participantId, id)
+      .map(localizeAnswer),
   )
 })
 
