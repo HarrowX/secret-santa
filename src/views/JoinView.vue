@@ -38,6 +38,10 @@ const pastTokenError = ref('')
 const game = computed(() => invite.value?.game ?? null)
 const gameId = computed(() => game.value?.id ?? '')
 const gameToken = computed(() => game.value?.token ?? myExchange.value?.game_token ?? '')
+const unrevealedPairHint = computed(
+  () =>
+    `В игре «${game.value?.title?.trim() || 'эта игра'}» пара ещё не раскрыта. Как только организатор её откроет, здесь появятся анкета получателя и чат.`,
+)
 const recipientAnswers = computed(() => {
   const data = recipientData.value
   const rows = Array.isArray(data) ? data : data?.answers
@@ -401,9 +405,7 @@ async function saveAnswers(payload) {
 
         <div class="rounded-2xl border border-white/10 bg-white/5 p-5">
           <h2 class="font-bold">Мой обмен</h2>
-          <p v-if="!revealed" class="mt-2 text-sm opacity-60">
-            Пара ещё не раскрыта. Как только организатор её откроет, здесь появятся анкета получателя и чат.
-          </p>
+          <p v-if="!revealed" class="mt-2 text-sm opacity-60">{{ unrevealedPairHint }}</p>
           <template v-else>
             <p v-if="myExchange?.receiver_name" class="mt-2 font-semibold">Вы дарите: {{ myExchange.receiver_name }}</p>
             <div v-if="recipientCard" class="mt-3 grid gap-1 text-sm opacity-75">

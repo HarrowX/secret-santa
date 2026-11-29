@@ -134,6 +134,16 @@ async function expectEmptyOrganizersHint(scope, hint) {
   await expect(scope.getByText('Организаторов пока нет', { exact: true })).toHaveCount(0)
 }
 
+async function expectUnrevealedPairHint(scope, hint) {
+  await expect(scope.getByText(hint, { exact: true })).toBeVisible()
+  await expect(
+    scope.getByText(
+      'Пара ещё не раскрыта. Как только организатор её откроет, здесь появятся анкета получателя и чат.',
+      { exact: true },
+    ),
+  ).toHaveCount(0)
+}
+
 async function expectEmptyChatHint(scope, hint) {
   await expect(scope.getByText(hint, { exact: true })).toBeVisible()
   await expect(scope.getByText('Сообщений пока нет.', { exact: true })).toHaveCount(0)
@@ -468,7 +478,10 @@ test('organizer and anonymous participants complete the game in the browser', as
   await ania.getByLabel('Почта (необязательно)', { exact: true }).fill('ania@example.test')
   await ania.getByLabel('Желания').fill('Книга для Ани')
   await clickAddressedCardSubmit(ania, 'Подтвердить участие: Браузерная игра')
-  await expect(ania.getByText('Пара ещё не раскрыта')).toBeVisible()
+  await expectUnrevealedPairHint(
+    ania,
+    'В игре «Браузерная игра» пара ещё не раскрыта. Как только организатор её откроет, здесь появятся анкета получателя и чат.',
+  )
   await expect(ania.getByText('Вы дарите')).toHaveCount(0)
 
   const borisContext = await browser.newContext()
@@ -571,6 +584,12 @@ test('organizer and anonymous participants complete the game in the browser', as
 
   await ania.reload()
   await expect(ania.getByText('Вы дарите: Борис')).toBeVisible()
+  await expect(
+    ania.getByText(
+      'В игре «Браузерная игра» пара ещё не раскрыта. Как только организатор её откроет, здесь появятся анкета получателя и чат.',
+      { exact: true },
+    ),
+  ).toHaveCount(0)
   await expect(ania.getByText('Желания: Книга')).toBeVisible()
   await expect(ania.getByRole('button', { name: 'Получателю' })).toBeVisible()
   await expect(ania.getByRole('button', { name: 'Получателю' })).toHaveAttribute('aria-pressed', 'true')
