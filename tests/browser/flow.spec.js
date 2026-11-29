@@ -353,6 +353,7 @@ test('organizer and anonymous participants complete the game in the browser', as
   await expect(organizer.getByText('Не задан', { exact: true })).toHaveCount(0)
   await expect(organizer.getByText('Не задана', { exact: true })).toHaveCount(0)
   await expectEmptyParticipantsHint(organizer, 'В игре «Браузерная игра» пока нет участников.')
+  await expect(organizer.getByRole('button', { name: /Скопировать все приглашения/ })).toHaveCount(0)
   await expectEmptyExclusionsHint(organizer, 'В игре «Браузерная игра» пока нет исключений.')
   await expectEmptyAnswersHint(
     organizer,
@@ -686,6 +687,58 @@ test('organizer and anonymous participants complete the game in the browser', as
   expect(await organizer.evaluate(() => navigator.clipboard.readText())).toBe(aniaUrl)
   await borisLink.click()
   expect(await organizer.evaluate(() => navigator.clipboard.readText())).toBe(borisUrl)
+
+  const copyAllInvitesLabel = 'Скопировать все приглашения: в игре «Браузерная игра»'
+  const copyAllInvites = organizer.getByRole('button', { name: copyAllInvitesLabel, exact: true })
+  await expect(organizer.getByRole('button', { name: /Скопировать все приглашения/ })).toHaveCount(1)
+  await expect(copyAllInvites).toBeVisible()
+  await expect(copyAllInvites).toHaveText(copyAllInvitesLabel)
+  await expect(copyAllInvites).not.toHaveAttribute('aria-label')
+  await expect(organizer.getByRole('button', { name: 'Скопировать все приглашения', exact: true })).toHaveCount(0)
+  await expect(
+    organizer.getByRole('button', { name: 'Скопировать все приглашения: в этой игре', exact: true }),
+  ).toHaveCount(0)
+  await copyAllInvites.click()
+  expect(await organizer.evaluate(() => navigator.clipboard.readText())).toBe(`Аня: ${aniaUrl}\nБорис: ${borisUrl}`)
+  const copiedAllInvitesStatus = organizer
+    .locator('p[role="status"][aria-live="polite"]')
+    .filter({ hasText: 'Все приглашения скопированы: в игре «Браузерная игра»' })
+  await expect(copiedAllInvitesStatus).toBeVisible()
+  await expect(copiedAllInvitesStatus).toHaveClass(/text-emerald-300/)
+
+  await organizer.evaluate(() => {
+    const original = navigator.clipboard.writeText.bind(navigator.clipboard)
+    navigator.clipboard.writeText = () => Promise.reject(new Error('copy failed'))
+    window.__restoreCopyAllInvites = () => {
+      navigator.clipboard.writeText = original
+    }
+  })
+  await copyAllInvites.click()
+  const failedCopyAllInvitesStatus = organizer
+    .locator('p[role="status"][aria-live="polite"]')
+    .filter({ hasText: 'Не удалось скопировать все приглашения: в игре «Браузерная игра»' })
+  await expect(failedCopyAllInvitesStatus).toBeVisible()
+  await expect(failedCopyAllInvitesStatus).toHaveClass(/text-rose-300/)
+  await organizer.evaluate(() => window.__restoreCopyAllInvites())
+
+  const blankInvitesPage = await organizerContext.newPage()
+  await blankInvitesPage.route('**/api/games/*', async (route) => {
+    const response = await route.fetch()
+    const payload = await response.json()
+    await route.fulfill({ response, json: { ...payload, game: { ...payload.game, title: '   ' } } })
+  })
+  await blankInvitesPage.goto(organizer.url())
+  const blankCopyAllInvites = blankInvitesPage.getByRole('button', {
+    name: 'Скопировать все приглашения: в этой игре',
+    exact: true,
+  })
+  await expect(blankCopyAllInvites).toBeVisible()
+  await expect(blankCopyAllInvites).toHaveText('Скопировать все приглашения: в этой игре')
+  await expect(blankCopyAllInvites).not.toHaveAttribute('aria-label')
+  await expect(
+    blankInvitesPage.getByRole('button', { name: 'Скопировать все приглашения: в игре «эта игра»', exact: true }),
+  ).toHaveCount(0)
+  await blankInvitesPage.close()
 
   const aniaContext = await browser.newContext()
   const ania = await aniaContext.newPage()

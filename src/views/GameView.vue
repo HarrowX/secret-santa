@@ -322,6 +322,15 @@ function personalInviteCopyStatus(person, failed = false) {
     : `Ссылка-приглашение скопирована: ${person.имя} — ${title}`
 }
 
+function allInvitesPayload() {
+  return invite.value.участники.map((person) => `${person.имя}: ${person.ссылка}`).join('\n')
+}
+
+function allInvitesCopyStatus(failed = false) {
+  const title = addressedGameTitle(data.value?.game?.title)
+  return failed ? `Не удалось скопировать все приглашения: ${title}` : `Все приглашения скопированы: ${title}`
+}
+
 function addressedParticipantName(participantName) {
   const name = String(participantName || '').trim()
   if (name.endsWith('я')) return `${name.slice(0, -1)}и`
@@ -747,6 +756,24 @@ function saveTenant() {
             </p>
           </div>
           <p v-if="invite.участники.length" class="opacity-50">Персональные ссылки-приглашения:</p>
+          <div v-if="invite.участники.length" class="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              class="min-w-0 flex-1 truncate rounded-xl border border-white/15 bg-white/5 px-4 py-2 text-left transition hover:bg-white/10"
+              @click="copyLink(allInvitesPayload(), 'all', allInvitesCopyStatus(), allInvitesCopyStatus(true))"
+            >
+              {{ `Скопировать все приглашения: ${addressedGameTitle(data?.game?.title)}` }}
+            </button>
+            <p
+              v-if="copyStatus.all"
+              role="status"
+              aria-live="polite"
+              class="w-full text-xs"
+              :class="copyStatusClass(copyStatus.all)"
+            >
+              {{ copyStatus.all }}
+            </p>
+          </div>
           <div v-for="person in invite.участники" :key="person.номер" class="flex flex-wrap items-center gap-2">
             <span class="min-w-24 font-semibold">{{ person.имя }}</span>
             <button
