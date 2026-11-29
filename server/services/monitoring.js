@@ -122,13 +122,13 @@ async function checkHost(host, { fetcher, scheme, timeout }) {
     ok = Boolean(response?.ok)
     status = response?.status ?? null
     if (!ok) {
-      error = `HTTP ${status}`
-      recordError({ type: 'domain_check', host, name: 'HttpError', message: error })
+      error = status === null ? 'Домен недоступен' : `Домен недоступен: код ответа ${status}`
+      recordError({ type: 'domain_check', host, name: 'Ошибка ответа домена', message: error })
       recordedFailure = true
     }
-  } catch (checkError) {
-    error = checkError?.name || 'CheckFailed'
-    if (!recordedFailure) recordError({ type: 'domain_check', host, name: error })
+  } catch {
+    error = 'Домен не ответил'
+    if (!recordedFailure) recordError({ type: 'domain_check', host, name: 'Ошибка проверки домена', message: error })
     recordedFailure = true
   } finally {
     clearTimeout(timer)
@@ -176,10 +176,12 @@ async function sendAlert(failed, { webhookFetcher, timeout }) {
       signal: AbortSignal.timeout(timeout),
     })
     if (!response?.ok) {
-      recordError({ type: 'webhook', name: 'WebhookFailed', message: `status=${response?.status ?? 'unknown'}` })
+      const message =
+        response?.status == null ? 'Ответ веб-уведомления без кода' : `Код ответа веб-уведомления: ${response.status}`
+      recordError({ type: 'webhook', name: 'Ошибка веб-уведомления', message })
     }
-  } catch (error) {
-    recordError({ type: 'webhook', name: error?.name || 'WebhookFailed' })
+  } catch {
+    recordError({ type: 'webhook', name: 'Ошибка веб-уведомления' })
   }
 }
 

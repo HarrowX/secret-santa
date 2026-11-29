@@ -58,6 +58,13 @@ function okFetcher(url) {
   return { ok: true, status: 200, url }
 }
 
+function assertNoTechnicalMonitoringWords(entries) {
+  const payload = JSON.stringify(entries)
+  for (const phrase of ['HTTP', 'HttpError', 'CheckFailed', 'WebhookFailed', 'status=']) {
+    assert.equal(payload.includes(phrase), false)
+  }
+}
+
 describe('Мониторинг', () => {
   it('проверяет апекс и поддомены, сохраняя результаты в БД', async () => {
     addTenant('company')
@@ -67,7 +74,9 @@ describe('Мониторинг', () => {
     const results = await checkSubdomains({
       fetcher: async (url) => {
         calls.push(url)
-        return url.includes('company') ? { ok: false, status: 503 } : okFetcher(url)
+        if (url.includes('company')) return { ok: false, status: 503 }
+        if (url.includes('team')) return { ok: false, status: null }
+        throw new Error('network failure')
       },
     })
 
@@ -77,10 +86,38 @@ describe('Мониторинг', () => {
       'https://team.santa.local/api/health',
     ])
     assert.equal(results.length, 3)
-    assert.ok(results.some((item) => item.host === 'company.santa.local' && !item.ok && item.error === 'HTTP 503'))
-    assert.ok(results.some((item) => item.host === 'santa.local' && item.ok))
+    assert.ok(
+      results.some(
+        (item) => item.host === 'company.santa.local' && !item.ok && item.error === 'Домен недоступен: код ответа 503',
+      ),
+    )
+    assert.ok(results.some((item) => item.host === 'team.santa.local' && !item.ok && item.error === 'Домен недоступен'))
+    assert.ok(results.some((item) => item.host === 'santa.local' && !item.ok && item.error === 'Домен не ответил'))
     assert.equal(latestChecks().length, 3)
-    assert.ok(recentErrors().some((item) => item.host === 'company.santa.local'))
+    assert.ok(
+      recentErrors().some(
+        (item) =>
+          item.host === 'company.santa.local' &&
+          item.name === 'Ошибка ответа домена' &&
+          item.message === 'Домен недоступен: код ответа 503',
+      ),
+    )
+    assert.ok(
+      recentErrors().some(
+        (item) =>
+          item.host === 'team.santa.local' &&
+          item.name === 'Ошибка ответа домена' &&
+          item.message === 'Домен недоступен',
+      ),
+    )
+    assert.ok(
+      recentErrors().some(
+        (item) =>
+          item.host === 'santa.local' && item.name === 'Ошибка проверки домена' && item.message === 'Домен не ответил',
+      ),
+    )
+    assertNoTechnicalMonitoringWords(latestChecks())
+    assertNoTechnicalMonitoringWords(recentErrors())
   })
 
   it('отдаёт ошибки и проверки только по токену мониторинга, не раскрывая токен', async () => {
@@ -99,6 +136,8 @@ describe('Мониторинг', () => {
     const payload = await allowed.json()
     assert.ok(payload.errors.some((item) => item.name === 'TestError'))
     assert.ok(payload.checks.some((item) => item.host === 'company.santa.local' && item.ok === 1))
+    assertNoTechnicalMonitoringWords(payload.errors)
+    assertNoTechnicalMonitoringWords(payload.checks)
     assert.ok(!JSON.stringify(payload).includes('monitor-secret'))
   })
 
@@ -136,22 +175,53 @@ describe('Мониторинг', () => {
   it('отправляет webhook при недоступном домене и не раскрывает токен', async () => {
     process.env.MONITORING_WEBHOOK_URL = 'https://alerts.example.test/hook'
     const alerts = []
+    const failedFetcher = async (url) =>
+      url === 'https://santa.local/api/health' ? { ok: false, status: 503 } : okFetcher(url)
     const webhookFetcher = async (url, options) => {
       alerts.push({ url, body: JSON.parse(options.body) })
-      return { ok: true, status: 200 }
+      return { ok: false, status: 500 }
     }
 
-    await checkSubdomains({
-      fetcher: async (url) => (url === 'https://santa.local/api/health' ? { ok: false, status: 503 } : okFetcher(url)),
-      webhookFetcher,
-    })
+    await checkSubdomains({ fetcher: failedFetcher, webhookFetcher })
 
     assert.equal(alerts.length, 1)
     assert.equal(alerts[0].url, 'https://alerts.example.test/hook')
     assert.equal(alerts[0].body.text, 'Тайный Санта: нарушена доступность доменов.')
     assert.equal(alerts[0].body.text.includes('Secret Santa'), false)
     assert.ok(alerts[0].body.failed.some((item) => item.host === 'santa.local' && item.status === 503))
+    assert.ok(
+      recentErrors().some(
+        (item) =>
+          item.type === 'webhook' &&
+          item.name === 'Ошибка веб-уведомления' &&
+          item.message === 'Код ответа веб-уведомления: 500',
+      ),
+    )
+    assertNoTechnicalMonitoringWords(latestChecks())
+    assertNoTechnicalMonitoringWords(recentErrors())
     assert.ok(!JSON.stringify(alerts[0].body).includes('monitor-secret'))
+
+    db.exec('DELETE FROM monitoring_checks; DELETE FROM monitoring_errors;')
+    alerts.length = 0
+    await checkSubdomains({
+      fetcher: failedFetcher,
+      webhookFetcher: async (url, options) => {
+        alerts.push({ url, body: JSON.parse(options.body) })
+        return { ok: false }
+      },
+    })
+
+    assert.equal(alerts.length, 1)
+    assert.ok(
+      recentErrors().some(
+        (item) =>
+          item.type === 'webhook' &&
+          item.name === 'Ошибка веб-уведомления' &&
+          item.message === 'Ответ веб-уведомления без кода',
+      ),
+    )
+    assertNoTechnicalMonitoringWords(latestChecks())
+    assertNoTechnicalMonitoringWords(recentErrors())
   })
 
   it('держит /api/health живым и отдаёт глубокую проверку', async () => {
