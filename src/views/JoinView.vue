@@ -94,19 +94,19 @@ async function loadParticipantData(response, token) {
   } catch {
     myPair = null
   }
-  const revealedPair = myPair?.revealed_at ? myPair : null
+  const revealedPair = myPair?.датаРаскрытия ? myPair : null
 
   const contacts = []
   if (revealedPair) {
-    if (String(revealedPair.from_id) === String(selfId) && revealedPair.to_id) {
+    if (String(revealedPair.номерОтправителя) === String(selfId) && revealedPair.номерПолучателя) {
       contacts.push({
-        id: revealedPair.to_id,
-        name: revealedPair.to_name ?? myExchange.value?.имяПолучателя ?? '',
+        id: revealedPair.номерПолучателя,
+        name: revealedPair.имяПолучателя ?? myExchange.value?.имяПолучателя ?? '',
         direction: 'receiver',
       })
     }
-    if (String(revealedPair.to_id) === String(selfId) && revealedPair.from_id) {
-      contacts.push({ id: revealedPair.from_id, name: revealedPair.from_name ?? '', direction: 'santa' })
+    if (String(revealedPair.номерПолучателя) === String(selfId) && revealedPair.номерОтправителя) {
+      contacts.push({ id: revealedPair.номерОтправителя, name: revealedPair.имяОтправителя ?? '', direction: 'santa' })
     }
   }
   if (myExchange.value?.датаРаскрытия) {

@@ -95,6 +95,7 @@ async function request(method, target, body, headers = {}) {
   if (response.ok && method === 'GET' && target === '/me/games') assertMyGamesPayload(payload)
   if (response.ok && method === 'GET' && target === '/me/past-games') assertPastGamesPayload(payload)
   if (response.ok && method === 'GET' && target === '/me/exchanges') assertMyExchangesPayload(payload)
+  if (response.ok && method === 'GET' && /^\/games\/[^/]+\/my-pair$/.test(target)) assertMyPairPayload(payload)
   const sessionCookie = (response.headers.getSetCookie?.() ?? []).find((item) => item.startsWith('santa_session='))
   return {
     status: response.status,
@@ -260,6 +261,25 @@ function assertMyExchangesPayload(payload) {
       }
     }
   }
+}
+
+function assertMyPairPayload(payload) {
+  assert.ok(payload && typeof payload === 'object')
+  const text = JSON.stringify(payload)
+  for (const key of ['revealed_at', 'from_id', 'to_id', 'from_name', 'to_name']) {
+    assert.equal(text.includes(`"${key}"`), false)
+  }
+  if (payload.датаРаскрытия === null) {
+    assert.deepEqual(Object.keys(payload), ['датаРаскрытия'])
+    return
+  }
+  assert.deepEqual(Object.keys(payload), [
+    'датаРаскрытия',
+    'номерОтправителя',
+    'номерПолучателя',
+    'имяОтправителя',
+    'имяПолучателя',
+  ])
 }
 
 async function createGame(title = 'Тестовая игра', headers = {}) {
@@ -755,8 +775,7 @@ describe('API', () => {
     assert.equal(hiddenAnswers.status, 403)
     const hiddenPair = await request('GET', `/games/${game.token}/my-pair`, undefined, receiverInviteHeaders)
     assert.equal(hiddenPair.status, 200)
-    assert.equal(hiddenPair.body.revealed_at, null)
-    assert.ok(!('from_name' in hiddenPair.body))
+    assert.deepEqual(hiddenPair.body, { датаРаскрытия: null })
 
     const hidden = await request('GET', '/me/exchanges', undefined, headers)
     assert.equal(hidden.status, 200)
@@ -791,8 +810,8 @@ describe('API', () => {
 
     const revealedPair = await request('GET', `/games/${game.token}/my-pair`, undefined, receiverInviteHeaders)
     assert.equal(revealedPair.status, 200)
-    assert.equal(revealedPair.body.from_name, 'Аня')
-    assert.equal(revealedPair.body.to_name, 'Борис')
+    assert.equal(revealedPair.body.имяОтправителя, 'Аня')
+    assert.equal(revealedPair.body.имяПолучателя, 'Борис')
 
     const unauthorized = await request('GET', '/me/games', undefined, { 'x-test-no-cookies': true })
     assert.equal(unauthorized.status, 401)

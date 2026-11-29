@@ -1395,7 +1395,7 @@ test('organizer and anonymous participants complete the game in the browser', as
   await namelessAniaChat.route('**/api/games/*/my-pair', async (route) => {
     const response = await route.fetch()
     const pair = await response.json()
-    await route.fulfill({ response, json: { ...pair, to_name: null } })
+    await route.fulfill({ response, json: { ...pair, имяПолучателя: null } })
   })
   await namelessAniaChat.route('**/api/me/exchanges', async (route) => {
     const response = await route.fetch()
@@ -1411,7 +1411,7 @@ test('organizer and anonymous participants complete the game in the browser', as
   await namelessBorisChat.route('**/api/games/*/my-pair', async (route) => {
     const response = await route.fetch()
     const pair = await response.json()
-    await route.fulfill({ response, json: { ...pair, from_name: null } })
+    await route.fulfill({ response, json: { ...pair, имяОтправителя: null } })
   })
   await namelessBorisChat.goto(borisUrl)
   await expectChatContactLabel(namelessBorisChat, 'Санта в игре «Браузерная игра»')
@@ -1424,7 +1424,7 @@ test('organizer and anonymous participants complete the game in the browser', as
   await blankNamelessAniaChat.route('**/api/games/*/my-pair', async (route) => {
     const response = await route.fetch()
     const pair = await response.json()
-    await route.fulfill({ response, json: { ...pair, to_name: null } })
+    await route.fulfill({ response, json: { ...pair, имяПолучателя: null } })
   })
   await blankNamelessAniaChat.route('**/api/me/exchanges', async (route) => {
     const response = await route.fetch()
@@ -1447,7 +1447,7 @@ test('organizer and anonymous participants complete the game in the browser', as
   await blankNamelessBorisChat.route('**/api/games/*/my-pair', async (route) => {
     const response = await route.fetch()
     const pair = await response.json()
-    await route.fulfill({ response, json: { ...pair, from_name: null } })
+    await route.fulfill({ response, json: { ...pair, имяОтправителя: null } })
   })
   await blankNamelessBorisChat.goto(borisUrl)
   await expectChatContactLabel(blankNamelessBorisChat, 'Санта в этой игре')

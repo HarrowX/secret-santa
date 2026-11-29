@@ -754,11 +754,17 @@ gamesRouter.get('/:id/my-pair', (req, res) => {
     .get(id, participant.id, participant.id)
 
   if (!pair || !pair.revealed_at) {
-    res.json({ revealed_at: null })
+    res.json({ датаРаскрытия: null })
     return
   }
 
-  res.json(pair)
+  res.json({
+    датаРаскрытия: pair.revealed_at,
+    номерОтправителя: pair.from_id,
+    номерПолучателя: pair.to_id,
+    имяОтправителя: pair.from_name,
+    имяПолучателя: pair.to_name,
+  })
 })
 
 gamesRouter.get('/:id/pairs', (req, res) => {
