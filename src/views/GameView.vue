@@ -182,11 +182,16 @@ function gameTitleText() {
 }
 
 function budgetText() {
-  return String(data.value?.game?.budget || '').trim() || `В игре «${gameTitleText()}» пока не задан.`
+  return (
+    String(data.value?.game?.budget || '').trim() || `${addressedGameSentence(data.value?.game?.title)} пока не задан.`
+  )
 }
 
 function exchangeDateText() {
-  return String(data.value?.game?.exchange_date || '').trim() || `В игре «${gameTitleText()}» пока не задана.`
+  return (
+    String(data.value?.game?.exchange_date || '').trim() ||
+    `${addressedGameSentence(data.value?.game?.title)} пока не задана.`
+  )
 }
 
 function participantName(id) {
@@ -368,8 +373,8 @@ function organizerStatus(organizer) {
   if (organizer.role === 'organizer' && organizer.status === 'accepted' && !organizer.invited) return 'организатор'
   if (organizer.role === 'organizer' && organizer.status === 'pending' && organizer.invited) return 'ожидает принятия'
   const name = String(organizer?.displayName || '').trim() || 'организатор'
-  const title = String(data.value?.game?.title || '').trim() || 'эта игра'
-  return `Статус организатора «${name}» в игре «${title}» пока не указан.`
+  const title = addressedGameTitle(data.value?.game?.title)
+  return `Статус организатора «${name}» ${title} пока не указан.`
 }
 
 function canRemoveOrganizer(organizer) {

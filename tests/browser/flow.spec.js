@@ -376,6 +376,10 @@ test('organizer and anonymous participants complete the game in the browser', as
       exact: true,
     }),
   ).toHaveCount(0)
+  await expect(blankEmptyHintsPage.getByText('В этой игре пока не задан.', { exact: true })).toBeVisible()
+  await expect(blankEmptyHintsPage.getByText('В этой игре пока не задана.', { exact: true })).toBeVisible()
+  await expect(blankEmptyHintsPage.getByText('В игре «эта игра» пока не задан.', { exact: true })).toHaveCount(0)
+  await expect(blankEmptyHintsPage.getByText('В игре «эта игра» пока не задана.', { exact: true })).toHaveCount(0)
   await blankEmptyHintsPage.close()
   await organizer.getByLabel('Название вопроса').fill('Любимый цвет')
   await organizer.getByRole('button', { name: 'Добавить вопрос: Любимый цвет', exact: true }).click()
@@ -2061,6 +2065,56 @@ test('assistant invite is accepted in another browser context and survives page 
   await expect(unknownOrganizerTeam.getByText('future_role', { exact: true })).toHaveCount(0)
   await expect(unknownOrganizerTeam.getByText('future_status', { exact: true })).toHaveCount(0)
   await unknownOrganizerPage.close()
+  const blankTitleUnknownOrganizerPage = await organizerContext.newPage()
+  await blankTitleUnknownOrganizerPage.route('**/api/games/*', async (route) => {
+    const response = await route.fetch()
+    const payload = await response.json()
+    await route.fulfill({ response, json: { ...payload, game: { ...payload.game, title: '   ' } } })
+  })
+  await blankTitleUnknownOrganizerPage.route('**/api/games/*/organizers', async (route) => {
+    const response = await route.fetch()
+    const organizersPayload = await response.json()
+    await route.fulfill({
+      response,
+      json: [
+        ...organizersPayload,
+        { id: 901, role: 'future_role', status: 'accepted', invited: false, displayName: 'Будущий помощник' },
+        {
+          id: 902,
+          role: 'organizer',
+          status: 'future_status',
+          invited: false,
+          displayName: 'Помощник с будущим статусом',
+        },
+      ],
+    })
+  })
+  await blankTitleUnknownOrganizerPage.goto(organizer.url())
+  const blankTitleUnknownOrganizerTeam = blankTitleUnknownOrganizerPage.getByTestId('organizer-team')
+  await expect(
+    blankTitleUnknownOrganizerTeam.getByText('Статус организатора «Будущий помощник» в этой игре пока не указан.', {
+      exact: true,
+    }),
+  ).toBeVisible()
+  await expect(
+    blankTitleUnknownOrganizerTeam.getByText(
+      'Статус организатора «Помощник с будущим статусом» в этой игре пока не указан.',
+      { exact: true },
+    ),
+  ).toBeVisible()
+  await expect(
+    blankTitleUnknownOrganizerTeam.getByText(
+      'Статус организатора «Будущий помощник» в игре «эта игра» пока не указан.',
+      { exact: true },
+    ),
+  ).toHaveCount(0)
+  await expect(
+    blankTitleUnknownOrganizerTeam.getByText(
+      'Статус организатора «Помощник с будущим статусом» в игре «эта игра» пока не указан.',
+      { exact: true },
+    ),
+  ).toHaveCount(0)
+  await blankTitleUnknownOrganizerPage.close()
   const removeAssistant = organizerTeam.getByRole('button', {
     name: 'Удалить организатора: Помощник организатора',
     exact: true,
