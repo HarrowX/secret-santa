@@ -846,7 +846,7 @@ function saveTenant() {
 
         <form class="mt-5 grid gap-2 sm:grid-cols-[1fr_auto]" @submit.prevent="saveTenant">
           <label class="grid gap-1 text-sm">
-            <span class="text-xs font-semibold uppercase tracking-widest opacity-60">Адрес игры на поддомене</span>
+            <span class="text-xs font-semibold uppercase tracking-widest opacity-60">Адрес игры</span>
             <input
               v-model="tenantSlug"
               type="text"
