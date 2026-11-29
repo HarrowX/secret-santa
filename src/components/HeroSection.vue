@@ -26,7 +26,7 @@ const highlights = ['Приглашения по ссылке', 'Анкеты и
         class="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-1.5 text-xs font-medium backdrop-blur"
       >
         <span class="h-2 w-2 rounded-full" :style="{ background: accent }"></span>
-        Бесплатно · без регистрации и email
+        Бесплатно · без регистрации и почты
       </span>
 
       <h1 class="mt-6 text-5xl font-black leading-[1.04] tracking-tight sm:text-6xl">

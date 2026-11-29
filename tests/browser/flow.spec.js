@@ -3927,7 +3927,10 @@ test('landing declines the theme count in Russian', async ({ browser }) => {
   }
   await expect(page.getByText(/позовите друзей или коллег/)).toBeVisible()
   await expect(page.getByText('Готовы удивить друзей или коллег?', { exact: true })).toBeVisible()
-  await expect(page.getByText('Без регистрации и email', { exact: true })).toBeVisible()
+  await expect(page.getByText('Бесплатно · без регистрации и почты', { exact: true })).toBeVisible()
+  await expect(page.getByText('Без регистрации и почты', { exact: true })).toBeVisible()
+  await expect(page.getByText('Бесплатно · без регистрации и email', { exact: true })).toHaveCount(0)
+  await expect(page.getByText('Без регистрации и email', { exact: true })).toHaveCount(0)
   await expect(page.getByText('Друзьям, коллегам и семье', { exact: true })).toBeVisible()
   await expect(
     page.getByText('Создайте игру, пригласите участников по ссылке и проведите жеребьёвку.', { exact: true }),
