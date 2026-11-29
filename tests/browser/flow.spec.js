@@ -699,6 +699,20 @@ test('organizer and anonymous participants complete the game in the browser', as
     }),
   ).toHaveCount(0)
   await organizer.getByLabel('Кто дарит в ручной паре').selectOption({ label: 'Аня' })
+  await organizer.getByLabel('Кому дарит в ручной паре').selectOption({ label: 'Аня' })
+  const samePersonPairButton = organizer.getByRole('button', {
+    name: 'Зафиксировать пару: Аня дарит Аня',
+    exact: true,
+  })
+  await expect(samePersonPairButton).toBeVisible()
+  await samePersonPairButton.click()
+  const samePersonPairError = organizer.getByText('Выберите двух разных участников для ручной пары.', {
+    exact: true,
+  })
+  await expect(samePersonPairError).toHaveAttribute('role', 'alert')
+  await expect(samePersonPairError).toBeVisible()
+  await expect(organizer.getByText('Выберите двух разных участников', { exact: true })).toHaveCount(0)
+  await organizer.getByLabel('Кто дарит в ручной паре').selectOption({ label: 'Аня' })
   await organizer.getByLabel('Кому дарит в ручной паре').selectOption({ label: 'Борис' })
   const manualPairButton = organizer.getByRole('button', {
     name: 'Зафиксировать пару: Аня дарит Борис',
@@ -1666,6 +1680,20 @@ test('organizer and anonymous participants complete the game in the browser', as
       exact: true,
     }),
   ).toHaveCount(0)
+  await organizer.getByLabel('Кто не дарит').selectOption({ label: 'Аня' })
+  await organizer.getByLabel('Кому не дарит').selectOption({ label: 'Аня' })
+  const samePersonExclusionButton = organizer.getByRole('button', {
+    name: 'Исключить: Аня не дарит Аня',
+    exact: true,
+  })
+  await expect(samePersonExclusionButton).toBeVisible()
+  await samePersonExclusionButton.click()
+  const samePersonExclusionError = organizer.getByText('Выберите двух разных участников для исключения.', {
+    exact: true,
+  })
+  await expect(samePersonExclusionError).toHaveAttribute('role', 'alert')
+  await expect(samePersonExclusionError).toBeVisible()
+  await expect(organizer.getByText('Выберите двух разных участников', { exact: true })).toHaveCount(0)
   await organizer.getByLabel('Кто не дарит').selectOption({ label: 'Аня' })
   await organizer.getByLabel('Кому не дарит').selectOption({ label: 'Борис' })
   const createExclusion = organizer.getByRole('button', {

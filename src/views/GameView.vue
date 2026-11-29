@@ -427,7 +427,7 @@ function addExclusion() {
   const fromId = Number(exclusionFrom.value)
   const toId = Number(exclusionTo.value)
   if (!fromId || !toId || fromId === toId) {
-    setError('exclusion', 'Выберите двух разных участников')
+    setError('exclusion', 'Выберите двух разных участников для исключения.')
     return
   }
   exclusionFrom.value = ''
@@ -443,7 +443,7 @@ function setPair() {
   const fromId = Number(manualFrom.value)
   const toId = Number(manualTo.value)
   if (!fromId || !toId || fromId === toId) {
-    setError('pair', 'Выберите двух разных участников')
+    setError('pair', 'Выберите двух разных участников для ручной пары.')
     return
   }
   manualFrom.value = ''
