@@ -3203,6 +3203,23 @@ test('login clears recovery codes and logout starts a fresh anonymous session', 
   await expect(page.getByText('Сервер вернул неожиданный ответ', { exact: true })).toHaveCount(0)
   await expect(page.getByText('CSRF-токен недействителен', { exact: true })).toHaveCount(0)
 
+  const csrfPage = await context.newPage()
+  await csrfPage.goto('/new')
+  await csrfPage.route('**/api/games', (route) =>
+    route.fulfill({
+      status: 403,
+      json: { error: { message: 'Действие не удалось: обновите страницу и попробуйте снова.' } },
+    }),
+  )
+  await csrfPage.getByLabel('Название').fill(title)
+  await clickAddressedCreateGame(csrfPage, title)
+  const csrfAlert = csrfPage.getByRole('alert')
+  await expect(csrfAlert).toBeVisible()
+  await expect(csrfAlert).toHaveText('Действие не удалось: обновите страницу и попробуйте снова.', { exact: true })
+  await expect(csrfPage.getByText('CSRF-токен недействителен', { exact: true })).toHaveCount(0)
+  await csrfPage.unroute('**/api/games')
+  await csrfPage.close()
+
   await page.unroute('**/api/auth/login')
   await loginButton.click()
 
