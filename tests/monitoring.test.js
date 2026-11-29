@@ -84,6 +84,13 @@ function assertNoTechnicalMonitoringWords(entries) {
   }
 }
 
+function assertNoHealthTechnicalWords(payload) {
+  const text = JSON.stringify(payload)
+  for (const phrase of ['ok', 'uptime', 'checkedAt']) {
+    assert.equal(text.includes(phrase), false)
+  }
+}
+
 describe('Мониторинг', () => {
   it('переводит значения мониторинга и оставляет неизвестные без изменений', () => {
     assert.deepEqual(
@@ -304,14 +311,19 @@ describe('Мониторинг', () => {
   it('держит /api/health живым и отдаёт глубокую проверку', async () => {
     const response = await fetch(`${base}/health`)
     assert.equal(response.status, 200)
-    assert.deepEqual(await response.json(), { status: 'ok' })
+    const shallow = await response.json()
+    assert.deepEqual(shallow, { status: 'работает' })
+    assertNoHealthTechnicalWords(shallow)
 
     const deep = await fetch(`${base}/health?deep=1`)
     assert.equal(deep.status, 200)
     const payload = await deep.json()
-    assert.equal(payload.status, 'ok')
-    assert.equal(payload.database, 'ok')
-    assert.ok(payload.checkedAt)
+    assert.deepEqual(Object.keys(payload), ['status', 'база', 'времяРаботы', 'проверено'])
+    assert.equal(payload.status, 'работает')
+    assert.equal(payload.база, 'работает')
+    assert.ok(Number.isInteger(payload.времяРаботы))
+    assert.equal(new Date(payload.проверено).toISOString(), payload.проверено)
+    assertNoHealthTechnicalWords(payload)
   })
 
   it('сообщает о недоступности базы по-русски при сбое глубокой проверки', async () => {
@@ -327,6 +339,7 @@ describe('Мониторинг', () => {
       const payload = await response.json()
       assert.deepEqual(payload, { status: 'недоступно', database: 'недоступно' })
       assert.equal(JSON.stringify(payload).includes('error'), false)
+      assertNoHealthTechnicalWords(payload)
       assert.ok(
         recentErrors().some(
           (item) =>

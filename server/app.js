@@ -62,14 +62,14 @@ export function createApp() {
     }
     if (req.query.deep === '1') {
       res.json({
-        status: 'ok',
-        database: 'ok',
-        uptime: Math.round(process.uptime()),
-        checkedAt: new Date().toISOString(),
+        status: 'работает',
+        база: 'работает',
+        времяРаботы: Math.round(process.uptime()),
+        проверено: new Date().toISOString(),
       })
       return
     }
-    res.json({ status: 'ok' })
+    res.json({ status: 'работает' })
   })
 
   app.get('/api/message', (_req, res) => {
