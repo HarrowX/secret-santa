@@ -202,7 +202,7 @@ describe('E2E', () => {
 
     const myGames = await participant.request('GET', '/me/games')
     assert.equal(myGames.body.length, 1)
-    assert.equal(myGames.body[0].role, 'participant')
+    assert.equal(myGames.body[0].роль, 'participant')
 
     const beforeDraw = await participant.request('GET', '/me/exchanges')
     assert.equal(beforeDraw.body.length, 0)

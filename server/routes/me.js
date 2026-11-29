@@ -7,10 +7,9 @@ export const meRouter = Router()
 meRouter.get('/games', (req, res) => {
   if (!req.user) fail(401, 'Нужен активный вход')
 
-  res.json(
-    db
-      .prepare(
-        `
+  const games = db
+    .prepare(
+      `
         SELECT DISTINCT g.id, g.token, g.title, g.budget, g.exchange_date, g.rules, g.theme_id,
           CASE WHEN o.id IS NOT NULL THEN o.role ELSE 'participant' END AS role
         FROM games g
@@ -19,18 +18,29 @@ meRouter.get('/games', (req, res) => {
         WHERE o.id IS NOT NULL OR p.id IS NOT NULL
         ORDER BY g.id DESC
       `,
-      )
-      .all(req.user.id, req.user.id),
+    )
+    .all(req.user.id, req.user.id)
+
+  res.json(
+    games.map((game) => ({
+      номер: game.id,
+      кодИгры: game.token,
+      название: game.title,
+      бюджет: game.budget,
+      датаОбмена: game.exchange_date,
+      правила: game.rules,
+      тема: game.theme_id,
+      роль: game.role,
+    })),
   )
 })
 
 meRouter.get('/past-games', (req, res) => {
   if (!req.user) fail(401, 'Нужен активный вход')
 
-  res.json(
-    db
-      .prepare(
-        `
+  const pastGames = db
+    .prepare(
+      `
         SELECT DISTINCT g.id, g.token, g.title, g.exchange_date,
           COALESCE(p.identity_token, u.token, p.invite_token) AS identity_token
         FROM games g
@@ -39,8 +49,17 @@ meRouter.get('/past-games', (req, res) => {
         WHERE p.user_id = ?
         ORDER BY g.id DESC
       `,
-      )
-      .all(req.user.id),
+    )
+    .all(req.user.id)
+
+  res.json(
+    pastGames.map((game) => ({
+      номер: game.id,
+      кодИгры: game.token,
+      название: game.title,
+      датаОбмена: game.exchange_date,
+      кодУчастия: game.identity_token,
+    })),
   )
 })
 

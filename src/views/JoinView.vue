@@ -160,9 +160,9 @@ watch(
       await ensureSession()
       try {
         const past = await api.me.pastGames()
-        const found = past.find((item) => item.identity_token) ?? null
+        const found = past.find((item) => item.кодУчастия) ?? null
         pastIdentityGame.value = found
-        pastIdentityGameTitle.value = found?.title ?? ''
+        pastIdentityGameTitle.value = found?.название ?? ''
       } catch (requestError) {
         pastIdentityError.value = requestError.message
       }
@@ -224,7 +224,7 @@ async function accept() {
 function fillPastIdentity() {
   pastTokenError.value = ''
   if (pastIdentityGame.value) {
-    pastIdentityToken.value = pastIdentityGame.value.identity_token
+    pastIdentityToken.value = pastIdentityGame.value.кодУчастия
     return
   }
   pastTokenError.value =

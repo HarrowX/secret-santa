@@ -92,6 +92,8 @@ async function request(method, target, body, headers = {}) {
   if (response.status >= 400) assertApiErrorPayload(payload)
   if (response.ok && method === 'GET' && /^\/games\/[^/]+\/invite$/.test(target)) assertInvitePayload(payload)
   if (response.ok && method === 'GET' && /^\/invites\/[^/]+$/.test(target)) assertInviteCardPayload(payload)
+  if (response.ok && method === 'GET' && target === '/me/games') assertMyGamesPayload(payload)
+  if (response.ok && method === 'GET' && target === '/me/past-games') assertPastGamesPayload(payload)
   const sessionCookie = (response.headers.getSetCookie?.() ?? []).find((item) => item.startsWith('santa_session='))
   return {
     status: response.status,
@@ -174,6 +176,38 @@ function assertInviteCardPayload(payload) {
     'theme_id',
   ]) {
     assert.equal(text.includes(`"${key}"`), false)
+  }
+}
+
+function assertNoLegacyMeGameKeys(payload) {
+  const text = JSON.stringify(payload)
+  for (const key of ['id', 'token', 'title', 'exchange_date', 'theme_id', 'role', 'identity_token']) {
+    assert.equal(text.includes(`"${key}"`), false)
+  }
+}
+
+function assertMyGamesPayload(payload) {
+  assert.ok(Array.isArray(payload))
+  assertNoLegacyMeGameKeys(payload)
+  for (const game of payload) {
+    assert.deepEqual(Object.keys(game), [
+      'номер',
+      'кодИгры',
+      'название',
+      'бюджет',
+      'датаОбмена',
+      'правила',
+      'тема',
+      'роль',
+    ])
+  }
+}
+
+function assertPastGamesPayload(payload) {
+  assert.ok(Array.isArray(payload))
+  assertNoLegacyMeGameKeys(payload)
+  for (const game of payload) {
+    assert.deepEqual(Object.keys(game), ['номер', 'кодИгры', 'название', 'датаОбмена', 'кодУчастия'])
   }
 }
 
@@ -688,9 +722,9 @@ describe('API', () => {
     const myGames = await request('GET', '/me/games', undefined, headers)
     assert.equal(myGames.status, 200)
     assert.equal(myGames.body.length, 1)
-    assert.equal(myGames.body[0].title, 'Мой кабинет')
-    assert.equal(myGames.body[0].token, game.token)
-    assert.equal(myGames.body[0].role, 'participant')
+    assert.equal(myGames.body[0].название, 'Мой кабинет')
+    assert.equal(myGames.body[0].кодИгры, game.token)
+    assert.equal(myGames.body[0].роль, 'participant')
 
     const exchanges = await request('GET', '/me/exchanges', undefined, headers)
     assert.equal(exchanges.status, 200)
@@ -1147,10 +1181,10 @@ describe('API', () => {
     for (const person of people) {
       const pastGames = await request('GET', '/me/past-games', undefined, cookieHeader(person.session))
       assert.equal(pastGames.status, 200)
-      const previous = pastGames.body.find((item) => item.id === past.id)
-      assert.ok(previous?.identity_token)
-      const accepted = await join(current.id, person, previous.identity_token)
-      assert.equal(accepted.identity_token, previous.identity_token)
+      const previous = pastGames.body.find((item) => item.номер === past.id)
+      assert.ok(previous?.кодУчастия)
+      const accepted = await join(current.id, person, previous.кодУчастия)
+      assert.equal(accepted.identity_token, previous.кодУчастия)
     }
 
     const imported = await request(

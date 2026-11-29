@@ -2211,7 +2211,7 @@ test('past-game autofill button inserts the saved code into the questionnaire', 
   const savedCode = await participant.evaluate(async () => {
     const response = await fetch('/api/me/past-games', { credentials: 'include' })
     const games = await response.json()
-    const token = games.find((game) => game.identity_token)?.identity_token
+    const token = games.find((game) => game.кодУчастия)?.кодУчастия
     localStorage.setItem('santa-past-identity-token', token ?? '')
     return token
   })
@@ -2255,7 +2255,7 @@ test('past-game autofill button inserts the saved code into the questionnaire', 
     const games = await response.json()
     await route.fulfill({
       response,
-      json: games.map((game, index) => (index === 0 ? { ...game, title: '   ' } : game)),
+      json: games.map((game, index) => (index === 0 ? { ...game, название: '   ' } : game)),
     })
   })
   await blankPastTitlePage.goto(secondCommonPath)
@@ -2913,7 +2913,7 @@ test('my games copies an absolute game link from the cabinet', async ({ browser 
     await route.fulfill({
       response,
       json: gamesPayload.map((game, index) =>
-        index === 0 ? { ...game, title: '   ', budget: '', exchange_date: '' } : game,
+        index === 0 ? { ...game, название: '   ', бюджет: '', датаОбмена: '' } : game,
       ),
     })
   })
@@ -2944,7 +2944,7 @@ test('my games copies an absolute game link from the cabinet', async ({ browser 
     await route.fulfill({
       response,
       json: gamesPayload.map((game, index) =>
-        index === 0 ? { ...game, budget: '1500 ₽', exchange_date: '25 декабря' } : game,
+        index === 0 ? { ...game, бюджет: '1500 ₽', датаОбмена: '25 декабря' } : game,
       ),
     })
   })
@@ -2975,7 +2975,7 @@ test('my games copies an absolute game link from the cabinet', async ({ browser 
     const gamesPayload = await response.json()
     await route.fulfill({
       response,
-      json: gamesPayload.map((game, index) => (index === 0 ? { ...game, role: 'participant' } : game)),
+      json: gamesPayload.map((game, index) => (index === 0 ? { ...game, роль: 'participant' } : game)),
     })
   })
   await participantRolePage.goto('/my')
@@ -2992,7 +2992,7 @@ test('my games copies an absolute game link from the cabinet', async ({ browser 
     const gamesPayload = await response.json()
     await route.fulfill({
       response,
-      json: gamesPayload.map((game, index) => (index === 0 ? { ...game, role: 'future_role' } : game)),
+      json: gamesPayload.map((game, index) => (index === 0 ? { ...game, роль: 'future_role' } : game)),
     })
   })
   await futureRolePage.goto('/my')

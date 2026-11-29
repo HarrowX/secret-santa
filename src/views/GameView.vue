@@ -86,7 +86,7 @@ const drawButtonLabel = computed(() => {
 const selectedPastGame = computed(() => {
   if (!pastGameId.value) return null
   const pastId = Number(pastGameId.value)
-  return pastGames.value.find((game) => Number(game.id) === pastId)
+  return pastGames.value.find((game) => Number(game.номер) === pastId)
 })
 const selectedReminderNames = computed(() => {
   const selected = new Set(reminderRecipients.value.map(Number))
@@ -1134,8 +1134,8 @@ function saveTenant() {
             <span class="text-xs font-semibold uppercase tracking-widest opacity-60">Прошлая игра для импорта пар</span>
             <select v-model="pastGameId" class="rounded-xl border border-white/15 px-3 py-2 text-sm outline-none">
               <option value="" disabled>Выберите прошлую игру {{ addressedGameTitle(data.game?.title) }}</option>
-              <option v-for="game in pastGames" :key="game.id" :value="game.id">
-                {{ game.title }} · {{ game.exchange_date || 'без даты' }}
+              <option v-for="game in pastGames" :key="game.номер" :value="game.номер">
+                {{ game.название }} · {{ game.датаОбмена || 'без даты' }}
               </option>
             </select>
           </label>
@@ -1146,7 +1146,7 @@ function saveTenant() {
           >
             {{
               `Импортировать пары из игры: ${
-                selectedPastGame?.title?.trim() || `выберите прошлую игру ${addressedGameTitle(data.game?.title)}`
+                selectedPastGame?.название?.trim() || `выберите прошлую игру ${addressedGameTitle(data.game?.title)}`
               }`
             }}
           </button>

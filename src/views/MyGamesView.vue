@@ -50,17 +50,17 @@ function addressedGameSentence(title = '') {
 }
 
 function gameBudgetText(game) {
-  const addressed = addressedGameSentence(game.title)
+  const addressed = addressedGameSentence(game.название)
   return (
-    String(game?.budget || '').trim() ||
+    String(game?.бюджет || '').trim() ||
     `Бюджет ${addressed.charAt(0).toLowerCase()}${addressed.slice(1)} пока не задан.`
   )
 }
 
 function gameExchangeDateText(game) {
-  const addressed = addressedGameSentence(game.title)
+  const addressed = addressedGameSentence(game.название)
   return (
-    String(game?.exchange_date || '').trim() ||
+    String(game?.датаОбмена || '').trim() ||
     `Дата обмена ${addressed.charAt(0).toLowerCase()}${addressed.slice(1)} пока не задана.`
   )
 }
@@ -217,7 +217,7 @@ function copyCode(value) {
 }
 
 function gameUrl(game) {
-  return `${window.location.origin}/game/${game.token}`
+  return `${window.location.origin}/game/${game.кодИгры}`
 }
 
 function roleLabel(role, gameTitle) {
@@ -397,34 +397,34 @@ load()
         <div class="mt-3 grid gap-2 sm:grid-cols-2">
           <div
             v-for="game in games"
-            :key="game.id"
+            :key="game.номер"
             class="rounded-xl border border-white/15 bg-white/5 p-4 transition hover:bg-white/10"
           >
             <button
               type="button"
               class="flex w-full items-center justify-between gap-2 text-left"
-              @click="router.push(`/game/${game.token}`)"
+              @click="router.push(`/game/${game.кодИгры}`)"
             >
-              Открыть игру {{ game.title }}
+              Открыть игру {{ game.название }}
             </button>
-            <span class="text-xs opacity-60">{{ roleLabel(game.role, game.title) }}</span>
+            <span class="text-xs opacity-60">{{ roleLabel(game.роль, game.название) }}</span>
             <p class="mt-1 text-xs opacity-60">{{ gameBudgetText(game) }} · {{ gameExchangeDateText(game) }}</p>
             <button
-              v-if="game.token"
+              v-if="game.кодИгры"
               type="button"
               class="mt-2 text-xs underline opacity-70 transition hover:opacity-100"
-              @click="copyLink(gameUrl(game), game.id, game.title)"
+              @click="copyLink(gameUrl(game), game.номер, game.название)"
             >
-              Скопировать ссылку на игру {{ game.title }}
+              Скопировать ссылку на игру {{ game.название }}
             </button>
             <p
-              v-if="copyStatus[`link:${game.id}`]"
+              v-if="copyStatus[`link:${game.номер}`]"
               role="status"
               aria-live="polite"
               class="mt-1 text-xs"
-              :class="statusClass(copyStatus[`link:${game.id}`])"
+              :class="statusClass(copyStatus[`link:${game.номер}`])"
             >
-              {{ copyStatus[`link:${game.id}`] }}
+              {{ copyStatus[`link:${game.номер}`] }}
             </p>
           </div>
           <p v-if="!games.length" class="text-sm opacity-50">
