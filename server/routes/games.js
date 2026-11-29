@@ -560,7 +560,7 @@ gamesRouter.delete('/:id/participants/:participantId', (req, res) => {
 
   res.json({
     готово: true,
-    pairs: db.prepare('SELECT * FROM pairs WHERE game_id = ? ORDER BY from_id').all(id),
+    пары: db.prepare('SELECT * FROM pairs WHERE game_id = ? ORDER BY from_id').all(id),
   })
 })
 

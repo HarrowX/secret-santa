@@ -376,7 +376,8 @@ describe('API', () => {
 
     const removed = await request('DELETE', `/games/${game.token}/participants/${joined.body.participant.id}`)
     assert.equal(removed.status, 200)
-    assertGameSuccessPayload(removed.body, ['готово', 'pairs'])
+    assertGameSuccessPayload(removed.body, ['готово', 'пары'])
+    assert.equal(JSON.stringify(removed.body).includes('"pairs"'), false)
     const afterRemoval = await request('GET', `/games/${game.token}`)
     assert.ok(!afterRemoval.body.participants.some((person) => person.id === joined.body.participant.id))
   })
@@ -717,9 +718,10 @@ describe('API', () => {
     const removedPerson = drawn.body[0].from_id
     const removed = await request('DELETE', `/games/${game.token}/participants/${removedPerson}`)
     assert.equal(removed.status, 200)
-    assertGameSuccessPayload(removed.body, ['готово', 'pairs'])
-    assert.equal(removed.body.pairs.length, 2)
-    assert.ok(removed.body.pairs.every((pair) => pair.from_id !== removedPerson && pair.to_id !== removedPerson))
+    assertGameSuccessPayload(removed.body, ['готово', 'пары'])
+    assert.equal(JSON.stringify(removed.body).includes('"pairs"'), false)
+    assert.equal(removed.body.пары.length, 2)
+    assert.ok(removed.body.пары.every((pair) => pair.from_id !== removedPerson && pair.to_id !== removedPerson))
 
     const missing = await request('DELETE', `/games/${game.token}/participants/${removedPerson}`)
     assert.equal(missing.status, 404)
