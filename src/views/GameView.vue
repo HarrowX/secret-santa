@@ -1053,7 +1053,9 @@ function saveTenant() {
             :disabled="busy || !questionTitle.trim() || questionCount >= MAX_QUESTIONS"
           >
             {{
-              questionTitle.trim() ? `Добавить вопрос: ${questionTitle.trim()}` : 'Добавить вопрос: введите название'
+              questionTitle.trim()
+                ? `Добавить вопрос: ${questionTitle.trim()}`
+                : `Добавить вопрос: введите название ${addressedGameTitle(data?.game?.title)}`
             }}
           </button>
           <p v-if="errors.question" role="alert" class="text-sm text-rose-300 sm:col-span-6">{{ errors.question }}</p>

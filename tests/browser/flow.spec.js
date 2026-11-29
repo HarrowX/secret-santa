@@ -2044,6 +2044,24 @@ test('organizer and anonymous participants complete the game in the browser', as
       await expect(scope.getByRole('button', { name: label, exact: true })).toHaveCount(0)
     }
   }
+  const blankAddQuestionLabel = 'Добавить вопрос: введите название в этой игре'
+  const blankAddQuestionButton = blankGameTitleLabelsPage.getByRole('button', {
+    name: blankAddQuestionLabel,
+    exact: true,
+  })
+  await expect(blankAddQuestionButton).toBeVisible()
+  await expect(blankAddQuestionButton).toBeDisabled()
+  await expect(blankAddQuestionButton).toHaveText(blankAddQuestionLabel)
+  await expect(blankAddQuestionButton).not.toHaveAttribute('aria-label')
+  await expect(
+    blankGameTitleLabelsPage.getByRole('button', { name: 'Добавить вопрос: введите название', exact: true }),
+  ).toHaveCount(0)
+  await expect(
+    blankGameTitleLabelsPage.getByRole('button', {
+      name: 'Добавить вопрос: введите название в игре «эта игра»',
+      exact: true,
+    }),
+  ).toHaveCount(0)
   await blankGameTitleLabelsPage.close()
 
   await organizerContext.close()
@@ -3381,7 +3399,19 @@ test('organizer creates a choice question through the game form', async ({ brows
   await expect(organizer.getByLabel('Название вопроса')).not.toHaveAttribute('aria-label')
   await expect(organizer.getByLabel('Подсказка')).not.toHaveAttribute('aria-label')
   await expect(organizer.getByLabel('Тип вопроса')).not.toHaveAttribute('aria-label')
-  await expect(organizer.getByRole('button', { name: 'Добавить вопрос: введите название', exact: true })).toBeVisible()
+  const emptyAddQuestionLabel = 'Добавить вопрос: введите название в игре «Игра с вариантами вопроса»'
+  const emptyAddQuestionButton = organizer.getByRole('button', { name: emptyAddQuestionLabel, exact: true })
+  await expect(emptyAddQuestionButton).toBeVisible()
+  await expect(emptyAddQuestionButton).toBeDisabled()
+  await expect(emptyAddQuestionButton).toHaveText(emptyAddQuestionLabel)
+  await expect(emptyAddQuestionButton).not.toHaveAttribute('aria-label')
+  await expect(organizer.getByRole('button', { name: 'Добавить вопрос: введите название', exact: true })).toHaveCount(0)
+  await expect(
+    organizer.getByRole('button', {
+      name: 'Добавить вопрос: введите название в игре «эта игра»',
+      exact: true,
+    }),
+  ).toHaveCount(0)
   await expect(organizer.getByRole('button', { name: 'Добавить вопрос', exact: true })).toHaveCount(0)
   await organizer.getByLabel('Название вопроса').fill('Любимый цвет')
   await expect(organizer.getByRole('button', { name: 'Добавить вопрос: Любимый цвет', exact: true })).toBeVisible()
