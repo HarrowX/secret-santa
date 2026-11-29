@@ -568,7 +568,7 @@ gamesRouter.get('/:id/invite', (req, res) => {
   const id = loadManagedGame(req)
   const game = getGame(id)
   res.json({
-    commonUrl: publicLink(req, `/game/${game.token}`),
+    общаяСсылка: publicLink(req, `/game/${game.token}`),
     participants: db
       .prepare('SELECT id, name, invite_token, filled FROM participants WHERE game_id = ? ORDER BY id')
       .all(id)

@@ -90,6 +90,7 @@ async function request(method, target, body, headers = {}) {
   saveCookies(response, noCookies)
   const payload = await response.json().catch(() => null)
   if (response.status >= 400) assertApiErrorPayload(payload)
+  if (response.ok && method === 'GET' && /^\/games\/[^/]+\/invite$/.test(target)) assertInvitePayload(payload)
   const sessionCookie = (response.headers.getSetCookie?.() ?? []).find((item) => item.startsWith('santa_session='))
   return {
     status: response.status,
@@ -123,6 +124,12 @@ function assertGameSuccessPayload(payload, expectedKeys) {
   assert.ok(payload && typeof payload === 'object')
   assert.deepEqual(Object.keys(payload), expectedKeys)
   assert.equal(JSON.stringify(payload).includes('"ok"'), false)
+}
+
+function assertInvitePayload(payload) {
+  assert.ok(payload && typeof payload === 'object')
+  assert.deepEqual(Object.keys(payload), ['общаяСсылка', 'participants'])
+  assert.equal(JSON.stringify(payload).includes('"commonUrl"'), false)
 }
 
 async function createGame(title = 'Тестовая игра', headers = {}) {
@@ -303,7 +310,7 @@ describe('API', () => {
 
     const invite = await request('GET', `/games/${game.token}/invite`)
     assert.equal(invite.status, 200)
-    assert.ok(invite.body.commonUrl.endsWith(`/game/${game.token}`))
+    assert.ok(invite.body.общаяСсылка.endsWith(`/game/${game.token}`))
     assert.equal(invite.body.participants.length, 3)
     assert.ok(invite.body.participants.every((person) => person.url.includes('/join/')))
 
@@ -371,7 +378,7 @@ describe('API', () => {
 
     const invite = await request('GET', `/games/${game.token}/invite`)
     assert.equal(invite.status, 200)
-    assert.ok(invite.body.commonUrl.endsWith(`/game/${game.token}`))
+    assert.ok(invite.body.общаяСсылка.endsWith(`/game/${game.token}`))
     assert.ok(invite.body.participants.some((person) => person.id === joined.body.participant.id))
 
     const removed = await request('DELETE', `/games/${game.token}/participants/${joined.body.participant.id}`)
@@ -665,7 +672,7 @@ describe('API', () => {
     try {
       const invite = await request('GET', `/games/${game.token}/invite`)
       assert.equal(invite.status, 200)
-      assert.ok(invite.body.commonUrl.startsWith(`/game/${game.token}`))
+      assert.ok(invite.body.общаяСсылка.startsWith(`/game/${game.token}`))
       assert.ok(invite.body.participants.every((person) => person.url.startsWith('/join/')))
     } finally {
       process.env.DOMAIN = original
@@ -677,7 +684,7 @@ describe('API', () => {
     process.env.DOMAIN_NAME = 'santa.local'
     try {
       const invite = await request('GET', `/games/${game.token}/invite`)
-      assert.equal(invite.body.commonUrl, `http://santa.local:5173/game/${game.token}`)
+      assert.equal(invite.body.общаяСсылка, `http://santa.local:5173/game/${game.token}`)
     } finally {
       if (originalAppUrl === undefined) delete process.env.APP_URL
       else process.env.APP_URL = originalAppUrl
@@ -688,7 +695,7 @@ describe('API', () => {
     process.env.APP_URL = 'http://localhost:5173'
     try {
       const invite = await request('GET', `/games/${game.token}/invite`)
-      assert.equal(invite.body.commonUrl, `http://localhost:5173/game/${game.token}`)
+      assert.equal(invite.body.общаяСсылка, `http://localhost:5173/game/${game.token}`)
       assert.ok(invite.body.participants.every((person) => person.url.startsWith('http://localhost:5173/join/')))
     } finally {
       if (originalAppUrl === undefined) delete process.env.APP_URL
@@ -700,7 +707,7 @@ describe('API', () => {
     process.env.DOMAIN_NAME = 'localhost:5173'
     try {
       const invite = await request('GET', `/games/${game.token}/invite`)
-      assert.equal(invite.body.commonUrl, `http://localhost:5173/game/${game.token}`)
+      assert.equal(invite.body.общаяСсылка, `http://localhost:5173/game/${game.token}`)
     } finally {
       if (originalDomainNameFallback === undefined) delete process.env.DOMAIN_NAME
       else process.env.DOMAIN_NAME = originalDomainNameFallback
