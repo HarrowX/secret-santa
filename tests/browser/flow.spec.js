@@ -222,13 +222,21 @@ async function expectLogoutButton(scope, email) {
 }
 
 async function expectAddressedCreateGame(scope, title) {
-  const label = `Создать игру: ${title.trim() || 'укажите название'}`
+  const emptyLabel = 'Создать игру: сначала введите название'
+  const label = title.trim() ? `Создать игру: ${title.trim()}` : emptyLabel
   const main = scope.getByRole('main')
   const button = main.getByRole('button', { name: label, exact: true })
   await expect(button).toBeVisible()
   await expect(button).toHaveText(label)
   await expect(button).not.toHaveAttribute('aria-label')
   await expect(main.getByRole('button', { name: 'Создать игру', exact: true })).toHaveCount(0)
+  await expect(main.getByRole('button', { name: 'Создать игру: укажите название', exact: true })).toHaveCount(0)
+  await expect(main.getByRole('button', { name: 'Создаём игру: укажите название…', exact: true })).toHaveCount(0)
+  if (title.trim()) {
+    await expect(button).toBeEnabled()
+  } else {
+    await expect(button).toBeDisabled()
+  }
   return button
 }
 
