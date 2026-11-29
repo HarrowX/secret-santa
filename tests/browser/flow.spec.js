@@ -3096,8 +3096,16 @@ test('login clears recovery codes and logout starts a fresh anonymous session', 
   const oldCodes = (await codes.locator('code').allInnerTexts()).map((value) => value.trim())
   expect(oldCodes[0]).toMatch(/^[0-9A-F]{32}$/)
   await expect(page.getByRole('button', { name: `Открыть игру ${title}` })).toBeVisible()
-  await expectAuthButton(page, 'Зарегистрироваться: укажите почту')
-  await expectAuthButton(page, 'Войти: укажите почту')
+  await expectAuthButton(page, 'Зарегистрироваться: сначала введите почту')
+  await expectAuthButton(page, 'Войти: сначала введите почту')
+  for (const oldLabel of [
+    'Зарегистрироваться: укажите почту',
+    'Создаём аккаунт: укажите почту',
+    'Войти: укажите почту',
+    'Входим: укажите почту',
+  ]) {
+    await expect(page.getByRole('button', { name: oldLabel, exact: true })).toHaveCount(0)
+  }
 
   await page.getByLabel('Email').fill(email)
   await page.getByLabel('Пароль').fill(password)
