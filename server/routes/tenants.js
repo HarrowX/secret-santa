@@ -60,7 +60,7 @@ tenantsRouter.get('/:slug', (req, res) => {
 
 tenantsRouter.use((error, _req, res, next) => {
   if (error instanceof HttpError) {
-    res.status(error.status).json({ error: { message: error.message } })
+    res.status(error.status).json({ ошибка: error.message })
     return
   }
   next(error)

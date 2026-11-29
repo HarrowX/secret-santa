@@ -55,7 +55,7 @@ async function request(path, options = {}) {
 
   if (!response.ok) {
     const text = raw.trim().startsWith('<') ? '' : raw.trim().slice(0, 300)
-    const message = payload?.error?.message || payload?.message || text
+    const message = payload?.ошибка || text
     throw new ApiError(response.status, message || 'Не удалось выполнить действие. Попробуйте ещё раз.')
   }
   if (raw && payload === null) throw new ApiError(response.status, 'Не удалось выполнить действие. Попробуйте ещё раз.')

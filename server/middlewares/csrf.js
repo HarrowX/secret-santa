@@ -30,7 +30,7 @@ export function csrfMiddleware(req, res, next) {
   const unsafe = !['GET', 'HEAD', 'OPTIONS'].includes(req.method)
   const sessionToken = readCookie(req.headers.cookie, SESSION_COOKIE)
   if (unsafe && (sessionToken || hasParticipantToken(req)) && !tokensEqual(req.get('x-csrf-token'), token)) {
-    res.status(403).json({ error: { message: 'Действие не удалось: обновите страницу и попробуйте снова.' } })
+    res.status(403).json({ ошибка: 'Действие не удалось: обновите страницу и попробуйте снова.' })
     return
   }
 

@@ -25,7 +25,7 @@ export function rateLimit({ windowMs = 60_000, max = 10, name = 'rate', key } = 
       cleanup.run()
       const row = increment.get(cacheKey, windowStart)
       if (row.count > max) {
-        res.status(429).json({ error: { message: 'Слишком много запросов' } })
+        res.status(429).json({ ошибка: 'Слишком много запросов' })
         return
       }
       next()

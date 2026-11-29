@@ -103,13 +103,13 @@ export function createApp() {
 
   app.use((error, req, res, _next) => {
     if (error instanceof HttpError) {
-      res.status(error.status).json({ error: { message: error.message } })
+      res.status(error.status).json({ ошибка: error.message })
       return
     }
     const pathname = req.originalUrl.split('?')[0]
     recordError({ type: localizeMonitoringType('request_failed'), path: pathname, name: 'Ошибка запроса' })
     console.log(JSON.stringify({ уровень: 'ошибка', сообщение: 'ошибка запроса', путь: pathname }))
-    res.status(500).json({ error: { message: 'Не удалось выполнить действие. Попробуйте ещё раз.' } })
+    res.status(500).json({ ошибка: 'Не удалось выполнить действие. Попробуйте ещё раз.' })
   })
 
   if (process.env.NODE_ENV === 'production') {

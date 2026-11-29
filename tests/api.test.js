@@ -89,6 +89,7 @@ async function request(method, target, body, headers = {}) {
   })
   saveCookies(response, noCookies)
   const payload = await response.json().catch(() => null)
+  if (response.status >= 400) assertApiErrorPayload(payload)
   const sessionCookie = (response.headers.getSetCookie?.() ?? []).find((item) => item.startsWith('santa_session='))
   return {
     status: response.status,
@@ -99,6 +100,14 @@ async function request(method, target, body, headers = {}) {
 
 function cookieHeader(response) {
   return response.cookie ? { Cookie: response.cookie } : {}
+}
+
+function assertApiErrorPayload(payload) {
+  assert.ok(payload && typeof payload === 'object')
+  assert.deepEqual(Object.keys(payload), ['ошибка'])
+  const text = JSON.stringify(payload)
+  assert.equal(text.includes('"error"'), false)
+  assert.equal(text.includes('"message"'), false)
 }
 
 async function createGame(title = 'Тестовая игра', headers = {}) {
@@ -147,8 +156,9 @@ describe('API', () => {
     })
     assert.equal(response.status, 500)
     const body = await response.json()
-    assert.deepEqual(body, { error: { message: 'Не удалось выполнить действие. Попробуйте ещё раз.' } })
-    assert.equal(body.error.message.includes('Внутренняя ошибка сервера'), false)
+    assert.deepEqual(body, { ошибка: 'Не удалось выполнить действие. Попробуйте ещё раз.' })
+    assertApiErrorPayload(body)
+    assert.equal(body.ошибка.includes('Внутренняя ошибка сервера'), false)
   })
 
   it('отдаёт все темы оформления из базы', async () => {
@@ -213,9 +223,9 @@ describe('API', () => {
   it('возвращает ошибку валидации в едином формате', async () => {
     const response = await request('POST', '/games', { title: '   ' })
     assert.equal(response.status, 400)
-    assert.equal(response.body.error.message, 'Неверные данные: проверьте поля и попробуйте снова.')
+    assert.equal(response.body.ошибка, 'Неверные данные: проверьте поля и попробуйте снова.')
     for (const phrase of ['Too', 'Invalid', 'Required', 'expected']) {
-      assert.equal(response.body.error.message.includes(phrase), false)
+      assert.equal(response.body.ошибка.includes(phrase), false)
     }
   })
 
@@ -470,7 +480,7 @@ describe('API', () => {
       { 'x-test-no-cookies': true },
     )
     assert.equal(duplicate.status, 409)
-    assert.equal(duplicate.body.error.message, 'Эта почта уже занята')
+    assert.equal(duplicate.body.ошибка, 'Эта почта уже занята')
 
     await request('POST', '/auth/logout', {}, cookieHeader(registered))
     const afterLogout = await request('GET', '/auth/session', undefined, cookieHeader(registered))
@@ -481,7 +491,7 @@ describe('API', () => {
       password: 'wrongpass',
     })
     assert.equal(wrong.status, 401)
-    assert.equal(wrong.body.error.message, 'Неверная почта или пароль')
+    assert.equal(wrong.body.ошибка, 'Неверная почта или пароль')
 
     const loggedIn = await request('POST', '/auth/login', {
       email: 'santa@example.com',
@@ -718,7 +728,7 @@ describe('API', () => {
       { 'x-invite-token': people[0].invite_token, 'x-test-no-cookies': true },
     )
     assert.equal(missing.status, 400)
-    assert.match(missing.body.error.message, /обязателен/)
+    assert.match(missing.body.ошибка, /обязателен/)
 
     const invalid = await request(
       'PUT',
@@ -729,7 +739,7 @@ describe('API', () => {
       { 'x-invite-token': people[0].invite_token, 'x-test-no-cookies': true },
     )
     assert.equal(invalid.status, 400)
-    assert.match(invalid.body.error.message, /требует число/)
+    assert.match(invalid.body.ошибка, /требует число/)
 
     const saved = await request(
       'PUT',
@@ -771,7 +781,7 @@ describe('API', () => {
     }
     const limit = await request('POST', `/games/${game.token}/questions`, { title: 'Одиннадцатый' }, headers)
     assert.equal(limit.status, 400)
-    assert.equal(limit.body.error.message, `Можно добавить не больше ${MAX_QUESTIONS} вопросов`)
+    assert.equal(limit.body.ошибка, `Можно добавить не больше ${MAX_QUESTIONS} вопросов`)
   })
 
   it('понимает старые вопросы с выбором, где варианты лежат в подсказке', async () => {
@@ -865,7 +875,7 @@ describe('API', () => {
     assert.equal(third.status, 201)
     const fourth = await request('POST', `/games/${game.token}/organizers/invite`, undefined, cookieHeader(owner))
     assert.equal(fourth.status, 409)
-    assert.equal(fourth.body.error.message, `Максимум ${MAX_ORGANIZERS_WORD} организатора`)
+    assert.equal(fourth.body.ошибка, `Максимум ${MAX_ORGANIZERS_WORD} организатора`)
 
     const firstRemoval = await request(
       'DELETE',
@@ -1088,7 +1098,7 @@ describe('API', () => {
       cookieHeader(owner),
     )
     assert.equal(duplicate.status, 409)
-    assert.match(duplicate.body.error.message, /уже отправлено/)
+    assert.match(duplicate.body.ошибка, /уже отправлено/)
 
     const reminders = await request('GET', `/games/${game.token}/reminders`, undefined, cookieHeader(owner))
     assert.equal(reminders.body.length, 2)
@@ -1114,7 +1124,7 @@ describe('API', () => {
       cookieHeader(outsider),
     )
     assert.equal(denied.status, 403)
-    assert.match(denied.body.error.message, /организатор|доступ/i)
+    assert.match(denied.body.ошибка, /организатор|доступ/i)
 
     const anonymous = await request('POST', `/games/${game.token}/participants`, {
       name: 'Без сессии',
@@ -1247,7 +1257,7 @@ describe('API', () => {
       },
     )
     assert.equal(rejected.status, 403)
-    assert.equal(rejected.body.error.message, 'Действие не удалось: обновите страницу и попробуйте снова.')
+    assert.equal(rejected.body.ошибка, 'Действие не удалось: обновите страницу и попробуйте снова.')
 
     const allowed = await createGame('С токеном')
     assert.ok(allowed.id)

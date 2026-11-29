@@ -335,7 +335,7 @@ test('organizer and anonymous participants complete the game in the browser', as
   await expectAddressedCreateGame(organizer, '')
   await organizer.getByLabel('Название').fill('Браузерная игра')
   await organizer.route('**/api/games', (route) =>
-    route.fulfill({ status: 400, json: { error: { message: 'Неверные данные: проверьте поля и попробуйте снова.' } } }),
+    route.fulfill({ status: 400, json: { ошибка: 'Неверные данные: проверьте поля и попробуйте снова.' } }),
   )
   await clickAddressedCreateGame(organizer, 'Браузерная игра')
   const validationAlert = organizer.getByRole('alert')
@@ -3172,7 +3172,7 @@ test('login clears recovery codes and logout starts a fresh anonymous session', 
   }
   const authAlert = page.getByRole('alert')
   await page.route('**/api/auth/register', (route) =>
-    route.fulfill({ status: 409, json: { error: { message: 'Эта почта уже занята' } } }),
+    route.fulfill({ status: 409, json: { ошибка: 'Эта почта уже занята' } }),
   )
   await registerButton.click()
   await expect(authAlert).toBeVisible()
@@ -3180,7 +3180,7 @@ test('login clears recovery codes and logout starts a fresh anonymous session', 
 
   await page.unroute('**/api/auth/register')
   await page.route('**/api/auth/login', (route) =>
-    route.fulfill({ status: 401, json: { error: { message: 'Неверная почта или пароль' } } }),
+    route.fulfill({ status: 401, json: { ошибка: 'Неверная почта или пароль' } }),
   )
   await loginButton.click()
   await expect(authAlert).toBeVisible()
@@ -3197,7 +3197,7 @@ test('login clears recovery codes and logout starts a fresh anonymous session', 
 
   await page.unroute('**/api/auth/login')
   await page.route('**/api/auth/login', (route) =>
-    route.fulfill({ status: 500, json: { error: { message: 'Не удалось выполнить действие. Попробуйте ещё раз.' } } }),
+    route.fulfill({ status: 500, json: { ошибка: 'Не удалось выполнить действие. Попробуйте ещё раз.' } }),
   )
   await loginButton.click()
   await expect(authAlert).toBeVisible()
@@ -3217,7 +3217,7 @@ test('login clears recovery codes and logout starts a fresh anonymous session', 
   await csrfPage.route('**/api/games', (route) =>
     route.fulfill({
       status: 403,
-      json: { error: { message: 'Действие не удалось: обновите страницу и попробуйте снова.' } },
+      json: { ошибка: 'Действие не удалось: обновите страницу и попробуйте снова.' },
     }),
   )
   await csrfPage.getByLabel('Название').fill(title)
@@ -4205,7 +4205,7 @@ test('landing declines the theme count in Russian', async ({ browser }) => {
     {
       name: '500',
       route: (route) =>
-        route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ error: 'boom' }) }),
+        route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ ошибка: 'boom' }) }),
     },
   ]) {
     await page.route('**/api/themes', failThemes.route)
