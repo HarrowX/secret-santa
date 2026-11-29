@@ -68,7 +68,10 @@ export const api = {
     createSession: () => request('/auth/session', { method: 'POST' }),
     register: (body) => request('/auth/register', { method: 'POST', body: JSON.stringify(body) }),
     login: (body) => request('/auth/login', { method: 'POST', body: JSON.stringify(body) }),
-    recover: (code) => request('/auth/recovery', { method: 'POST', body: JSON.stringify({ code }) }),
+    recover: async (code) => {
+      const response = await request('/auth/recovery', { method: 'POST', body: JSON.stringify({ code }) })
+      return { user: response.пользователь, recoveryCodes: response.кодыВосстановления }
+    },
     setEmail: (email) => request('/auth/email', { method: 'PATCH', body: JSON.stringify({ email }) }),
     logout: () => request('/auth/logout', { method: 'POST' }),
   },
@@ -264,12 +267,12 @@ export function clearRecoveryCodes() {
 
 export async function ensureSession() {
   const session = await api.auth.session()
-  if (session.user) {
-    const anonymous = !session.user.email && !session.user.has_password
+  if (session.пользователь) {
+    const anonymous = !session.пользователь.email && !session.пользователь.has_password
     if (!anonymous) clearRecoveryCodes()
-    return { user: session.user, recoveryCodes: anonymous ? readRecoveryCodes() : [] }
+    return { user: session.пользователь, recoveryCodes: anonymous ? readRecoveryCodes() : [] }
   }
   const created = await api.auth.createSession()
-  saveRecoveryCodes(created.recoveryCodes)
-  return { user: created.user, recoveryCodes: created.recoveryCodes }
+  saveRecoveryCodes(created.кодыВосстановления)
+  return { user: created.пользователь, recoveryCodes: created.кодыВосстановления }
 }

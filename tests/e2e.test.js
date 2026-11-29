@@ -35,6 +35,15 @@ after(() => {
   fs.rmSync(tmp, { recursive: true, force: true })
 })
 
+function assertAuthSuccessPayload(payload, expectedKeys) {
+  assert.ok(payload && typeof payload === 'object')
+  assert.deepEqual(Object.keys(payload), expectedKeys)
+  const text = JSON.stringify(payload)
+  for (const key of ['user', 'recoveryCodes', 'csrfToken', 'ok']) {
+    assert.equal(text.includes(`"${key}"`), false)
+  }
+}
+
 function createClient() {
   const cookies = new Map()
 
@@ -80,6 +89,7 @@ describe('E2E', () => {
 
     const session = await organizer.request('POST', '/auth/session', {})
     assert.equal(session.status, 201)
+    assertAuthSuccessPayload(session.body, ['пользователь', 'кодыВосстановления', 'ключЗащиты'])
 
     const created = await organizer.request('POST', '/games', {
       title: 'Е2E организатор',
@@ -109,12 +119,13 @@ describe('E2E', () => {
 
     const inviteeSession = await invitee.request('POST', '/auth/session', {})
     assert.equal(inviteeSession.status, 201)
+    assertAuthSuccessPayload(inviteeSession.body, ['пользователь', 'кодыВосстановления', 'ключЗащиты'])
     const accepted = await invitee.request('POST', `/invites/${anya.invite_token}/accept`, {
       wishlist: 'Книги',
       address: 'Москва',
     })
     assert.equal(accepted.status, 200)
-    assert.equal(accepted.body.participant.user_id, inviteeSession.body.user.id)
+    assert.equal(accepted.body.participant.user_id, inviteeSession.body.пользователь.id)
 
     const answers = await invitee.request(
       'PUT',
@@ -160,6 +171,7 @@ describe('E2E', () => {
 
     const session = await organizer.request('POST', '/auth/session', {})
     assert.equal(session.status, 201)
+    assertAuthSuccessPayload(session.body, ['пользователь', 'кодыВосстановления', 'ключЗащиты'])
     const created = await organizer.request('POST', '/games', {
       title: 'Е2E участник',
       themeId: 'sakura',
@@ -177,6 +189,7 @@ describe('E2E', () => {
 
     const participantSession = await participant.request('POST', '/auth/session', {})
     assert.equal(participantSession.status, 201)
+    assertAuthSuccessPayload(participantSession.body, ['пользователь', 'кодыВосстановления', 'ключЗащиты'])
     const accepted = await participant.request('POST', `/invites/${anya.invite_token}/accept`, {
       email: 'anya@example.test',
       wishlist: 'Настолки',
@@ -225,7 +238,8 @@ describe('E2E', () => {
 
     const session = await organizer.request('POST', '/auth/session', {})
     assert.equal(session.status, 201)
-    assert.equal(session.body.user.email, null)
+    assertAuthSuccessPayload(session.body, ['пользователь', 'кодыВосстановления', 'ключЗащиты'])
+    assert.equal(session.body.пользователь.email, null)
 
     const created = await organizer.request('POST', '/games', { title: 'Анонимный цикл', themeId: 'winter' })
     assert.equal(created.status, 201)

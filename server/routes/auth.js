@@ -24,7 +24,7 @@ function userByEmail(email) {
 }
 
 authRouter.get('/session', (req, res) => {
-  res.json({ user: req.user ?? null, csrfToken: req.csrfToken })
+  res.json({ пользователь: req.user ?? null, ключЗащиты: req.csrfToken })
 })
 
 authRouter.post('/session', (req, res) => {
@@ -40,7 +40,7 @@ authRouter.post('/session', (req, res) => {
     createSession(userId, res)
   })()
 
-  res.status(201).json({ user: publicUser(user), recoveryCodes, csrfToken: req.csrfToken })
+  res.status(201).json({ пользователь: publicUser(user), кодыВосстановления: recoveryCodes, ключЗащиты: req.csrfToken })
 })
 
 authRouter.post('/register', validateBody(schemas.credentials), (req, res) => {
@@ -58,7 +58,7 @@ authRouter.post('/register', validateBody(schemas.credentials), (req, res) => {
       if (String(error.message).includes('UNIQUE')) fail(409, 'Эта почта уже занята')
       throw error
     }
-    res.json({ user: publicUser(userById(req.user.id)) })
+    res.json({ пользователь: publicUser(userById(req.user.id)) })
     return
   }
 
@@ -78,7 +78,7 @@ authRouter.post('/register', validateBody(schemas.credentials), (req, res) => {
     throw error
   }
 
-  res.status(201).json({ user: publicUser(user) })
+  res.status(201).json({ пользователь: publicUser(user) })
 })
 
 authRouter.post('/login', validateBody(schemas.credentials), (req, res) => {
@@ -88,7 +88,7 @@ authRouter.post('/login', validateBody(schemas.credentials), (req, res) => {
     fail(401, 'Неверная почта или пароль')
   }
   createSession(user.id, res)
-  res.json({ user: publicUser(user) })
+  res.json({ пользователь: publicUser(user) })
 })
 
 authRouter.post('/recovery', validateBody(schemas.recovery), (req, res) => {
@@ -114,8 +114,8 @@ authRouter.post('/recovery', validateBody(schemas.recovery), (req, res) => {
   })()
 
   res.json({
-    user: publicUser({ id: row.user_id, token: row.token, email: row.email, created_at: row.created_at }),
-    recoveryCodes,
+    пользователь: publicUser({ id: row.user_id, token: row.token, email: row.email, created_at: row.created_at }),
+    кодыВосстановления: recoveryCodes,
   })
 })
 
@@ -130,14 +130,14 @@ authRouter.patch('/email', validateBody(schemas.email), (req, res) => {
     throw error
   }
 
-  res.json({ user: publicUser(userById(req.user.id)) })
+  res.json({ пользователь: publicUser(userById(req.user.id)) })
 })
 
 authRouter.post('/logout', (req, res) => {
   const token = readCookie(req.headers.cookie, SESSION_COOKIE)
   if (token) db.prepare('DELETE FROM sessions WHERE token_hash = ?').run(hashToken(token))
   res.clearCookie(SESSION_COOKIE, { path: '/' })
-  res.json({ ok: true })
+  res.json({ готово: true })
 })
 
 authRouter.use((error, _req, res, next) => {

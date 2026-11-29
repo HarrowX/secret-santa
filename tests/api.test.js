@@ -110,6 +110,15 @@ function assertApiErrorPayload(payload) {
   assert.equal(text.includes('"message"'), false)
 }
 
+function assertAuthSuccessPayload(payload, expectedKeys) {
+  assert.ok(payload && typeof payload === 'object')
+  assert.deepEqual(Object.keys(payload), expectedKeys)
+  const text = JSON.stringify(payload)
+  for (const key of ['user', 'recoveryCodes', 'csrfToken', 'ok']) {
+    assert.equal(text.includes(`"${key}"`), false)
+  }
+}
+
 async function createGame(title = 'Тестовая игра', headers = {}) {
   const merged = mergedCookies(headers)
   let authHeaders = headers
@@ -262,7 +271,7 @@ describe('API', () => {
       cookieHeader(session),
     )
     assert.equal(accepted.status, 200)
-    assert.equal(accepted.body.participant.user_id, session.body.user.id)
+    assert.equal(accepted.body.participant.user_id, session.body.пользователь.id)
     assert.equal(accepted.body.participant.wishlist, 'Книги и настолки')
     assert.equal(accepted.body.participant.notes, 'Только не сладости')
     assert.equal(accepted.body.participant.filled, 1)
@@ -458,6 +467,7 @@ describe('API', () => {
 
   it('регистрирует пользователя по email и паролю и позволяет войти', async () => {
     const anonymous = await request('POST', '/auth/session', {})
+    assertAuthSuccessPayload(anonymous.body, ['пользователь', 'кодыВосстановления', 'ключЗащиты'])
     const registered = await request(
       'POST',
       '/auth/register',
@@ -465,12 +475,14 @@ describe('API', () => {
       cookieHeader(anonymous),
     )
     assert.equal(registered.status, 200)
-    assert.equal(registered.body.user.id, anonymous.body.user.id)
-    assert.equal(registered.body.user.email, 'santa@example.com')
-    assert.equal(registered.body.user.has_password, true)
-    assert.equal(registered.body.recoveryCodes, undefined)
+    assertAuthSuccessPayload(registered.body, ['пользователь'])
+    assert.equal(registered.body.пользователь.id, anonymous.body.пользователь.id)
+    assert.equal(registered.body.пользователь.email, 'santa@example.com')
+    assert.equal(registered.body.пользователь.has_password, true)
+    assert.equal(registered.body.кодыВосстановления, undefined)
     assert.equal(
-      db.prepare('SELECT COUNT(*) AS total FROM recovery_codes WHERE user_id = ?').get(registered.body.user.id).total,
+      db.prepare('SELECT COUNT(*) AS total FROM recovery_codes WHERE user_id = ?').get(registered.body.пользователь.id)
+        .total,
       0,
     )
 
@@ -483,9 +495,12 @@ describe('API', () => {
     assert.equal(duplicate.status, 409)
     assert.equal(duplicate.body.ошибка, 'Эта почта уже занята')
 
-    await request('POST', '/auth/logout', {}, cookieHeader(registered))
+    const loggedOut = await request('POST', '/auth/logout', {}, cookieHeader(registered))
+    assertAuthSuccessPayload(loggedOut.body, ['готово'])
+    assert.deepEqual(loggedOut.body, { готово: true })
     const afterLogout = await request('GET', '/auth/session', undefined, cookieHeader(registered))
-    assert.equal(afterLogout.body.user, null)
+    assertAuthSuccessPayload(afterLogout.body, ['пользователь', 'ключЗащиты'])
+    assert.equal(afterLogout.body.пользователь, null)
 
     const wrong = await request('POST', '/auth/login', {
       email: 'santa@example.com',
@@ -499,42 +514,50 @@ describe('API', () => {
       password: 'secret123',
     })
     assert.equal(loggedIn.status, 200)
-    assert.equal(loggedIn.body.user.id, registered.body.user.id)
+    assertAuthSuccessPayload(loggedIn.body, ['пользователь'])
+    assert.equal(loggedIn.body.пользователь.id, registered.body.пользователь.id)
   })
 
   it('создаёт анонимную сессию, восстанавливает её и добавляет email', async () => {
     const created = await request('POST', '/auth/session', {})
     assert.equal(created.status, 201)
-    assert.equal(created.body.recoveryCodes.length, 1)
-    assert.match(created.body.recoveryCodes[0], /^[0-9A-F]{32}$/)
-    assert.equal(created.body.user.email, null)
+    assertAuthSuccessPayload(created.body, ['пользователь', 'кодыВосстановления', 'ключЗащиты'])
+    assert.equal(created.body.кодыВосстановления.length, 1)
+    assert.match(created.body.кодыВосстановления[0], /^[0-9A-F]{32}$/)
+    assert.equal(created.body.пользователь.email, null)
     assert.ok(created.cookie)
 
     const current = await request('GET', '/auth/session', undefined, cookieHeader(created))
-    assert.equal(current.body.user.id, created.body.user.id)
+    assertAuthSuccessPayload(current.body, ['пользователь', 'ключЗащиты'])
+    assert.equal(current.body.пользователь.id, created.body.пользователь.id)
 
     const email = await request('PATCH', '/auth/email', { email: 'santa@example.com' }, cookieHeader(created))
     assert.equal(email.status, 200)
-    assert.equal(email.body.user.email, 'santa@example.com')
+    assertAuthSuccessPayload(email.body, ['пользователь'])
+    assert.equal(email.body.пользователь.email, 'santa@example.com')
 
     const recovered = await request('POST', '/auth/recovery', {
-      code: created.body.recoveryCodes[0],
+      code: created.body.кодыВосстановления[0],
     })
     assert.equal(recovered.status, 200)
-    assert.equal(recovered.body.user.id, created.body.user.id)
-    assert.equal(recovered.body.recoveryCodes.length, 1)
-    assert.match(recovered.body.recoveryCodes[0], /^[0-9A-F]{32}$/)
-    assert.notEqual(recovered.body.recoveryCodes[0], created.body.recoveryCodes[0])
+    assertAuthSuccessPayload(recovered.body, ['пользователь', 'кодыВосстановления'])
+    assert.equal(recovered.body.пользователь.id, created.body.пользователь.id)
+    assert.equal(recovered.body.кодыВосстановления.length, 1)
+    assert.match(recovered.body.кодыВосстановления[0], /^[0-9A-F]{32}$/)
+    assert.notEqual(recovered.body.кодыВосстановления[0], created.body.кодыВосстановления[0])
 
     const reused = await request('POST', '/auth/recovery', {
-      code: created.body.recoveryCodes[0],
+      code: created.body.кодыВосстановления[0],
     })
     assert.equal(reused.status, 400)
 
     const logout = await request('POST', '/auth/logout', {}, cookieHeader(created))
     assert.equal(logout.status, 200)
+    assertAuthSuccessPayload(logout.body, ['готово'])
+    assert.deepEqual(logout.body, { готово: true })
     const afterLogout = await request('GET', '/auth/session', undefined, cookieHeader(created))
-    assert.equal(afterLogout.body.user, null)
+    assertAuthSuccessPayload(afterLogout.body, ['пользователь', 'ключЗащиты'])
+    assert.equal(afterLogout.body.пользователь, null)
   })
 
   it('показывает пользователю его игры и скрывает чувствительные данные обмена до раскрытия', async () => {
@@ -551,7 +574,7 @@ describe('API', () => {
       { wishlist: 'Книги', address: 'Москва' },
       headers,
     )
-    assert.equal(accepted.body.participant.user_id, session.body.user.id)
+    assert.equal(accepted.body.participant.user_id, session.body.пользователь.id)
 
     const receiverSession = await request('POST', '/auth/session', {})
     const receiverHeaders = cookieHeader(receiverSession)
@@ -956,7 +979,7 @@ describe('API', () => {
     const organizer = await request(
       'POST',
       `/games/${game.token}/organizers`,
-      { token: session.body.user.token },
+      { token: session.body.пользователь.token },
       cookieHeader(owner),
     )
     assert.equal(organizer.status, 201)
@@ -1236,7 +1259,7 @@ describe('API', () => {
     const game = await createGame('Autor', cookieHeader(owner))
     const response = await request('GET', `/games/${game.token}`, undefined, cookieHeader(owner))
     const created = response.body.events.find((item) => item.text === 'Игра создана')
-    assert.equal(created.actor, String(owner.body.user.id))
+    assert.equal(created.actor, String(owner.body.пользователь.id))
   })
 
   it('принимает обращения в поддержку', async () => {
@@ -1323,7 +1346,7 @@ describe('API', () => {
       response.body.stages.map((stage) => stage.conversion),
       [100, 33, 33, 33, 67],
     )
-    assert.ok(!JSON.stringify(response.body).includes(owner.body.user.token))
+    assert.ok(!JSON.stringify(response.body).includes(owner.body.пользователь.token))
   })
 
   it('проводит анонимный чат только между раскрытыми парами', async () => {
