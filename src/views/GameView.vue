@@ -88,13 +88,15 @@ const selectedReminderNames = computed(() => {
   return (data.value?.participants ?? []).filter((person) => selected.has(person.id)).map((person) => person.name)
 })
 const reminderRecipientSummary = computed(() => {
-  if (!selectedReminderNames.value.length) return 'Получатели не выбраны'
+  if (!selectedReminderNames.value.length) {
+    return `Получатели не выбраны ${addressedGameTitle(data.value?.game?.title)}`
+  }
   return `Получатели: ${selectedReminderNames.value.join(', ')}`
 })
 const reminderSubmitLabel = computed(() =>
   selectedReminderNames.value.length
     ? `Отправить напоминание: ${selectedReminderNames.value.join(', ')}`
-    : 'Отправить напоминание: выберите получателей',
+    : `Отправить напоминание: выберите получателей ${addressedGameTitle(data.value?.game?.title)}`,
 )
 const emptyRemindersHint = computed(
   () =>

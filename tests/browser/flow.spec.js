@@ -1499,11 +1499,19 @@ test('organizer and anonymous participants complete the game in the browser', as
     .getByRole('heading', { name: 'Массовые напоминания', exact: true })
     .locator('xpath=..')
   await remindersSection.getByLabel('Текст напоминания').fill('Напоминание для Ани и Бориса')
+  await expect(
+    remindersSection.getByText('Получатели не выбраны в игре «Браузерная игра»', { exact: true }),
+  ).toBeVisible()
+  await expect(remindersSection.getByText('Получатели не выбраны', { exact: true })).toHaveCount(0)
   const emptyReminderSubmit = await expectAddressedReminderSubmit(
     remindersSection,
-    'Отправить напоминание: выберите получателей',
+    'Отправить напоминание: выберите получателей в игре «Браузерная игра»',
   )
   await expect(emptyReminderSubmit).toBeDisabled()
+  await expect(
+    remindersSection.getByRole('button', { name: 'Отправить напоминание: выберите получателей', exact: true }),
+  ).toHaveCount(0)
+  await expect(remindersSection.getByRole('button', { name: 'Отправить напоминание', exact: true })).toHaveCount(0)
   await remindersSection.getByLabel('Получатели напоминания').selectOption([{ label: 'Аня' }, { label: 'Борис' }])
   await expect(remindersSection.getByText('Получатели: Аня, Борис', { exact: true })).toBeVisible()
   await expect(remindersSection.getByRole('button', { name: 'Отправить', exact: true })).toHaveCount(0)
@@ -1577,6 +1585,22 @@ test('organizer and anonymous participants complete the game in the browser', as
     .locator('xpath=..')
   await expectReminderStatus(blankTitleUnknownRemindersSection, 'Статус напоминания для Ани в этой игре неизвестен.')
   await expectReminderStatus(blankTitleUnknownRemindersSection, 'Статус напоминания для Бориса в этой игре неизвестен.')
+  await expect(
+    blankTitleUnknownRemindersSection.getByText('Получатели не выбраны в этой игре', { exact: true }),
+  ).toBeVisible()
+  const blankEmptyReminderSubmit = await expectAddressedReminderSubmit(
+    blankTitleUnknownRemindersSection,
+    'Отправить напоминание: выберите получателей в этой игре',
+  )
+  await expect(blankEmptyReminderSubmit).toBeDisabled()
+  for (const oldText of [
+    'Получатели не выбраны',
+    'Отправить напоминание: выберите получателей',
+    'Отправить напоминание',
+    'в игре «эта игра»',
+  ]) {
+    await expect(blankTitleUnknownRemindersSection.getByText(oldText, { exact: true })).toHaveCount(0)
+  }
   await expect(
     blankTitleUnknownRemindersSection.getByText('Статус напоминания для Ани в игре «эта игра» неизвестен.', {
       exact: false,
