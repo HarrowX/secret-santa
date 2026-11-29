@@ -84,7 +84,7 @@ const emptyOrganizersHint = computed(
 )
 const gameToken = computed(() => String(route.params.token ?? ''))
 const drawButtonLabel = computed(() => {
-  const title = data.value?.game?.title?.trim() || 'эта игра'
+  const title = addressedGameTitle(data.value?.game?.title)
   return data.value?.pairs?.length ? `Перемешать заново: ${title}` : `Провести жеребьёвку: ${title}`
 })
 const selectedPastGame = computed(() => {
