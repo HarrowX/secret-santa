@@ -172,6 +172,13 @@ const filteredEvents = computed(() => {
   })
 })
 
+function resetHistoryFilters() {
+  historyKind.value = 'all'
+  historyParticipant.value = ''
+  historyPeriod.value = 'all'
+  historySearch.value = ''
+}
+
 function syncSettings(game) {
   settings.value = {
     title: game.title ?? '',
@@ -1643,6 +1650,13 @@ function saveTenant() {
                 class="rounded-xl border border-white/15 px-3 py-2 text-sm outline-none placeholder:text-current/40 focus:border-white/40"
               />
             </label>
+            <button
+              type="button"
+              class="self-end justify-self-start rounded-full border border-white/15 px-4 py-2 text-sm transition hover:border-white/40 hover:bg-white/10"
+              @click="resetHistoryFilters"
+            >
+              Сбросить фильтры истории
+            </button>
           </div>
           <ol class="mt-3 grid gap-2 text-sm opacity-70">
             <li v-for="item in filteredEvents" :key="item.id" class="flex flex-wrap gap-x-3">

@@ -1689,6 +1689,13 @@ test('organizer and anonymous participants complete the game in the browser', as
   await expect(historySearch).toHaveAttribute('placeholder', 'Например, жеребьёвка')
   await expect(historySearch).not.toHaveAttribute('aria-label')
   await expect(historySearch).toHaveClass(/rounded-xl/)
+  const historyResetButton = historyCard.getByRole('button', { name: 'Сбросить фильтры истории', exact: true })
+  await expect(historyResetButton).toBeVisible()
+  await expect(historyResetButton).toHaveAttribute('type', 'button')
+  await expect(historyResetButton).not.toHaveAttribute('aria-label')
+  await expect(historyResetButton).not.toBeDisabled()
+  await expect(historyResetButton).toHaveClass(/rounded-full/)
+  await expect(ania.getByRole('button', { name: 'Сбросить фильтры истории', exact: true })).toHaveCount(0)
   await expect(historyCard.getByRole('combobox')).toHaveCount(3)
   await expect(historyCard.getByRole('combobox', { name: /^\s*$/ })).toHaveCount(0)
   const initialHistoryRowCount = await historyRows.count()
@@ -1711,10 +1718,12 @@ test('organizer and anonymous participants complete the game in the browser', as
   await historyParticipantSelect.selectOption({ label: 'Аня' })
   await expect(historyRows).toHaveCount(1)
   await expect(historyNoMatchHint).toBeVisible()
-  await historyParticipantSelect.selectOption('')
-  await historyPeriodSelect.selectOption('all')
-  await historyKindSelect.selectOption('all')
-  await historySearch.fill('')
+  await historyResetButton.click()
+  await expect(historyKindSelect).toHaveValue('all')
+  await expect(historyParticipantSelect).toHaveValue('')
+  await expect(historyPeriodSelect).toHaveValue('all')
+  await expect(historySearch).toHaveValue('')
+  await expect(historyNoMatchHint).toHaveCount(0)
   await expect(historyRows).toHaveCount(initialHistoryRowCount)
 
   await historyParticipantSelect.selectOption({ label: 'Аня' })
@@ -2026,6 +2035,27 @@ test('organizer and anonymous participants complete the game in the browser', as
       exact: false,
     }),
   ).toHaveCount(0)
+  const blankTitleHistoryCard = blankTitleUnknownStatusPage
+    .getByRole('heading', { name: 'История', exact: true })
+    .locator('xpath=..')
+  const blankTitleHistoryRows = blankTitleHistoryCard.locator('ol').locator('li')
+  const blankTitleHistorySearch = blankTitleHistoryCard.getByLabel('Поиск по событиям')
+  const blankTitleHistoryNoMatchHint = blankTitleHistoryCard.getByText(
+    'Под выбранные условия событий пока нет. Попробуйте другой фильтр или период.',
+    { exact: true },
+  )
+  const blankTitleHistoryResetButton = blankTitleHistoryCard.getByRole('button', {
+    name: 'Сбросить фильтры истории',
+    exact: true,
+  })
+  const initialBlankTitleHistoryRowCount = await blankTitleHistoryRows.count()
+  expect(initialBlankTitleHistoryRowCount).toBeGreaterThan(1)
+  await blankTitleHistorySearch.fill('несуществующее событие')
+  await expect(blankTitleHistoryNoMatchHint).toBeVisible()
+  await blankTitleHistoryResetButton.click()
+  await expect(blankTitleHistorySearch).toHaveValue('')
+  await expect(blankTitleHistoryNoMatchHint).toHaveCount(0)
+  await expect(blankTitleHistoryRows).toHaveCount(initialBlankTitleHistoryRowCount)
   await blankTitleUnknownStatusPage.close()
   const invalidDateTimePage = await organizerContext.newPage()
   await invalidDateTimePage.route('**/api/games/*', async (route) => {
