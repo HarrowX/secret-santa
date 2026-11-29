@@ -231,6 +231,11 @@ function addressedCardGameTitle(title = '') {
   return gameTitle ? `в игре «${gameTitle}»` : 'в этой игре'
 }
 
+function addressedPastGameTitle(title = '') {
+  const pastTitle = String(title || '').trim()
+  return pastTitle ? `из игры «${pastTitle}»` : 'из прошлой игры без названия'
+}
+
 async function saveAnswers(payload) {
   if (!invite.value) return
   questionnaireBusy.value = true
@@ -350,7 +355,7 @@ async function saveAnswers(payload) {
               class="justify-self-start text-xs underline opacity-70 transition hover:opacity-100"
               @click="fillPastIdentity"
             >
-              Подставить код из прошлой игры: {{ pastIdentityGameTitle || 'игра' }}
+              Подставить код из прошлой игры: {{ addressedPastGameTitle(pastIdentityGameTitle) }}
             </button>
             <p v-if="pastTokenError" role="alert" class="text-xs text-amber-300">{{ pastTokenError }}</p>
           </div>

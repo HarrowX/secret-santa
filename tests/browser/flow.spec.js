@@ -1329,16 +1329,47 @@ test('past-game autofill button inserts the saved code into the questionnaire', 
   await expect(participant).toHaveURL(/\/join\//)
   const pastCodeField = participant.getByLabel('Код участия из прошлой игры (необязательно)')
   const autofillButton = participant.getByRole('button', {
-    name: 'Подставить код из прошлой игры: Первая игра',
+    name: 'Подставить код из прошлой игры: из игры «Первая игра»',
     exact: true,
   })
   await expect(autofillButton).toBeVisible()
-  await expect(autofillButton).toHaveText('Подставить код из прошлой игры: Первая игра')
+  await expect(autofillButton).toHaveText('Подставить код из прошлой игры: из игры «Первая игра»')
   await expect(autofillButton).not.toHaveAttribute('aria-label')
   await expect(participant.getByRole('button', { name: 'Подставить код из прошлой игры', exact: true })).toHaveCount(0)
   await pastCodeField.fill('')
   await autofillButton.click()
   await expect(pastCodeField).toHaveValue(savedCode)
+
+  const pastTitleInviteKey = `santa-invite:${secondCommonPath.split('/').filter(Boolean).pop()}`
+  await participant.evaluate((key) => localStorage.removeItem(key), pastTitleInviteKey)
+  const blankPastTitlePage = await participantContext.newPage()
+  await blankPastTitlePage.route('**/api/me/past-games', async (route) => {
+    const response = await route.fetch()
+    const games = await response.json()
+    await route.fulfill({
+      response,
+      json: games.map((game, index) => (index === 0 ? { ...game, title: '   ' } : game)),
+    })
+  })
+  await blankPastTitlePage.goto(secondCommonPath)
+  await blankPastTitlePage.getByLabel('Ваше имя').fill('Аня без названия')
+  await blankPastTitlePage.getByRole('button', { name: 'Присоединиться к игре: Аня без названия', exact: true }).click()
+  await expect(blankPastTitlePage).toHaveURL(/\/join\//)
+  await blankPastTitlePage.goto(secondCommonPath)
+  await blankPastTitlePage.getByRole('button', { name: 'Открыть мою карточку: Вторая игра', exact: true }).click()
+  await expect(blankPastTitlePage).toHaveURL(/\/join\//)
+  const blankPastAutofill = blankPastTitlePage.getByRole('button', {
+    name: 'Подставить код из прошлой игры: из прошлой игры без названия',
+    exact: true,
+  })
+  await expect(blankPastAutofill).toBeVisible()
+  await expect(blankPastAutofill).not.toHaveAttribute('aria-label')
+  await expect(
+    blankPastTitlePage.getByRole('button', { name: 'Подставить код из прошлой игры: игра', exact: true }),
+  ).toHaveCount(0)
+  await blankPastAutofill.click()
+  await expect(blankPastTitlePage.getByLabel('Код участия из прошлой игры (необязательно)')).toHaveValue(savedCode)
+  await blankPastTitlePage.close()
 
   await organizerContext.close()
   await participantContext.close()
