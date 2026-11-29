@@ -288,6 +288,20 @@ describe('Мониторинг', () => {
     const alerts = []
     const failedFetcher = async (url) =>
       url === 'https://santa.local/api/health' ? { ok: false, status: 503 } : okFetcher(url)
+    const assertWebhookPayload = (body) => {
+      assert.deepEqual(Object.keys(body), ['сообщение', 'недоступныеДомены'])
+      assert.equal(body.сообщение, 'Тайный Санта: нарушена доступность доменов.')
+      assert.equal(body.сообщение.includes('Secret Santa'), false)
+      const domain = body.недоступныеДомены.find((item) => item.домен === 'santa.local')
+      assert.ok(domain)
+      assert.equal(domain.кодОтвета, 503)
+      assert.deepEqual(Object.keys(domain), ['домен', 'кодОтвета', 'причина'])
+      const text = JSON.stringify(body)
+      for (const key of ['text', 'failed', 'host', 'status', 'error']) {
+        assert.equal(text.includes(`"${key}"`), false)
+      }
+      assert.ok(!text.includes('monitor-secret'))
+    }
     const webhookFetcher = async (url, options) => {
       alerts.push({ url, body: JSON.parse(options.body) })
       return { ok: false, status: 500 }
@@ -297,9 +311,7 @@ describe('Мониторинг', () => {
 
     assert.equal(alerts.length, 1)
     assert.equal(alerts[0].url, 'https://alerts.example.test/hook')
-    assert.equal(alerts[0].body.text, 'Тайный Санта: нарушена доступность доменов.')
-    assert.equal(alerts[0].body.text.includes('Secret Santa'), false)
-    assert.ok(alerts[0].body.failed.some((item) => item.host === 'santa.local' && item.status === 503))
+    assertWebhookPayload(alerts[0].body)
     assert.ok(
       recentErrors().some(
         (item) =>
@@ -323,6 +335,7 @@ describe('Мониторинг', () => {
     })
 
     assert.equal(alerts.length, 1)
+    assertWebhookPayload(alerts[0].body)
     assert.ok(
       recentErrors().some(
         (item) =>
