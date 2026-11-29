@@ -4,6 +4,11 @@ import { api } from '../lib/api'
 
 const titleId = useId()
 
+function addressedGameTitle(title = '') {
+  const gameTitle = String(title || '').trim()
+  return gameTitle ? `в игре «${gameTitle}»` : 'в этой игре'
+}
+
 const props = defineProps({
   gameId: {
     type: [String, Number],
@@ -27,7 +32,7 @@ const props = defineProps({
   },
   gameTitle: {
     type: String,
-    default: 'игра',
+    default: '',
   },
   pollMs: {
     type: Number,
@@ -124,7 +129,7 @@ defineExpose({ refresh })
         :disabled="loading"
         @click="refresh"
       >
-        Обновить уведомления: {{ gameTitle || 'игра' }}
+        Обновить уведомления: {{ addressedGameTitle(gameTitle) }}
       </button>
     </div>
     <p class="mt-1 text-xs opacity-60">Обновляется автоматически каждые 15 секунд</p>

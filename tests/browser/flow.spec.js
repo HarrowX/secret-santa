@@ -358,11 +358,14 @@ test('organizer and anonymous participants complete the game in the browser', as
   await expect(notifications).toHaveAttribute('aria-labelledby', notificationsTitleId)
   await expect(notifications).not.toHaveAttribute('aria-labelledby', 'notifications-title')
   const refreshNotifications = notifications.getByRole('button', {
-    name: 'Обновить уведомления: Браузерная игра',
+    name: 'Обновить уведомления: в игре «Браузерная игра»',
     exact: true,
   })
-  await expect(refreshNotifications).toHaveText('Обновить уведомления: Браузерная игра')
+  await expect(refreshNotifications).toHaveText('Обновить уведомления: в игре «Браузерная игра»')
   await expect(notifications.getByRole('button', { name: 'Обновить уведомления', exact: true })).toHaveCount(0)
+  await expect(
+    notifications.getByRole('button', { name: 'Обновить уведомления: Браузерная игра', exact: true }),
+  ).toHaveCount(0)
   await expect(refreshNotifications).not.toHaveAttribute('aria-label')
   const refreshResponse = organizer.waitForResponse(
     (response) => response.url().includes('/notifications') && response.request().method() === 'GET',
@@ -1302,6 +1305,17 @@ test('organizer and anonymous participants complete the game in the browser', as
   }
   await expect(
     blankGameTitleLabelsPage.getByRole('link', { name: 'Открыть адрес игры: игра', exact: true }),
+  ).toHaveCount(0)
+  const blankNotifications = blankGameTitleLabelsPage.getByRole('region', { name: 'Уведомления об изменениях' })
+  const blankRefreshNotifications = blankNotifications.getByRole('button', {
+    name: 'Обновить уведомления: в этой игре',
+    exact: true,
+  })
+  await expect(blankRefreshNotifications).toBeVisible()
+  await expect(blankRefreshNotifications).toHaveText('Обновить уведомления: в этой игре')
+  await expect(blankRefreshNotifications).not.toHaveAttribute('aria-label')
+  await expect(
+    blankGameTitleLabelsPage.getByRole('button', { name: 'Обновить уведомления: игра', exact: true }),
   ).toHaveCount(0)
   await blankGameTitleLabelsPage.close()
 

@@ -1385,7 +1385,7 @@ function saveTenant() {
         <NotificationsPanel
           :game-id="gameToken"
           :game-token="gameToken"
-          :game-title="data?.game?.title || 'игра'"
+          :game-title="data?.game?.title"
           title="Уведомления об изменениях"
           :show-names="true"
         />
