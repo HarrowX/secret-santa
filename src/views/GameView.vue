@@ -466,6 +466,19 @@ function formatDateTime(raw, context = '') {
   return date.toLocaleString('ru-RU', { dateStyle: 'short', timeStyle: 'short' })
 }
 
+function formatDate(raw) {
+  if (!raw) return ''
+  const date = new Date(String(raw).replace(' ', 'T'))
+  if (Number.isNaN(date.getTime())) return ''
+  return date.toLocaleDateString('ru-RU')
+}
+
+function inviteCreatedLabel(organizer) {
+  if (!organizer.invited || !organizer.createdAt) return ''
+  const date = formatDate(organizer.createdAt)
+  return date ? `Приглашение создано: ${date}` : ''
+}
+
 function addParticipant() {
   const name = newParticipant.value.trim()
   if (!name) return
@@ -1160,6 +1173,9 @@ function saveTenant() {
           >
             <span>{{ organizer.displayName }}</span>
             <span class="text-xs opacity-60">{{ organizerStatus(organizer) }}</span>
+            <span v-if="inviteCreatedLabel(organizer)" class="text-xs opacity-60">{{
+              inviteCreatedLabel(organizer)
+            }}</span>
             <button
               type="button"
               class="text-xs underline transition hover:opacity-100 disabled:opacity-50"
