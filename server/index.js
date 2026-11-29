@@ -13,6 +13,6 @@ try {
 const port = process.env.PORT || 3000
 
 createApp().listen(port, () => {
-  console.log(JSON.stringify({ level: 'info', msg: 'server_started', port }))
+  console.log(JSON.stringify({ уровень: 'информация', сообщение: 'сервер запущен', порт: port }))
   if (process.env.MONITORING_ENABLED === 'true') startMonitoring()
 })

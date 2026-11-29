@@ -235,7 +235,7 @@ export function isMonitoringRunning() {
 
 export async function checkDomains({ fetcher = fetch, webhookFetcher = fetch, timeout } = {}) {
   if (checkInProgress) {
-    console.warn(JSON.stringify({ level: 'warn', msg: 'monitoring_already_running' }))
+    console.warn(JSON.stringify({ уровень: 'предупреждение', сообщение: 'проверка доменов уже выполняется' }))
     return []
   }
 
@@ -270,7 +270,14 @@ export function startMonitoring() {
   const run = async () => {
     const results = await checkDomains()
     const failed = results.filter((item) => !item.ok).length
-    console.log(JSON.stringify({ level: 'info', msg: 'monitoring_completed', checked: results.length, failed }))
+    console.log(
+      JSON.stringify({
+        уровень: 'информация',
+        сообщение: 'проверка доменов завершена',
+        проверено: results.length,
+        недоступно: failed,
+      }),
+    )
   }
 
   void run()

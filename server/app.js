@@ -56,9 +56,13 @@ export function createApp() {
       databaseOk = false
       try {
         recordError({ type: localizeMonitoringType('health'), path: '/api/health', name: 'Ошибка базы данных' })
-      } catch (recordErrorFailure) {
+      } catch {
         console.error(
-          JSON.stringify({ level: 'error', msg: 'health_error_record_failed', name: recordErrorFailure?.name }),
+          JSON.stringify({
+            уровень: 'ошибка',
+            сообщение: 'не удалось записать ошибку проверки базы',
+            путь: '/api/health',
+          }),
         )
       }
     }
@@ -114,7 +118,7 @@ export function createApp() {
     }
     const pathname = req.originalUrl.split('?')[0]
     recordError({ type: localizeMonitoringType('request_failed'), path: pathname, name: 'Ошибка запроса' })
-    console.log(JSON.stringify({ level: 'error', msg: 'request_failed', path: pathname, name: error.name }))
+    console.log(JSON.stringify({ уровень: 'ошибка', сообщение: 'ошибка запроса', путь: pathname }))
     res.status(500).json({ error: { message: 'Не удалось выполнить действие. Попробуйте ещё раз.' } })
   })
 
