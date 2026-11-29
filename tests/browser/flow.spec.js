@@ -742,12 +742,27 @@ test('organizer and anonymous participants complete the game in the browser', as
     await expect(organizer.getByLabel(name)).not.toHaveAttribute('aria-label')
   }
 
+  for (const [label, optionText] of [
+    ['Кто не дарит', 'Кто не дарит в игре «Браузерная игра»'],
+    ['Кому не дарит', 'Кому не дарит в игре «Браузерная игра»'],
+    ['Кто дарит в ручной паре', 'Кто дарит в игре «Браузерная игра»'],
+    ['Кому дарит в ручной паре', 'Кому дарит в игре «Браузерная игра»'],
+  ]) {
+    await expect(organizer.getByLabel(label).locator('option[value=""]')).toHaveText(optionText)
+  }
   await expect(
     organizer.getByRole('button', {
-      name: 'Зафиксировать пару: выберите двух участников',
+      name: 'Зафиксировать пару: выберите двух участников в игре «Браузерная игра»',
       exact: true,
     }),
   ).toBeVisible()
+  await expect(
+    organizer.getByRole('button', { name: 'Зафиксировать пару: выберите двух участников', exact: true }),
+  ).toHaveCount(0)
+  await expect(organizer.getByRole('button', { name: 'Исключить: выберите двух участников', exact: true })).toHaveCount(
+    0,
+  )
+  await expect(organizer.getByText('в игре «эта игра»', { exact: true })).toHaveCount(0)
   await expect(
     organizer.getByRole('button', {
       name: 'Зафиксировать пару: Выберите участника дарит Выберите участника',
@@ -1746,11 +1761,38 @@ test('organizer and anonymous participants complete the game in the browser', as
       exact: true,
     }),
   ).toHaveCount(0)
+  for (const [label, optionText] of [
+    ['Кто не дарит', 'Кто не дарит в этой игре'],
+    ['Кому не дарит', 'Кому не дарит в этой игре'],
+    ['Кто дарит в ручной паре', 'Кто дарит в этой игре'],
+    ['Кому дарит в ручной паре', 'Кому дарит в этой игре'],
+  ]) {
+    await expect(blankTitleNewDrawPage.getByLabel(label).locator('option[value=""]')).toHaveText(optionText)
+  }
+  await expect(
+    blankTitleNewDrawPage.getByRole('button', {
+      name: 'Исключить: выберите двух участников в этой игре',
+      exact: true,
+    }),
+  ).toBeVisible()
+  await expect(
+    blankTitleNewDrawPage.getByRole('button', {
+      name: 'Зафиксировать пару: выберите двух участников в этой игре',
+      exact: true,
+    }),
+  ).toBeVisible()
+  await expect(
+    blankTitleNewDrawPage.getByRole('button', { name: 'Исключить: выберите двух участников', exact: true }),
+  ).toHaveCount(0)
+  await expect(
+    blankTitleNewDrawPage.getByRole('button', { name: 'Зафиксировать пару: выберите двух участников', exact: true }),
+  ).toHaveCount(0)
+  await expect(blankTitleNewDrawPage.getByText('в игре «эта игра»', { exact: true })).toHaveCount(0)
   await blankTitleNewDrawPage.close()
 
   await expect(
     organizer.getByRole('button', {
-      name: 'Исключить: выберите двух участников',
+      name: 'Исключить: выберите двух участников в игре «Браузерная игра»',
       exact: true,
     }),
   ).toBeVisible()

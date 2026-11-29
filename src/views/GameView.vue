@@ -1160,7 +1160,7 @@ function saveTenant() {
               v-model="exclusionFrom"
               class="rounded-xl border border-white/15 px-3 py-2 text-sm outline-none focus:border-white/40"
             >
-              <option value="" disabled>Кто не дарит</option>
+              <option value="" disabled>Кто не дарит {{ addressedGameTitle(data.game?.title) }}</option>
               <option v-for="person in data.participants" :key="person.id" :value="person.id">{{ person.name }}</option>
             </select>
           </label>
@@ -1170,7 +1170,7 @@ function saveTenant() {
               v-model="exclusionTo"
               class="rounded-xl border border-white/15 px-3 py-2 text-sm outline-none focus:border-white/40"
             >
-              <option value="" disabled>Кому не дарит</option>
+              <option value="" disabled>Кому не дарит {{ addressedGameTitle(data.game?.title) }}</option>
               <option v-for="person in data.participants" :key="person.id" :value="person.id">{{ person.name }}</option>
             </select>
           </label>
@@ -1182,7 +1182,7 @@ function saveTenant() {
             Исключить:
             {{
               !exclusionFrom || !exclusionTo
-                ? 'выберите двух участников'
+                ? `выберите двух участников ${addressedGameTitle(data.game?.title)}`
                 : `${participantName(exclusionFrom)} не дарит ${participantName(exclusionTo)}`
             }}
           </button>
@@ -1214,7 +1214,7 @@ function saveTenant() {
               v-model="manualFrom"
               class="rounded-xl border border-white/15 px-3 py-2 text-sm outline-none focus:border-white/40"
             >
-              <option value="" disabled>Кто дарит</option>
+              <option value="" disabled>Кто дарит {{ addressedGameTitle(data.game?.title) }}</option>
               <option v-for="person in data.participants" :key="person.id" :value="person.id">{{ person.name }}</option>
             </select>
           </label>
@@ -1224,7 +1224,7 @@ function saveTenant() {
               v-model="manualTo"
               class="rounded-xl border border-white/15 px-3 py-2 text-sm outline-none focus:border-white/40"
             >
-              <option value="" disabled>Кому дарит</option>
+              <option value="" disabled>Кому дарит {{ addressedGameTitle(data.game?.title) }}</option>
               <option v-for="person in data.participants" :key="person.id" :value="person.id">{{ person.name }}</option>
             </select>
           </label>
@@ -1236,7 +1236,7 @@ function saveTenant() {
             Зафиксировать пару:
             {{
               !manualFrom || !manualTo
-                ? 'выберите двух участников'
+                ? `выберите двух участников ${addressedGameTitle(data.game?.title)}`
                 : `${participantName(manualFrom)} дарит ${participantName(manualTo)}`
             }}
           </button>
