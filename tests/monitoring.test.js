@@ -91,6 +91,26 @@ function assertNoHealthTechnicalWords(payload) {
   }
 }
 
+function assertNoMonitoringEnglishKeys(payload) {
+  const text = JSON.stringify(payload)
+  for (const key of [
+    'errors',
+    'checks',
+    'host',
+    'status',
+    'error',
+    'created_at',
+    'at',
+    'type',
+    'name',
+    'message',
+    'path',
+    'latencyMs',
+  ]) {
+    assert.equal(text.includes(`"${key}"`), false)
+  }
+}
+
 describe('Мониторинг', () => {
   it('переводит значения мониторинга и оставляет неизвестные без изменений', () => {
     assert.deepEqual(
@@ -210,18 +230,25 @@ describe('Мониторинг', () => {
     const allowed = await fetch(`${base}/monitoring`, { headers: { 'x-monitoring-token': 'monitor-secret' } })
     assert.equal(allowed.status, 200)
     const payload = await allowed.json()
-    assert.ok(payload.errors.some((item) => item.type === 'Проверка домена' && item.name === 'Тестовая ошибка'))
-    assert.ok(
-      payload.checks.some(
-        (item) =>
-          item.host === 'company.santa.local' &&
-          item.ok === 'Работает' &&
-          item.status === 200 &&
-          typeof item.latencyMs === 'number',
-      ),
-    )
-    assertNoTechnicalMonitoringWords(payload.errors)
-    assertNoTechnicalMonitoringWords(payload.checks)
+    assert.deepEqual(Object.keys(payload), ['ошибки', 'проверки'])
+    const error = payload.ошибки.find((item) => item.название === 'Тестовая ошибка')
+    assert.ok(error)
+    assert.deepEqual(Object.keys(error), ['время', 'тип', 'домен', 'путь', 'название', 'сообщение'])
+    assert.equal(error.тип, 'Проверка домена')
+    assert.equal(new Date(error.время).toISOString(), error.время)
+    assert.equal(error.домен, null)
+    assert.equal(error.путь, null)
+    assert.equal(error.сообщение, null)
+    const check = payload.проверки.find((item) => item.домен === 'company.santa.local')
+    assert.ok(check)
+    assert.deepEqual(Object.keys(check), ['домен', 'состояние', 'кодОтвета', 'задержкаМс', 'ошибка', 'создано'])
+    assert.equal(check.состояние, 'Работает')
+    assert.equal(check.кодОтвета, 200)
+    assert.equal(typeof check.задержкаМс, 'number')
+    assert.equal(check.ошибка, null)
+    assert.equal(typeof check.создано, 'string')
+    assertNoTechnicalMonitoringWords(payload)
+    assertNoMonitoringEnglishKeys(payload)
     assert.ok(!JSON.stringify(payload).includes('monitor-secret'))
   })
 

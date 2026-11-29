@@ -59,6 +59,28 @@ export function localizeMonitoringType(type) {
   return MONITORING_TYPES.get(type) ?? type
 }
 
+export function localizeMonitoringError(entry = {}) {
+  return {
+    время: entry.at,
+    тип: entry.type,
+    домен: entry.host ?? null,
+    путь: entry.path ?? null,
+    название: entry.name ?? null,
+    сообщение: entry.message ?? null,
+  }
+}
+
+export function localizeMonitoringCheck(entry = {}) {
+  return {
+    домен: entry.host,
+    состояние: entry.ok,
+    кодОтвета: entry.status,
+    задержкаМс: entry.latencyMs,
+    ошибка: entry.error ?? null,
+    создано: entry.created_at,
+  }
+}
+
 function rotateErrors() {
   const keep = clampLimit(process.env.MONITORING_KEEP_ERRORS, 200)
   db.prepare(
