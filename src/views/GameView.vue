@@ -318,7 +318,7 @@ function addressedParticipantName(participantName) {
 function reminderStatus(status, participantName, gameTitle) {
   if (status === 'sent') return 'Отправлено'
   if (status === 'queued') return 'В очереди'
-  return `Статус напоминания для ${addressedParticipantName(participantName) || 'участника'} в игре «${String(gameTitle || '').trim() || 'эта игра'}» неизвестен.`
+  return `Статус напоминания для ${addressedParticipantName(participantName) || 'участника'} ${addressedGameTitle(gameTitle)} неизвестен.`
 }
 
 function formatDateTime(raw, context = '') {
@@ -641,9 +641,8 @@ function saveTenant() {
               :disabled="busy"
               @click="drawNew"
             >
-              Жеребьёвка для новых участников: {{ pendingParticipants.length }} в игре «{{
-                data.game?.title?.trim() || 'эта игра'
-              }}»
+              Жеребьёвка для новых участников: {{ pendingParticipants.length }}
+              {{ addressedGameTitle(data.game?.title) }}
             </button>
             <button
               type="button"
@@ -1365,7 +1364,7 @@ function saveTenant() {
                 {{
                   formatDateTime(
                     item.created_at,
-                    `Время события «${String(item.text || '').trim() || 'без названия'}» в игре «${String(data.game?.title || '').trim() || 'эта игра'}»`,
+                    `Время события «${String(item.text || '').trim() || 'без названия'}» ${addressedGameTitle(data.game?.title)}`,
                   )
                 }}</span
               >
@@ -1436,7 +1435,7 @@ function saveTenant() {
               {{
                 formatDateTime(
                   item.created_at,
-                  `Время напоминания для ${addressedParticipantName(item.participant_name) || 'участника'} в игре «${String(data.game?.title || '').trim() || 'эта игра'}»`,
+                  `Время напоминания для ${addressedParticipantName(item.participant_name) || 'участника'} ${addressedGameTitle(data.game?.title)}`,
                 )
               }}</span
             >

@@ -1481,6 +1481,43 @@ test('organizer and anonymous participants complete the game in the browser', as
     'Статус напоминания для Бориса в игре «Браузерная игра» неизвестен.',
   )
   await unknownStatusPage.close()
+  const blankTitleUnknownStatusPage = await organizerContext.newPage()
+  await blankTitleUnknownStatusPage.route('**/api/games/*', async (route) => {
+    const response = await route.fetch()
+    const payload = await response.json()
+    await route.fulfill({
+      response,
+      json: {
+        ...payload,
+        game: { ...payload.game, title: '   ' },
+      },
+    })
+  })
+  await blankTitleUnknownStatusPage.route('**/api/games/*/reminders', async (route) => {
+    const response = await route.fetch()
+    const items = await response.json()
+    await route.fulfill({
+      response,
+      json: items.map((item) => ({ ...item, status: 'unknown' })),
+    })
+  })
+  await blankTitleUnknownStatusPage.goto(organizer.url())
+  const blankTitleUnknownRemindersSection = blankTitleUnknownStatusPage
+    .getByRole('heading', { name: 'Массовые напоминания', exact: true })
+    .locator('xpath=..')
+  await expectReminderStatus(blankTitleUnknownRemindersSection, 'Статус напоминания для Ани в этой игре неизвестен.')
+  await expectReminderStatus(blankTitleUnknownRemindersSection, 'Статус напоминания для Бориса в этой игре неизвестен.')
+  await expect(
+    blankTitleUnknownRemindersSection.getByText('Статус напоминания для Ани в игре «эта игра» неизвестен.', {
+      exact: false,
+    }),
+  ).toHaveCount(0)
+  await expect(
+    blankTitleUnknownRemindersSection.getByText('Статус напоминания для Бориса в игре «эта игра» неизвестен.', {
+      exact: false,
+    }),
+  ).toHaveCount(0)
+  await blankTitleUnknownStatusPage.close()
   const invalidDateTimePage = await organizerContext.newPage()
   await invalidDateTimePage.route('**/api/games/*', async (route) => {
     const response = await route.fetch()
@@ -1526,6 +1563,56 @@ test('organizer and anonymous participants complete the game in the browser', as
   await expect(invalidDateTimePage.locator('body')).not.toContainText('bad-date')
   await expect(invalidDateTimePage.locator('body')).not.toContainText('2026-01-02 03:04:05')
   await invalidDateTimePage.close()
+  const blankTitleInvalidDateTimePage = await organizerContext.newPage()
+  await blankTitleInvalidDateTimePage.route('**/api/games/*', async (route) => {
+    const response = await route.fetch()
+    const payload = await response.json()
+    await route.fulfill({
+      response,
+      json: {
+        ...payload,
+        game: { ...payload.game, title: '   ' },
+        events: [
+          { id: 901, kind: 'settings', text: 'Игра создана', actor: null, created_at: '2026-01-02 03:04:05' },
+          { id: 902, kind: 'settings', text: 'Настройки обновлены', actor: null, created_at: 'bad-date' },
+        ],
+      },
+    })
+  })
+  await blankTitleInvalidDateTimePage.route('**/api/games/*/reminders', async (route) => {
+    await route.fulfill({
+      json: [
+        { id: 901, participant_name: 'Аня', status: 'sent', created_at: '2026-01-02 03:04:05' },
+        { id: 902, participant_name: 'Борис', status: 'queued', created_at: 'bad-date' },
+      ],
+    })
+  })
+  await blankTitleInvalidDateTimePage.goto(organizer.url())
+  const blankTitleInvalidDateTimeHistory = blankTitleInvalidDateTimePage
+    .getByRole('heading', { name: 'История', exact: true })
+    .locator('xpath=..')
+    .locator('ol')
+  const blankTitleInvalidDateTimeReminders = blankTitleInvalidDateTimePage
+    .getByRole('heading', { name: 'Массовые напоминания', exact: true })
+    .locator('xpath=..')
+    .locator('ul')
+  await expectDateTime(
+    blankTitleInvalidDateTimeHistory,
+    'Время события «Настройки обновлены» в этой игре пока не указано.',
+  )
+  await expectDateTime(blankTitleInvalidDateTimeReminders, 'Время напоминания для Бориса в этой игре пока не указано.')
+  await expect(
+    blankTitleInvalidDateTimeHistory.getByText(
+      'Время события «Настройки обновлены» в игре «эта игра» пока не указано.',
+      { exact: false },
+    ),
+  ).toHaveCount(0)
+  await expect(
+    blankTitleInvalidDateTimeReminders.getByText('Время напоминания для Бориса в игре «эта игра» пока не указано.', {
+      exact: false,
+    }),
+  ).toHaveCount(0)
+  await blankTitleInvalidDateTimePage.close()
 
   await organizer.getByLabel('Список имён через запятую').fill('Вика, Дима')
   await organizer.getByRole('button', { name: 'Добавить список: Вика, Дима', exact: true }).click()
@@ -1538,6 +1625,34 @@ test('organizer and anonymous participants complete the game in the browser', as
     0,
   )
   await expect(organizer.getByRole('button', { name: 'Доп. жеребьёвка', exact: false })).toHaveCount(0)
+  const blankTitleNewDrawPage = await organizerContext.newPage()
+  await blankTitleNewDrawPage.route('**/api/games/*', async (route) => {
+    const response = await route.fetch()
+    const payload = await response.json()
+    await route.fulfill({
+      response,
+      json: {
+        ...payload,
+        game: { ...payload.game, title: '   ' },
+      },
+    })
+  })
+  await blankTitleNewDrawPage.goto(organizer.url())
+  const blankNewDrawLabel = 'Жеребьёвка для новых участников: 2 в этой игре'
+  const blankTitleNewDrawButton = blankTitleNewDrawPage.getByRole('button', {
+    name: blankNewDrawLabel,
+    exact: true,
+  })
+  await expect(blankTitleNewDrawButton).toBeVisible()
+  await expect(blankTitleNewDrawButton).toHaveText(blankNewDrawLabel)
+  await expect(blankTitleNewDrawButton).not.toHaveAttribute('aria-label')
+  await expect(
+    blankTitleNewDrawPage.getByRole('button', {
+      name: 'Жеребьёвка для новых участников: 2 в игре «эта игра»',
+      exact: true,
+    }),
+  ).toHaveCount(0)
+  await blankTitleNewDrawPage.close()
 
   await expect(
     organizer.getByRole('button', {
