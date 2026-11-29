@@ -3041,6 +3041,10 @@ test('anonymous access is restored from a recovery code in a clean context', asy
   const restored = await cleanContext.newPage()
 
   await restored.goto('/my')
+  await expect(
+    restored.getByText('Без регистрации: ваши игры доступны в этом браузере.', { exact: true }),
+  ).toBeVisible()
+  await expect(restored.getByText('Анонимный доступ: игры привязаны к этому браузеру', { exact: true })).toHaveCount(0)
   const recoveryInput = restored.getByRole('textbox', { name: 'Код восстановления' })
   await expect(recoveryInput).toBeVisible()
   await expect(recoveryInput).not.toHaveAttribute('aria-label')
@@ -3122,6 +3126,8 @@ test('login clears recovery codes and logout starts a fresh anonymous session', 
   await expect(page).toHaveURL(/\/game\//)
 
   await page.goto('/my')
+  await expect(page.getByText('Без регистрации: ваши игры доступны в этом браузере.', { exact: true })).toBeVisible()
+  await expect(page.getByText('Анонимный доступ: игры привязаны к этому браузеру', { exact: true })).toHaveCount(0)
   const cabinetAuthForm = page.locator('form').filter({ has: page.getByLabel('Почта') })
   await expect(cabinetAuthForm.getByLabel('Почта')).toHaveAttribute('placeholder', 'name@example.com')
   await expect(page.getByLabel('Пароль')).toHaveAttribute('placeholder', 'Например, СинийЗонт2026')
@@ -3160,6 +3166,7 @@ test('login clears recovery codes and logout starts a fresh anonymous session', 
   await loginButton.click()
 
   await expect(page.getByText(`Вы вошли как ${email}`)).toBeVisible()
+  await expect(page.getByText('Анонимный доступ: игры привязаны к этому браузеру', { exact: true })).toHaveCount(0)
   await expectEmptyGamesHint(page, `В аккаунте ${email} пока нет игр.`)
   await expect(codes).toHaveCount(0)
   await expect(page.getByRole('button', { name: `Открыть игру ${title}` })).toHaveCount(0)
@@ -3169,6 +3176,8 @@ test('login clears recovery codes and logout starts a fresh anonymous session', 
   expect(await logoutButton.textContent()).not.toContain(oldCodes[0])
   await logoutButton.click()
 
+  await expect(page.getByText('Без регистрации: ваши игры доступны в этом браузере.', { exact: true })).toBeVisible()
+  await expect(page.getByText('Анонимный доступ: игры привязаны к этому браузеру', { exact: true })).toHaveCount(0)
   const freshCodes = page.getByRole('region', { name: 'Код восстановления' })
   await expectRecoveryCopyButton(freshCodes)
   const freshCodeValues = (await freshCodes.locator('code').allInnerTexts()).map((value) => value.trim())

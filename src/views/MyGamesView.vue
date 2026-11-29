@@ -256,7 +256,7 @@ load()
         <div>
           <h2 class="font-bold">Профиль</h2>
           <p class="mt-1 text-sm opacity-60">
-            {{ user?.email ? `Вы вошли как ${user.email}` : 'Анонимный доступ: игры привязаны к этому браузеру' }}
+            {{ user?.email ? `Вы вошли как ${user.email}` : 'Без регистрации: ваши игры доступны в этом браузере.' }}
           </p>
         </div>
         <button
