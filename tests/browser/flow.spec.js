@@ -2093,6 +2093,26 @@ test('my games copies an absolute game link from the cabinet', async ({ browser 
   await expect(page.getByLabel('Формат')).toHaveCSS('color-scheme', 'dark')
   await expectDateFieldTheme(page, 'dark', 'rgba(255, 255, 255, 0.05)', 'rgba(255, 255, 255, 0.15)', '%23cbd5e1')
 
+  const blankBudgetDateText = 'Бюджет в этой игре пока не задан. · Дата обмена в этой игре пока не задана.'
+  const blankBudgetDatePage = await context.newPage()
+  await blankBudgetDatePage.route('**/api/me/games', async (route) => {
+    const response = await route.fetch()
+    const gamesPayload = await response.json()
+    await route.fulfill({
+      response,
+      json: gamesPayload.map((game, index) =>
+        index === 0 ? { ...game, title: '   ', budget: '', exchange_date: '' } : game,
+      ),
+    })
+  })
+  await blankBudgetDatePage.goto('/my')
+  await expect(blankBudgetDatePage.getByText(blankBudgetDateText, { exact: true })).toHaveText(blankBudgetDateText)
+  await expect(blankBudgetDatePage.getByText('Бюджет в игре «эта игра» пока не задан.', { exact: true })).toHaveCount(0)
+  await expect(
+    blankBudgetDatePage.getByText('Дата обмена в игре «эта игра» пока не задана.', { exact: true }),
+  ).toHaveCount(0)
+  await blankBudgetDatePage.close()
+
   await page.goto('/my')
   await expect(page).toHaveURL(/\/my$/)
   await expect(page.getByRole('heading', { name: 'Мои игры и обмены' })).toBeVisible()

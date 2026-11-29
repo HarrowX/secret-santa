@@ -50,16 +50,18 @@ function addressedGameSentence(title = '') {
 }
 
 function gameBudgetText(game) {
+  const addressed = addressedGameSentence(game.title)
   return (
     String(game?.budget || '').trim() ||
-    `Бюджет в игре «${String(game?.title || '').trim() || 'эта игра'}» пока не задан.`
+    `Бюджет ${addressed.charAt(0).toLowerCase()}${addressed.slice(1)} пока не задан.`
   )
 }
 
 function gameExchangeDateText(game) {
+  const addressed = addressedGameSentence(game.title)
   return (
     String(game?.exchange_date || '').trim() ||
-    `Дата обмена в игре «${String(game?.title || '').trim() || 'эта игра'}» пока не задана.`
+    `Дата обмена ${addressed.charAt(0).toLowerCase()}${addressed.slice(1)} пока не задана.`
   )
 }
 
