@@ -547,7 +547,7 @@ test('organizer and anonymous participants complete the game in the browser', as
   )
   await expect(ania.getByText('Вы дарите')).toHaveCount(0)
   await ania.getByLabel('Любимый цвет', { exact: true }).fill('Синий')
-  await clickAddressedSaveAnswers(ania, 'Сохранить ответы: Браузерная игра')
+  await clickAddressedSaveAnswers(ania, 'Сохранить ответы: Вопросы в игре «Браузерная игра»')
   await expect(ania.getByRole('textbox', { name: 'Любимый цвет', exact: true })).toHaveValue('Синий')
 
   const borisContext = await browser.newContext()
@@ -557,7 +557,7 @@ test('organizer and anonymous participants complete the game in the browser', as
   await clickAddressedCardSubmit(boris, 'Подтвердить участие: Браузерная игра')
   await expect(boris.getByText('Вы в игре')).toBeVisible()
   await boris.getByLabel('Любимый цвет', { exact: true }).fill('Зелёный')
-  await clickAddressedSaveAnswers(boris, 'Сохранить ответы: Браузерная игра')
+  await clickAddressedSaveAnswers(boris, 'Сохранить ответы: Вопросы в игре «Браузерная игра»')
   await expect(boris.getByRole('textbox', { name: 'Любимый цвет', exact: true })).toHaveValue('Зелёный')
   await expect(
     organizer.getByText('В игре «Браузерная игра» ответы появятся после того, как участники заполнят анкеты.', {
@@ -1467,8 +1467,50 @@ test('participants join by the common link and the organizer can remove a bad na
   await expect(joiner.getByRole('heading', { name: 'Анкета' })).toBeVisible()
   await expect(joiner.getByText('Любите ли вы читать? (обязательно)', { exact: true })).toBeVisible()
   await joiner.getByLabel('Любите ли вы читать? (обязательно)').selectOption('да')
-  await clickAddressedSaveAnswers(joiner, 'Сохранить ответы: Игра с общими приглашениями')
+  await clickAddressedSaveAnswers(joiner, 'Сохранить ответы: Вопросы в игре «Игра с общими приглашениями»')
   await expect(joiner.getByRole('combobox', { name: 'Любите ли вы читать? (обязательно)' })).toHaveValue('да')
+
+  const inviteKey = `santa-invite:${commonPath.split('/').filter(Boolean).pop()}`
+  const savedInvite = await joiner.evaluate((key) => localStorage.getItem(key), inviteKey)
+  const joinerCookies = await joinerContext.cookies()
+  await joinerContext.clearCookies()
+  const blankGameTitlePage = await joinerContext.newPage()
+  await blankGameTitlePage.addInitScript((key) => localStorage.removeItem(key), inviteKey)
+  await blankGameTitlePage.route('**/api/games/*', async (route) => {
+    const response = await route.fetch()
+    const payload = await response.json()
+    await route.fulfill({ response, json: { ...payload, title: '   ' } })
+  })
+  await blankGameTitlePage.route('**/api/games/*/questions', async (route) => {
+    const response = await route.fetch()
+    const questions = await response.json()
+    await route.fulfill({ response, json: questions })
+  })
+  await blankGameTitlePage.route('**/api/invites/*', async (route) => {
+    const response = await route.fetch()
+    const payload = await response.json()
+    await route.fulfill({ response, json: { ...payload, game: { ...payload.game, title: '   ' } } })
+  })
+  await blankGameTitlePage.goto(commonPath)
+  await blankGameTitlePage.getByLabel('Ваше имя').fill('Новый участник')
+  await blankGameTitlePage.getByRole('button', { name: 'Присоединиться к игре: Новый участник', exact: true }).click()
+  await expect(blankGameTitlePage).toHaveURL(/\/join\//)
+  const blankGameTitleSave = blankGameTitlePage.getByRole('button', {
+    name: 'Сохранить ответы: Вопросы в этой игре',
+    exact: true,
+  })
+  await expect(blankGameTitleSave).toBeVisible()
+  await expect(blankGameTitleSave).not.toHaveAttribute('aria-label')
+  await expect(blankGameTitlePage.getByRole('button', { name: 'Сохранить ответы: игра', exact: true })).toHaveCount(0)
+  await blankGameTitlePage.close()
+  await joinerContext.addCookies(joinerCookies)
+  await joiner.evaluate(
+    ({ key, value }) => {
+      if (value === null) localStorage.removeItem(key)
+      else localStorage.setItem(key, value)
+    },
+    { key: inviteKey, value: savedInvite },
+  )
 
   await joiner.route('**/api/games/*/questions', async (route) => {
     const response = await route.fetch()
@@ -2444,7 +2486,7 @@ test('organizer creates a choice question through the game form', async ({ brows
   expect(formLabelPairs.length).toBeGreaterThan(0)
   for (const pair of formLabelPairs) expect(pair.targetId).toBe(pair.htmlFor)
 
-  await clickAddressedSaveAnswers(joiner, 'Сохранить ответы: Игра с вариантами вопроса')
+  await clickAddressedSaveAnswers(joiner, 'Сохранить ответы: Вопросы в игре «Игра с вариантами вопроса»')
   const questionnaireSelect = joiner.getByRole('combobox', { name: 'Любимый цвет (обязательно)' })
   await expect(questionnaireSelect).toBeVisible()
   await expect(questionnaireSelect).not.toHaveAttribute('aria-label')
@@ -2467,7 +2509,7 @@ test('organizer creates a choice question through the game form', async ({ brows
   await questionnaireSelect.selectOption('Зелёный')
   await joiner.getByRole('checkbox', { name: 'Синий' }).check()
   await joiner.getByRole('checkbox', { name: 'Красный' }).check()
-  await clickAddressedSaveAnswers(joiner, 'Сохранить ответы: Игра с вариантами вопроса')
+  await clickAddressedSaveAnswers(joiner, 'Сохранить ответы: Вопросы в игре «Игра с вариантами вопроса»')
   await expect(questionnaireSelect).toHaveValue('Зелёный')
   await expect(joiner.getByRole('checkbox', { name: 'Синий' })).toBeChecked()
   await expect(joiner.getByRole('checkbox', { name: 'Красный' })).toBeChecked()
@@ -2487,7 +2529,7 @@ test('organizer creates a choice question through the game form', async ({ brows
   await expect(secondJoiner).toHaveURL(/\/join\//)
   await secondJoiner.getByLabel('Любимый цвет (обязательно)').selectOption('Синий')
   await secondJoiner.getByRole('checkbox', { name: 'Зелёный' }).check()
-  await clickAddressedSaveAnswers(secondJoiner, 'Сохранить ответы: Игра с вариантами вопроса')
+  await clickAddressedSaveAnswers(secondJoiner, 'Сохранить ответы: Вопросы в игре «Игра с вариантами вопроса»')
 
   await organizer.reload()
   await expect(organizer.getByText('Маша — 2 ответа')).toBeVisible()
@@ -2516,7 +2558,7 @@ test('organizer creates a choice question through the game form', async ({ brows
   await thirdJoiner.getByRole('button', { name: 'Присоединиться к игре: Оля', exact: true }).click()
   await expect(thirdJoiner).toHaveURL(/\/join\//)
   await thirdJoiner.getByLabel('Любимый цвет (обязательно)').selectOption('Красный')
-  await clickAddressedSaveAnswers(thirdJoiner, 'Сохранить ответы: Игра с вариантами вопроса')
+  await clickAddressedSaveAnswers(thirdJoiner, 'Сохранить ответы: Вопросы в игре «Игра с вариантами вопроса»')
 
   await organizer.reload()
   await expect(organizer.getByText('Оля — 1 ответ')).toBeVisible()

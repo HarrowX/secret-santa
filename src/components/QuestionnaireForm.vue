@@ -65,6 +65,11 @@ function questionLabel(question, gameTitle = '') {
   return `${title || `Вопрос в игре «${String(gameTitle || '').trim() || 'эта игра'}» без названия`}${question.required ? ' (обязательно)' : ''}`
 }
 
+function addressedGameTitle(gameTitle = '') {
+  const title = String(gameTitle || '').trim()
+  return title ? `Вопросы в игре «${title}»` : 'Вопросы в этой игре'
+}
+
 function errorId(questionId) {
   return `${formId}-question-${questionId}-error`
 }
@@ -206,7 +211,7 @@ function save() {
       :style="{ background: accent, color: '#0b1120' }"
       :disabled="busy"
     >
-      Сохранить ответы: {{ gameTitle || 'игра' }}
+      Сохранить ответы: {{ addressedGameTitle(gameTitle) }}
     </button>
   </form>
   <p v-else class="text-sm opacity-50">Организатор ещё не добавил вопросы</p>
