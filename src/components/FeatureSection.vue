@@ -28,7 +28,9 @@ const stageCopy = {
 }
 
 function stageTitle(stage) {
-  return stageCopy[stage.key] ?? 'Ещё один шаг'
+  if (stageCopy[stage.key]) return stageCopy[stage.key]
+  const title = String(stage?.title || '').trim()
+  return title || 'Новый этап игры пока не описан.'
 }
 
 function numberText(value) {

@@ -2328,6 +2328,8 @@ test('landing declines the theme count in Russian', async ({ browser }) => {
           { key: 'draw_completed', title: 'Проведена жеребьёвка', count: 1, conversion: 33 },
           { key: 'gift_sent', title: 'Отправлен подарок', count: 1, conversion: 33 },
           { key: 'organizer_return', title: 'Организатор вернулся', count: 2, conversion: 67 },
+          { key: 'future_stage', title: 'Новый этап', count: 1, conversion: 20 },
+          { key: 'titleless_stage', title: '', count: 1, conversion: 20 },
         ],
         updatedAt: '2026-01-01T00:00:00.000Z',
       },
@@ -2347,6 +2349,11 @@ test('landing declines the theme count in Russian', async ({ browser }) => {
     await expect(stage.locator('p').nth(1)).toHaveText(title)
     await expect(stage.locator('p').last()).toHaveText(caption)
   }
+  await expect(metricsSection.getByText('Новый этап', { exact: true })).toBeVisible()
+  await expect(metricsSection.getByText('Новый этап игры пока не описан.', { exact: true })).toBeVisible()
+  await expect(metricsSection.getByText('Ещё один шаг', { exact: true })).toHaveCount(0)
+  await expect(metricsSection.getByText('future_stage', { exact: true })).toHaveCount(0)
+  await expect(metricsSection.getByText('titleless_stage', { exact: true })).toHaveCount(0)
   await expect(page.getByText('Воронка', { exact: false })).toHaveCount(0)
   await expect(page.getByText('% от созданных игр', { exact: false })).toHaveCount(0)
   for (const oldMetricTitle of ['Участники в сборе', 'Хочется ещё одну игру', 'Организатор вернулся']) {
