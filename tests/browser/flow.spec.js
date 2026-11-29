@@ -743,6 +743,60 @@ test('organizer and anonymous participants complete the game in the browser', as
   ).toBeVisible()
   await expect(unknownActorList.getByText('Участник', { exact: true })).toHaveCount(0)
   await unknownParticipantPage.close()
+  const unknownOrganizerActorPage = await organizerContext.newPage()
+  await unknownOrganizerActorPage.route('**/api/games/*', async (route) => {
+    const response = await route.fetch()
+    const payload = await response.json()
+    await route.fulfill({
+      response,
+      json: {
+        ...payload,
+        events: [
+          { id: 901, kind: 'settings', text: 'Настройки обновлены', actor: '900', created_at: '2026-01-02 03:04:05' },
+          { id: 902, kind: 'settings', text: 'Игра создана', actor: '901', created_at: '2026-01-02 03:05:05' },
+        ],
+      },
+    })
+  })
+  await unknownOrganizerActorPage.route('**/api/games/*/organizers', async (route) => {
+    const response = await route.fetch()
+    const organizersPayload = await response.json()
+    await route.fulfill({
+      response,
+      json: [
+        ...organizersPayload,
+        {
+          id: 900,
+          userId: 900,
+          role: 'organizer',
+          status: 'accepted',
+          invited: false,
+          displayName: 'Помощник организатора',
+        },
+        {
+          id: 901,
+          userId: 901,
+          role: 'future_role',
+          status: 'accepted',
+          invited: false,
+          displayName: 'Будущий помощник',
+        },
+      ],
+    })
+  })
+  await unknownOrganizerActorPage.goto(organizer.url())
+  const unknownOrganizerActorList = unknownOrganizerActorPage
+    .getByRole('heading', { name: 'История', exact: true })
+    .locator('xpath=..')
+    .locator('ol')
+  await expect(unknownOrganizerActorList.getByText('Инициатор: Организатор', { exact: true })).toBeVisible()
+  await expect(
+    unknownOrganizerActorList.getByText('Инициатор: Организатор в игре «Браузерная игра» с неизвестной ролью.', {
+      exact: true,
+    }),
+  ).toBeVisible()
+  await expect(unknownOrganizerActorList.getByText('future_role', { exact: true })).toHaveCount(0)
+  await unknownOrganizerActorPage.close()
   const filledGameDetailsPage = await organizerContext.newPage()
   await filledGameDetailsPage.route('**/api/games/*', async (route) => {
     const response = await route.fetch()

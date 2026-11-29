@@ -207,7 +207,11 @@ function actorLabel(actor) {
   const raw = String(actor)
   const userId = Number(raw)
   const organizer = organizers.value.find((item) => Number(item.userId) === userId)
-  if (organizer) return organizer.role === 'owner' ? 'Создатель' : 'Организатор'
+  if (organizer) {
+    if (organizer.role === 'owner') return 'Создатель'
+    if (organizer.role === 'organizer') return 'Организатор'
+    return `Организатор в игре «${gameTitleText()}» с неизвестной ролью.`
+  }
   const participant = data.value?.participants.find(
     (person) => (person.user_id && Number(person.user_id) === userId) || person.name === raw,
   )
