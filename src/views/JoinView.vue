@@ -226,6 +226,11 @@ function fillPastIdentity() {
     pastIdentityError.value || 'В прошлых играх не найден код участия — возьмите его из персональной ссылки'
 }
 
+function addressedCardGameTitle(title = '') {
+  const gameTitle = String(title || '').trim()
+  return gameTitle ? `в игре «${gameTitle}»` : 'в этой игре'
+}
+
 async function saveAnswers(payload) {
   if (!invite.value) return
   questionnaireBusy.value = true
@@ -358,10 +363,10 @@ async function saveAnswers(payload) {
           >
             {{
               submitting
-                ? `Сохраняем…: ${invite.game?.title || 'игра'}`
+                ? `Сохраняем…: ${addressedCardGameTitle(invite.game?.title)}`
                 : invite.participant.filled
-                  ? `Обновить карточку: ${invite.game?.title || 'игра'}`
-                  : `Подтвердить участие: ${invite.game?.title || 'игра'}`
+                  ? `Обновить карточку: ${addressedCardGameTitle(invite.game?.title)}`
+                  : `Подтвердить участие: ${addressedCardGameTitle(invite.game?.title)}`
             }}
           </button>
         </form>

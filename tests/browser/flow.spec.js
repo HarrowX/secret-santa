@@ -536,7 +536,7 @@ test('organizer and anonymous participants complete the game in the browser', as
   await expect(ania.getByLabel('Код участия из прошлой игры (необязательно)')).not.toHaveAttribute('aria-label')
   await ania.getByLabel('Почта (необязательно)', { exact: true }).fill('ania@example.test')
   await ania.getByLabel('Желания').fill('Книга для Ани')
-  await clickAddressedCardSubmit(ania, 'Подтвердить участие: Браузерная игра')
+  await clickAddressedCardSubmit(ania, 'Подтвердить участие: в игре «Браузерная игра»')
   await expectUnrevealedPairHint(
     ania,
     'В игре «Браузерная игра» пара ещё не раскрыта. Как только организатор её откроет, здесь появятся анкета получателя и чат.',
@@ -554,7 +554,7 @@ test('organizer and anonymous participants complete the game in the browser', as
   const boris = await borisContext.newPage()
   await boris.goto(borisUrl)
   await boris.getByLabel('Желания').fill('Книга')
-  await clickAddressedCardSubmit(boris, 'Подтвердить участие: Браузерная игра')
+  await clickAddressedCardSubmit(boris, 'Подтвердить участие: в игре «Браузерная игра»')
   await expect(boris.getByText('Вы в игре')).toBeVisible()
   await boris.getByLabel('Любимый цвет', { exact: true }).fill('Зелёный')
   await clickAddressedSaveAnswers(boris, 'Сохранить ответы: Вопросы в игре «Браузерная игра»')
@@ -1298,7 +1298,7 @@ test('past-game autofill button inserts the saved code into the questionnaire', 
   await participant.getByRole('button', { name: 'Открыть мою карточку: Первая игра', exact: true }).click()
   await expect(participant).toHaveURL(/\/join\//)
   await expect(participant.getByRole('heading', { name: 'Анкета' })).toBeVisible()
-  await clickAddressedCardSubmit(participant, 'Подтвердить участие: Первая игра')
+  await clickAddressedCardSubmit(participant, 'Подтвердить участие: в игре «Первая игра»')
   await expect(participant.getByText('Вы в игре')).toBeVisible()
 
   const savedCode = await participant.evaluate(async () => {
@@ -1369,7 +1369,7 @@ test('past pairs import button is addressed by the selected game', async ({ brow
   await participant.goto(commonGamePath)
   await participant.getByRole('button', { name: 'Открыть мою карточку: Прошлая игра для импорта', exact: true }).click()
   await expect(participant).toHaveURL(/\/join\//)
-  await clickAddressedCardSubmit(participant, 'Подтвердить участие: Прошлая игра для импорта')
+  await clickAddressedCardSubmit(participant, 'Подтвердить участие: в игре «Прошлая игра для импорта»')
   await expect(participant.getByText('Вы в игре')).toBeVisible()
 
   await organizer.getByLabel('Имя участника').fill('Борис')
@@ -1503,6 +1503,36 @@ test('participants join by the common link and the organizer can remove a bad na
   await expect(blankGameTitleSave).not.toHaveAttribute('aria-label')
   await expect(blankGameTitlePage.getByRole('button', { name: 'Сохранить ответы: игра', exact: true })).toHaveCount(0)
   await blankGameTitlePage.close()
+
+  const blankCardPage = await joinerContext.newPage()
+  await blankCardPage.addInitScript((key) => localStorage.removeItem(key), inviteKey)
+  await blankCardPage.route('**/api/invites/*', async (route) => {
+    const response = await route.fetch()
+    const payload = await response.json()
+    await route.fulfill({ response, json: { ...payload, game: { ...payload.game, title: '   ' } } })
+  })
+  await blankCardPage.goto(commonPath)
+  await blankCardPage.getByLabel('Ваше имя').fill('Карточка без названия')
+  await blankCardPage.getByRole('button', { name: 'Присоединиться к игре: Карточка без названия', exact: true }).click()
+  await expect(blankCardPage).toHaveURL(/\/join\//)
+  const blankCardConfirm = blankCardPage.getByRole('button', {
+    name: 'Подтвердить участие: в этой игре',
+    exact: true,
+  })
+  await expect(blankCardConfirm).toBeVisible()
+  await expect(blankCardConfirm).not.toHaveAttribute('aria-label')
+  await expect(blankCardPage.getByRole('button', { name: 'Подтвердить участие: игра', exact: true })).toHaveCount(0)
+  await blankCardConfirm.click()
+  await expect(blankCardPage.getByText('Вы в игре')).toBeVisible()
+  const blankCardUpdate = blankCardPage.getByRole('button', {
+    name: 'Обновить карточку: в этой игре',
+    exact: true,
+  })
+  await expect(blankCardUpdate).toBeVisible()
+  await expect(blankCardUpdate).not.toHaveAttribute('aria-label')
+  await expect(blankCardPage.getByRole('button', { name: 'Обновить карточку: игра', exact: true })).toHaveCount(0)
+  await blankCardPage.close()
+
   await joinerContext.addCookies(joinerCookies)
   await joiner.evaluate(
     ({ key, value }) => {
@@ -1538,7 +1568,7 @@ test('participants join by the common link and the organizer can remove a bad na
   ).toHaveCount(0)
 
   await joiner.getByLabel('Желания').fill('Книга')
-  await clickAddressedCardSubmit(joiner, 'Подтвердить участие: Игра с общими приглашениями')
+  await clickAddressedCardSubmit(joiner, 'Подтвердить участие: в игре «Игра с общими приглашениями»')
   await expect(joiner.getByText('Вы в игре')).toBeVisible()
 
   await organizer.reload()
