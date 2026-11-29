@@ -56,7 +56,7 @@ async function request(path, options = {}) {
   if (!response.ok) {
     const text = raw.trim().startsWith('<') ? '' : raw.trim().slice(0, 300)
     const message = payload?.error?.message || payload?.message || text
-    throw new ApiError(response.status, message || `Ошибка запроса (${response.status})`)
+    throw new ApiError(response.status, message || 'Не удалось выполнить действие. Попробуйте ещё раз.')
   }
   if (raw && payload === null) throw new ApiError(response.status, 'Сервер вернул неожиданный ответ')
   return payload
