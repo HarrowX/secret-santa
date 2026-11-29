@@ -867,12 +867,13 @@ test('organizer and anonymous participants complete the game in the browser', as
   await expectAddressedDrawButton(organizerCard, 'Перемешать заново: в игре «Браузерная игра»')
   await expectAddressedDrawButton(pairsCard, 'Перемешать заново: в игре «Браузерная игра»')
   const exclusionsHeading = organizer.getByRole('heading', { name: 'Исключения и ручные пары', exact: true })
-  const clearPairsLabel = 'Очистить пары: Браузерная игра (исключения останутся)'
-  const clearPairsInExclusions = await expectAddressedClearPairs(
-    exclusionsHeading.locator('xpath=../..'),
-    clearPairsLabel,
-  )
+  const exclusionsCard = exclusionsHeading.locator('xpath=../..')
+  const clearPairsLabel = 'Очистить пары: в игре «Браузерная игра» (исключения останутся)'
+  const clearPairsInExclusions = await expectAddressedClearPairs(exclusionsCard, clearPairsLabel)
   await expectAddressedClearPairs(pairsCard, clearPairsLabel)
+  const rawClearPairsLabel = 'Очистить пары: Браузерная игра (исключения останутся)'
+  await expect(exclusionsCard.getByRole('button', { name: rawClearPairsLabel, exact: true })).toHaveCount(0)
+  await expect(pairsCard.getByRole('button', { name: rawClearPairsLabel, exact: true })).toHaveCount(0)
   await expect(organizer.getByRole('button', { name: 'Сбросить пары', exact: false })).toHaveCount(0)
 
   const aniaCabinet = await aniaContext.newPage()
@@ -1329,12 +1330,24 @@ test('organizer and anonymous participants complete the game in the browser', as
   const blankOrganizerCard = blankGameTitleLabelsPage
     .getByRole('heading', { name: 'Организатор', exact: true })
     .locator('xpath=../..')
+  const blankExclusionsCard = blankGameTitleLabelsPage
+    .getByRole('heading', { name: 'Исключения и ручные пары', exact: true })
+    .locator('xpath=../..')
   const blankPairsCard = blankGameTitleLabelsPage
     .getByRole('heading', { name: 'Пары', exact: true })
     .locator('xpath=../..')
   for (const scope of [blankOrganizerCard, blankPairsCard]) {
     await expectAddressedDrawButton(scope, 'Перемешать заново: в этой игре')
     for (const label of ['Перемешать заново: эта игра', 'Перемешать заново: Браузерная игра: настройки']) {
+      await expect(scope.getByRole('button', { name: label, exact: true })).toHaveCount(0)
+    }
+  }
+  for (const scope of [blankExclusionsCard, blankPairsCard]) {
+    await expectAddressedClearPairs(scope, 'Очистить пары: в этой игре (исключения останутся)')
+    for (const label of [
+      'Очистить пары: эта игра (исключения останутся)',
+      'Очистить пары: Браузерная игра: настройки (исключения останутся)',
+    ]) {
       await expect(scope.getByRole('button', { name: label, exact: true })).toHaveCount(0)
     }
   }
