@@ -61,6 +61,12 @@ function recipientHiddenHint(exchange) {
   return `В игре «${String(exchange.title || '').trim() || 'эта игра'}» получатель станет известен после раскрытия пары.`
 }
 
+function recipientRevealedLabel(exchange) {
+  const name = String(exchange.receiver_name || '').trim()
+  const title = String(exchange.title || '').trim() || 'эта игра'
+  return name ? `Вы дарите: ${name}` : `Имя получателя в игре «${title}» пока не указано.`
+}
+
 async function loadRecipientData() {
   const revealed = exchanges.value.filter((item) => item.revealed_at && item.invite_token)
   await Promise.all(
@@ -417,7 +423,7 @@ load()
             </p>
             <template v-else>
               <p class="mt-2 font-bold" :style="{ color: preferences.theme.accent }">
-                Вы дарите: {{ exchange.receiver_name ?? 'Получатель' }}
+                {{ recipientRevealedLabel(exchange) }}
               </p>
               <p v-if="exchange.wishlist" class="mt-2 opacity-80">Желания: {{ exchange.wishlist }}</p>
               <p v-if="exchange.address" class="mt-1 opacity-80">Адрес: {{ exchange.address }}</p>

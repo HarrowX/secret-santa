@@ -161,6 +161,11 @@ async function expectCabinetRecipientHiddenHint(scope, hint) {
   await expect(scope.getByText('Получатель станет известен после раскрытия пары', { exact: true })).toHaveCount(0)
 }
 
+async function expectCabinetRecipientRevealedHint(scope, hint) {
+  await expect(scope.getByText(hint, { exact: true })).toBeVisible()
+  await expect(scope.getByText('Вы дарите: Получатель', { exact: true })).toHaveCount(0)
+}
+
 async function expectAuthButton(scope, label) {
   const button = scope.getByRole('button', { name: label, exact: true })
   await expect(button).toBeVisible()
@@ -625,7 +630,19 @@ test('organizer and anonymous participants complete the game in the browser', as
       exact: true,
     }),
   ).toHaveCount(0)
-  await expect(cabinetExchange.getByText('Вы дарите: Борис', { exact: true })).toBeVisible()
+  await expectCabinetRecipientRevealedHint(cabinetExchange, 'Вы дарите: Борис')
+  const namelessCabinet = await aniaContext.newPage()
+  await namelessCabinet.route('**/api/me/exchanges', async (route) => {
+    const response = await route.fetch()
+    const exchanges = await response.json()
+    await route.fulfill({
+      response,
+      json: exchanges.map((exchange) => (exchange.revealed_at ? { ...exchange, receiver_name: null } : exchange)),
+    })
+  })
+  await namelessCabinet.goto('/my')
+  const namelessExchange = namelessCabinet.getByText('Браузерная игра', { exact: true }).locator('xpath=../..')
+  await expectCabinetRecipientRevealedHint(namelessExchange, 'Имя получателя в игре «Браузерная игра» пока не указано.')
   await expect(ania.getByText('Желания: Книга')).toBeVisible()
   await expect(ania.getByRole('button', { name: 'Получателю' })).toBeVisible()
   await expect(ania.getByRole('button', { name: 'Получателю' })).toHaveAttribute('aria-pressed', 'true')
