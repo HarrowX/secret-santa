@@ -9,9 +9,10 @@ const props = defineProps({
   accent: String,
   busy: Boolean,
   receiverName: String,
+  canManage: Boolean,
 })
 
-const emit = defineEmits(['save', 'remove'])
+const emit = defineEmits(['save', 'remove', 'gift'])
 
 const statusChipClass = 'rounded-full border border-white/20 px-2 py-0.5 text-xs opacity-70'
 
@@ -160,6 +161,24 @@ function save() {
           @click="emit('remove', person.id)"
         >
           Удалить участника {{ person.name }}
+        </button>
+        <button
+          v-if="canManage"
+          type="button"
+          class="rounded-full border border-white/20 px-4 py-2 text-xs opacity-70 transition hover:bg-white/10 disabled:opacity-50"
+          :disabled="busy"
+          @click="emit('gift', person.id, 'sent')"
+        >
+          {{ `Подарок отправлен: ${person.name}` }}
+        </button>
+        <button
+          v-if="canManage"
+          type="button"
+          class="rounded-full border border-white/20 px-4 py-2 text-xs opacity-70 transition hover:bg-white/10 disabled:opacity-50"
+          :disabled="busy"
+          @click="emit('gift', person.id, 'received')"
+        >
+          {{ `Подарок получен: ${person.name}` }}
         </button>
       </div>
     </form>

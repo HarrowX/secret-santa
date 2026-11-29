@@ -254,6 +254,28 @@ async function expectAddressedParticipantSave(scope, label) {
   return button
 }
 
+async function expectParticipantGiftButtons(cardButton, name) {
+  const card = cardButton.locator('xpath=..')
+  if (!(await card.locator('form').isVisible())) await cardButton.click()
+  const sent = card.getByRole('button', { name: `Подарок отправлен: ${name}`, exact: true })
+  const received = card.getByRole('button', { name: `Подарок получен: ${name}`, exact: true })
+  await expect(sent).toBeVisible()
+  await expect(received).toBeVisible()
+  await expect(sent).toHaveText(`Подарок отправлен: ${name}`)
+  await expect(received).toHaveText(`Подарок получен: ${name}`)
+  await expect(sent).not.toHaveAttribute('aria-label')
+  await expect(received).not.toHaveAttribute('aria-label')
+  await expect(sent).toHaveClass(/rounded-full/)
+  await expect(received).toHaveClass(/rounded-full/)
+  await expect(cardButton.getByRole('button')).toHaveCount(0)
+  return { sent, received }
+}
+
+async function markGiftInCard(cardButton, name, kind) {
+  const buttons = await expectParticipantGiftButtons(cardButton, name)
+  await (kind === 'sent' ? buttons.sent : buttons.received).click()
+}
+
 async function expectAddressedSettingsSave(scope, label) {
   const button = scope.getByRole('button', { name: label, exact: true })
   await expect(button).toBeVisible()
@@ -426,23 +448,9 @@ test('organizer and anonymous participants complete the game in the browser', as
   await expect(blankEmptyHintsPage.getByText('В этой игре пока не задана.', { exact: true })).toBeVisible()
   await expect(blankEmptyHintsPage.getByText('В игре «эта игра» пока не задан.', { exact: true })).toHaveCount(0)
   await expect(blankEmptyHintsPage.getByText('В игре «эта игра» пока не задана.', { exact: true })).toHaveCount(0)
-  const blankGiftSelect = blankEmptyHintsPage.getByLabel('Участник для отметки подарка')
-  await expect(blankGiftSelect).toBeVisible()
-  await expect(blankGiftSelect).not.toHaveAttribute('aria-label')
-  await expect(blankGiftSelect.locator('option[value=""]')).toHaveText('Выберите участника в этой игре')
-  const blankGiftForm = blankEmptyHintsPage.locator('form').filter({ has: blankGiftSelect })
-  await expect(
-    blankGiftForm.getByRole('button', {
-      name: 'Отметить подарок отправленным: выберите участника в этой игре',
-      exact: true,
-    }),
-  ).toBeVisible()
-  await expect(
-    blankGiftForm.getByRole('button', {
-      name: 'Отметить подарок полученным: выберите участника в этой игре',
-      exact: true,
-    }),
-  ).toBeVisible()
+  await expect(blankEmptyHintsPage.getByLabel('Участник для отметки подарка')).toHaveCount(0)
+  await expect(blankEmptyHintsPage.getByRole('button', { name: /Подарок отправлен: / })).toHaveCount(0)
+  await expect(blankEmptyHintsPage.getByRole('button', { name: /Подарок получен: / })).toHaveCount(0)
   const blankPastSelect = blankEmptyHintsPage.getByLabel('Прошлая игра для импорта пар')
   await expect(blankPastSelect).toBeVisible()
   await expect(blankPastSelect).not.toHaveAttribute('aria-label')
@@ -598,20 +606,13 @@ test('organizer and anonymous participants complete the game in the browser', as
   )
   await expect(organizer.getByText('Войдите и поучаствуйте в игре', { exact: false })).toHaveCount(0)
   const progressCard = organizer.getByRole('heading', { name: 'Прогресс игры', exact: true }).locator('xpath=..')
-  const giftInstruction =
-    'Отмечайте подарки вручную: выберите участника и нажмите действие. Отметка сразу обновит прогресс игры.'
+  const giftInstruction = 'Отмечайте подарки прямо в карточке участника — прогресс обновится сразу.'
   await expect(progressCard.getByText(giftInstruction, { exact: true })).toBeVisible()
   await expect(progressCard.getByText('Отметить подарок', { exact: true })).toHaveCount(0)
   await expect(progressCard.getByText('Статус подарка', { exact: false })).toHaveCount(0)
-  await expect(
-    organizer
-      .locator('label')
-      .filter({ has: organizer.getByLabel('Участник для отметки подарка') })
-      .locator('span')
-      .getByText('Участник для отметки подарка', { exact: true }),
-  ).toBeVisible()
-  await expect(organizer.getByLabel('Участник для отметки подарка')).toBeVisible()
-  await expect(organizer.getByLabel('Участник для отметки подарка')).not.toHaveAttribute('aria-label')
+  await expect(organizer.getByLabel('Участник для отметки подарка')).toHaveCount(0)
+  await expect(organizer.getByRole('button', { name: /Подарок отправлен: / })).toHaveCount(0)
+  await expect(organizer.getByRole('button', { name: /Подарок получен: / })).toHaveCount(0)
 
   await expect(organizer.getByText('Имя участника', { exact: true })).toBeVisible()
   await expect(organizer.getByLabel('Имя участника')).toHaveAttribute('placeholder', 'Аня')
@@ -636,7 +637,6 @@ test('organizer and anonymous participants complete the game in the browser', as
   await organizer.getByLabel('Список имён через запятую').fill('Аня, Борис')
   await expect(organizer.getByRole('button', { name: 'Добавить список: Аня, Борис', exact: true })).toBeVisible()
   await organizer.getByRole('button', { name: 'Добавить список: Аня, Борис', exact: true }).click()
-  const giftForm = organizer.locator('form').filter({ has: organizer.getByLabel('Участник для отметки подарка') })
   const participantsCard = organizer.getByRole('heading', { name: 'Участники', exact: true }).locator('xpath=..')
   await expect(participantsCard.getByText('Поиск участника', { exact: true })).toBeVisible()
   const participantSearch = participantsCard.getByLabel('Поиск участника')
@@ -673,11 +673,6 @@ test('organizer and anonymous participants complete the game in the browser', as
   await expect(borisCard).toHaveCount(1)
   await expect(aniaCard).toHaveCount(0)
   await expect(noMatchHint).toHaveCount(0)
-  await expect(giftForm.getByLabel('Участник для отметки подарка').locator('option')).toHaveText([
-    'Выберите участника в игре «Браузерная игра»',
-    'Аня',
-    'Борис',
-  ])
   await participantSearch.fill('Вика')
   await expect(aniaCard).toHaveCount(0)
   await expect(borisCard).toHaveCount(0)
@@ -687,6 +682,8 @@ test('organizer and anonymous participants complete the game in the browser', as
   await expect(aniaCard).toHaveCount(1)
   await expect(borisCard).toHaveCount(1)
   await expect(noMatchHint).toHaveCount(0)
+  await expectParticipantGiftButtons(aniaCard, 'Аня')
+  await expectParticipantGiftButtons(borisCard, 'Борис')
 
   const blankSearchPage = await organizerContext.newPage()
   await blankSearchPage.route('**/api/games/*', async (route) => {
@@ -718,38 +715,16 @@ test('organizer and anonymous participants complete the game in the browser', as
   ).toHaveCount(0)
   await blankSearchPage.close()
 
-  await expect(giftForm.getByLabel('Участник для отметки подарка').locator('option[value=""]')).toHaveText(
-    'Выберите участника в игре «Браузерная игра»',
-  )
-  await expect(giftForm.getByText('Выберите участника', { exact: true })).toHaveCount(0)
-  await expect(
-    giftForm.getByRole('button', {
-      name: 'Отметить подарок отправленным: выберите участника в игре «Браузерная игра»',
-      exact: true,
-    }),
-  ).toBeVisible()
-  await expect(
-    giftForm.getByRole('button', {
-      name: 'Отметить подарок полученным: выберите участника в игре «Браузерная игра»',
-      exact: true,
-    }),
-  ).toBeVisible()
-  await expect(
-    giftForm.getByRole('button', { name: 'Отметить подарок отправленным: выберите участника', exact: true }),
-  ).toHaveCount(0)
-  await expect(
-    giftForm.getByRole('button', { name: 'Отметить подарок полученным: выберите участника', exact: true }),
-  ).toHaveCount(0)
-  await expect(giftForm.getByRole('button', { name: 'Подарок отправлен', exact: true })).toHaveCount(0)
-  await expect(giftForm.getByRole('button', { name: 'Подарок получен', exact: true })).toHaveCount(0)
-  await giftForm.getByLabel('Участник для отметки подарка').selectOption({ label: 'Аня' })
-  await expect(giftForm.getByRole('button', { name: 'Подарок отправлен: Аня', exact: true })).toBeVisible()
-  await expect(giftForm.getByRole('button', { name: 'Подарок получен: Аня', exact: true })).toBeVisible()
-  await expect(giftForm.getByRole('button', { name: 'Подарок отправлен', exact: true })).toHaveCount(0)
-  await expect(giftForm.getByRole('button', { name: 'Подарок получен', exact: true })).toHaveCount(0)
+  await expect(organizer.getByLabel('Участник для отметки подарка')).toHaveCount(0)
+  await expect(organizer.getByRole('button', { name: 'Подарок отправлен', exact: true })).toHaveCount(0)
+  await expect(organizer.getByRole('button', { name: 'Подарок получен', exact: true })).toHaveCount(0)
+  const aniaActions = await expectParticipantGiftButtons(aniaCard, 'Аня')
+  const borisActions = await expectParticipantGiftButtons(borisCard, 'Борис')
+  expect(aniaActions).toBeTruthy()
+  expect(borisActions).toBeTruthy()
   const sentProgress = progressCard.locator('div').filter({ hasText: 'Отправили подарок' }).last()
   await expect(sentProgress.locator('span').last()).toHaveText('0%')
-  await giftForm.getByRole('button', { name: 'Подарок отправлен: Аня', exact: true }).click()
+  await markGiftInCard(aniaCard, 'Аня', 'sent')
   await expect(sentProgress.locator('span').last()).toHaveText('50%')
 
   const aniaLink = organizer.getByRole('button', {
@@ -4708,11 +4683,11 @@ test('organizer filters real participants by participation status and name', asy
   await aniaPage.goto(aniaUrl)
   await clickAddressedCardSubmit(aniaPage, `Подтвердить участие: в игре «${gameTitle}»`)
   await expect(aniaPage.getByText('Вы в игре')).toBeVisible()
+  await expect(aniaPage.getByRole('button', { name: 'Подарок отправлен: Аня', exact: true })).toHaveCount(0)
+  await expect(aniaPage.getByRole('button', { name: 'Подарок получен: Аня', exact: true })).toHaveCount(0)
   await organizer.reload()
 
-  const giftForm = organizer.locator('form').filter({ has: organizer.getByLabel('Участник для отметки подарка') })
-  await giftForm.getByLabel('Участник для отметки подарка').selectOption({ label: 'Аня' })
-  await giftForm.getByRole('button', { name: 'Подарок отправлен: Аня', exact: true }).click()
+  await markGiftInCard(aniaCard, 'Аня', 'sent')
 
   await participantStatus.selectOption('filled')
   await expect(aniaCard).toHaveCount(1)
@@ -4766,7 +4741,6 @@ test('organizer participant cards show real gift status chips', async ({ browser
   await organizer.getByLabel('Список имён через запятую').fill(names.join(', '))
   await organizer.getByRole('button', { name: `Добавить список: ${names.join(', ')}`, exact: true }).click()
 
-  const giftForm = organizer.locator('form').filter({ has: organizer.getByLabel('Участник для отметки подарка') })
   const participantsCard = organizer.getByRole('heading', { name: 'Участники', exact: true }).locator('xpath=..')
   const cardFor = (name) => participantsCard.getByRole('button', { name: new RegExp(`${name} `) })
   const expectChips = async (name, sent, received) => {
@@ -4788,13 +4762,7 @@ test('organizer participant cards show real gift status chips', async ({ browser
     }
   }
   const markGift = async (name, kind) => {
-    await giftForm.getByLabel('Участник для отметки подарка').selectOption({ label: name })
-    await giftForm
-      .getByRole('button', {
-        name: `${kind === 'sent' ? 'Подарок отправлен' : 'Подарок получен'}: ${name}`,
-        exact: true,
-      })
-      .click()
+    await markGiftInCard(cardFor(name), name, kind)
   }
 
   for (const name of names) await expectChips(name, false, false)

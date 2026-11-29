@@ -25,7 +25,6 @@ const pastGames = ref([])
 const pastGameId = ref('')
 const reminderBody = ref('')
 const reminderRecipients = ref([])
-const giftParticipant = ref('')
 const historyKind = ref('all')
 const historyParticipant = ref('')
 const historyPeriod = ref('all')
@@ -630,11 +629,10 @@ function importPastPairs() {
   })
 }
 
-function markGift(kind) {
-  const participantId = Number(giftParticipant.value)
-  if (!participantId) return
-  giftParticipant.value = ''
-  return runAction('gift', () => api.games.markGift(route.params.token, participantId, kind))
+function markGift(participantId, kind) {
+  const id = Number(participantId)
+  if (!id) return
+  return runAction('gift', () => api.games.markGift(route.params.token, id, kind))
 }
 
 function sendReminder() {
@@ -1070,41 +1068,8 @@ function saveTenant() {
           </div>
         </div>
         <p v-if="data.canManage" class="mt-4 text-sm opacity-60">
-          Отмечайте подарки вручную: выберите участника и нажмите действие. Отметка сразу обновит прогресс игры.
+          Отмечайте подарки прямо в карточке участника — прогресс обновится сразу.
         </p>
-        <form v-if="data.canManage" class="mt-4 flex flex-wrap gap-2" @submit.prevent="markGift('sent')">
-          <label class="grid gap-1 text-sm">
-            <span class="text-xs font-semibold uppercase tracking-widest opacity-60">Участник для отметки подарка</span>
-            <select v-model="giftParticipant" class="rounded-xl border border-white/15 px-3 py-2 text-sm outline-none">
-              <option value="" disabled>Выберите участника {{ addressedGameTitle(data.game?.title) }}</option>
-              <option v-for="person in data.participants" :key="person.id" :value="person.id">{{ person.name }}</option>
-            </select>
-          </label>
-          <button
-            type="submit"
-            class="rounded-xl border border-white/20 px-4 py-2 text-sm font-semibold transition hover:bg-white/10 disabled:opacity-50"
-            :disabled="busy || !giftParticipant"
-          >
-            {{
-              giftParticipant
-                ? `Подарок отправлен: ${participantName(giftParticipant)}`
-                : `Отметить подарок отправленным: выберите участника ${addressedGameTitle(data.game?.title)}`
-            }}
-          </button>
-          <button
-            type="button"
-            class="rounded-xl border border-white/20 px-4 py-2 text-sm font-semibold transition hover:bg-white/10 disabled:opacity-50"
-            :disabled="busy || !giftParticipant"
-            @click="markGift('received')"
-          >
-            {{
-              giftParticipant
-                ? `Подарок получен: ${participantName(giftParticipant)}`
-                : `Отметить подарок полученным: выберите участника ${addressedGameTitle(data.game?.title)}`
-            }}
-          </button>
-          <p v-if="errors.gift" role="alert" class="text-sm text-rose-300">{{ errors.gift }}</p>
-        </form>
       </div>
 
       <div v-if="data.canManage" data-testid="organizer-team" class="rounded-2xl border border-white/10 bg-white/5 p-5">
@@ -1518,8 +1483,10 @@ function saveTenant() {
                 :accent="preferences.theme.accent"
                 :busy="busy"
                 :receiver-name="receiverFor(person.id)"
+                :can-manage="data.canManage"
                 @save="updateParticipant(person.id, $event)"
                 @remove="removeParticipant(person)"
+                @gift="markGift"
               />
             </template>
             <ul v-else class="grid gap-1 text-sm">
@@ -1535,6 +1502,7 @@ function saveTenant() {
             <p v-if="errors['participant-card']" role="alert" class="text-sm text-rose-300">
               {{ errors['participant-card'] }}
             </p>
+            <p v-if="errors.gift" role="alert" class="text-sm text-rose-300">{{ errors.gift }}</p>
           </div>
         </div>
         <div v-if="data.canManage" class="rounded-2xl border border-white/10 bg-white/5 p-5">
