@@ -72,7 +72,7 @@ function questionLabel(question, gameTitle = '') {
 
 function addressedGameTitle(gameTitle = '') {
   const title = String(gameTitle || '').trim()
-  return title ? `Вопросы в игре «${title}»` : 'Вопросы в этой игре'
+  return title ? `в игре «${title}»` : 'в этой игре'
 }
 
 function errorId(questionId) {
@@ -193,7 +193,9 @@ function save() {
           />
           {{ option }}
         </label>
-        <span v-if="!options(question).length" class="text-xs opacity-50">Варианты не заданы</span>
+        <span v-if="!options(question).length" class="text-xs opacity-50"
+          >Варианты не заданы: {{ questionLabel(question, gameTitle) }}.</span
+        >
       </fieldset>
       <input
         v-else
@@ -218,8 +220,8 @@ function save() {
       :style="{ background: accent, color: '#0b1120' }"
       :disabled="busy"
     >
-      Сохранить ответы: {{ addressedGameTitle(gameTitle) }}
+      Сохранить ответы: Вопросы {{ addressedGameTitle(gameTitle) }}
     </button>
   </form>
-  <p v-else class="text-sm opacity-50">Организатор ещё не добавил вопросы</p>
+  <p v-else class="text-sm opacity-50">Организатор ещё не добавил вопросы {{ addressedGameTitle(gameTitle) }}.</p>
 </template>

@@ -3304,6 +3304,130 @@ test('organizer creates a choice question through the game form', async ({ brows
   await organizer.reload()
   await expect(organizer.getByText('Оля — 1 ответ')).toBeVisible()
 
+  const optionlessContext = await browser.newContext()
+  const optionlessPage = await optionlessContext.newPage()
+  await optionlessPage.route('**/api/games/*/questions', async (route) => {
+    await route.fulfill({
+      json: [
+        {
+          id: 901,
+          title: 'Любимые цвета',
+          type: 'multi',
+          options: [],
+          required: true,
+          hint: '',
+          position: 0,
+        },
+      ],
+    })
+  })
+  await optionlessPage.goto(commonPath)
+  await optionlessPage.getByLabel('Ваше имя').fill('Без вариантов')
+  await optionlessPage.getByRole('button', { name: 'Присоединиться к игре: Без вариантов', exact: true }).click()
+  await expect(optionlessPage).toHaveURL(/\/join\//)
+  const optionlessGroup = optionlessPage.getByRole('group', { name: 'Любимые цвета (обязательно)' })
+  await expect(optionlessGroup).toBeVisible()
+  await expect(optionlessGroup.locator('legend')).toHaveText('Любимые цвета (обязательно)')
+  await expect(
+    optionlessPage.getByText('Варианты не заданы: Любимые цвета (обязательно).', { exact: true }),
+  ).toBeVisible()
+  await expect(optionlessPage.getByText('Варианты не заданы', { exact: true })).toHaveCount(0)
+  await optionlessContext.close()
+
+  const blankOptionlessContext = await browser.newContext()
+  const blankOptionlessPage = await blankOptionlessContext.newPage()
+  await blankOptionlessPage.route('**/api/games/*', async (route) => {
+    const response = await route.fetch()
+    const payload = await response.json()
+    await route.fulfill({ response, json: { ...payload, title: '   ' } })
+  })
+  await blankOptionlessPage.route('**/api/games/*/questions', async (route) => {
+    await route.fulfill({
+      json: [
+        {
+          id: 901,
+          title: '   ',
+          type: 'multi',
+          options: [],
+          required: true,
+          hint: '',
+          position: 0,
+        },
+      ],
+    })
+  })
+  await blankOptionlessPage.route('**/api/invites/*', async (route) => {
+    const response = await route.fetch()
+    const payload = await response.json()
+    await route.fulfill({ response, json: { ...payload, game: { ...payload.game, title: '   ' } } })
+  })
+  await blankOptionlessPage.goto(commonPath)
+  await blankOptionlessPage.getByLabel('Ваше имя').fill('Без названия')
+  await blankOptionlessPage.getByRole('button', { name: 'Присоединиться к игре: Без названия', exact: true }).click()
+  await expect(blankOptionlessPage).toHaveURL(/\/join\//)
+  const blankOptionlessGroup = blankOptionlessPage.getByRole('group', {
+    name: 'Вопрос в этой игре без названия (обязательно)',
+  })
+  await expect(blankOptionlessGroup).toBeVisible()
+  await expect(blankOptionlessGroup.locator('legend')).toHaveText('Вопрос в этой игре без названия (обязательно)')
+  await expect(
+    blankOptionlessPage.getByText('Варианты не заданы: Вопрос в этой игре без названия (обязательно).', {
+      exact: true,
+    }),
+  ).toBeVisible()
+  await expect(blankOptionlessPage.getByText('Варианты не заданы', { exact: true })).toHaveCount(0)
+  await expect(
+    blankOptionlessPage.getByText('Варианты не заданы: Любимые цвета (обязательно).', { exact: true }),
+  ).toHaveCount(0)
+  await blankOptionlessContext.close()
+
+  const emptyQuestionsContext = await browser.newContext()
+  const emptyQuestionsPage = await emptyQuestionsContext.newPage()
+  await emptyQuestionsPage.route('**/api/games/*/questions', async (route) => {
+    await route.fulfill({ json: [] })
+  })
+  await emptyQuestionsPage.goto(commonPath)
+  await emptyQuestionsPage.getByLabel('Ваше имя').fill('Пустая анкета')
+  await emptyQuestionsPage.getByRole('button', { name: 'Присоединиться к игре: Пустая анкета', exact: true }).click()
+  await expect(emptyQuestionsPage).toHaveURL(/\/join\//)
+  await expect(
+    emptyQuestionsPage.getByText('Организатор ещё не добавил вопросы в игре «Игра с вариантами вопроса».', {
+      exact: true,
+    }),
+  ).toBeVisible()
+  await expect(emptyQuestionsPage.getByText('Организатор ещё не добавил вопросы', { exact: true })).toHaveCount(0)
+  await emptyQuestionsContext.close()
+
+  const blankEmptyQuestionsContext = await browser.newContext()
+  const blankEmptyQuestionsPage = await blankEmptyQuestionsContext.newPage()
+  await blankEmptyQuestionsPage.route('**/api/games/*', async (route) => {
+    const response = await route.fetch()
+    const payload = await response.json()
+    await route.fulfill({ response, json: { ...payload, title: '   ' } })
+  })
+  await blankEmptyQuestionsPage.route('**/api/games/*/questions', async (route) => {
+    await route.fulfill({ json: [] })
+  })
+  await blankEmptyQuestionsPage.route('**/api/invites/*', async (route) => {
+    const response = await route.fetch()
+    const payload = await response.json()
+    await route.fulfill({ response, json: { ...payload, game: { ...payload.game, title: '   ' } } })
+  })
+  await blankEmptyQuestionsPage.goto(commonPath)
+  await blankEmptyQuestionsPage.getByLabel('Ваше имя').fill('Пустая игра')
+  await blankEmptyQuestionsPage.getByRole('button', { name: 'Присоединиться к игре: Пустая игра', exact: true }).click()
+  await expect(blankEmptyQuestionsPage).toHaveURL(/\/join\//)
+  await expect(
+    blankEmptyQuestionsPage.getByText('Организатор ещё не добавил вопросы в этой игре.', { exact: true }),
+  ).toBeVisible()
+  await expect(blankEmptyQuestionsPage.getByText('Организатор ещё не добавил вопросы', { exact: true })).toHaveCount(0)
+  await expect(
+    blankEmptyQuestionsPage.getByText('Организатор ещё не добавил вопросы в игре «Игра с вариантами вопроса».', {
+      exact: true,
+    }),
+  ).toHaveCount(0)
+  await blankEmptyQuestionsContext.close()
+
   await organizerContext.close()
   await joinerContext.close()
   await secondJoinerContext.close()
