@@ -1767,10 +1767,40 @@ test('organizer and anonymous participants complete the game in the browser', as
   await expect(chatSubmitButton).not.toHaveAttribute('aria-label')
   await expect(chatForm.getByRole('button', { name: 'Отправить сообщение', exact: true })).toHaveCount(0)
   await expect(chatForm.getByRole('button', { name: 'Отправить', exact: true })).toHaveCount(0)
-  await ania.getByLabel('Текст сообщения').fill('Привет, Борис!')
+  const chatEndpoint = /\/api\/games\/[^/]+\/chat(?:\?|$)/
+  const captureChatCreatedAt = async (route, body, save) => {
+    const response = await route.fetch()
+    const payload = await response.json()
+    const items = Array.isArray(payload) ? payload : [payload]
+    const message = items.find((item) => item.body === body)
+    if (message?.createdAt) save(message.createdAt)
+    await route.fulfill({ response, json: payload })
+  }
+  const formatMessageTime = (scope, createdAt) =>
+    scope.evaluate(
+      (value) => new Date(value).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }),
+      createdAt,
+    )
+  const aniaMessageBody = 'Привет, Борис!'
+  let aniaCreatedAt = ''
+  await ania.route(chatEndpoint, (route) =>
+    captureChatCreatedAt(route, aniaMessageBody, (value) => {
+      aniaCreatedAt = value
+    }),
+  )
+  await ania.getByLabel('Текст сообщения').fill(aniaMessageBody)
   await ania.getByLabel('Ссылка на изображение (необязательно)').fill('https://example.com/gift.jpg')
   await chatSubmitButton.click()
-  await expect(ania.getByText('Привет, Борис!')).toBeVisible()
+  await expect(ania.getByText(aniaMessageBody)).toBeVisible()
+  expect(aniaCreatedAt).toBeTruthy()
+  const aniaTime = await formatMessageTime(ania, aniaCreatedAt)
+  const aniaSentLabel = `Вы, ${aniaTime}`
+  const aniaSentMessage = ania.locator('div').filter({ hasText: aniaMessageBody }).last()
+  await expect(aniaSentMessage.getByText(aniaSentLabel, { exact: true })).toBeVisible()
+  await expect(aniaSentMessage.getByText(aniaSentLabel, { exact: true })).not.toHaveAttribute('aria-label')
+  await expect(aniaSentMessage.getByText('Вы', { exact: true })).toHaveCount(0)
+  await expect(aniaSentMessage.getByText('Собеседник', { exact: true })).toHaveCount(0)
+  await ania.unroute(chatEndpoint)
   const imageLabel = `Открыть изображение: ${contactName}`
   const imageLink = ania.getByRole('link', { name: imageLabel, exact: true })
   await expect(imageLink).toBeVisible()
@@ -1803,6 +1833,63 @@ test('organizer and anonymous participants complete the game in the browser', as
   await expect(
     borisImageHint.getByText('Ссылка внешняя — картинка загружается только по вашему действию.', { exact: true }),
   ).toHaveCount(0)
+
+  const borisReceivedMessage = boris.locator('div').filter({ hasText: aniaMessageBody }).last()
+  const borisReceivedLabel = `Собеседник, ${aniaTime}`
+  await expect(borisReceivedMessage.getByText(borisReceivedLabel, { exact: true })).toBeVisible()
+  await expect(borisReceivedMessage.getByText(borisReceivedLabel, { exact: true })).not.toHaveAttribute('aria-label')
+  await expect(borisReceivedMessage.getByText('Вы', { exact: true })).toHaveCount(0)
+  await expect(borisReceivedMessage.getByText('Собеседник', { exact: true })).toHaveCount(0)
+
+  const borisReplyBody = 'Привет, Аня!'
+  let borisCreatedAt = ''
+  await boris.route(chatEndpoint, (route) =>
+    captureChatCreatedAt(route, borisReplyBody, (value) => {
+      borisCreatedAt = value
+    }),
+  )
+  const borisChatForm = boris.locator('form').filter({ has: boris.getByLabel('Текст сообщения') })
+  await boris.getByLabel('Текст сообщения').fill(borisReplyBody)
+  await borisChatForm.getByRole('button', { name: `Отправить сообщение: ${borisContactName}`, exact: true }).click()
+  await expect(boris.getByText(borisReplyBody)).toBeVisible()
+  expect(borisCreatedAt).toBeTruthy()
+  const borisTime = await formatMessageTime(boris, borisCreatedAt)
+  const borisSentLabel = `Вы, ${borisTime}`
+  const borisSentMessage = boris.locator('div').filter({ hasText: borisReplyBody }).last()
+  await expect(borisSentMessage.getByText(borisSentLabel, { exact: true })).toBeVisible()
+  await expect(borisSentMessage.getByText(borisSentLabel, { exact: true })).not.toHaveAttribute('aria-label')
+  await expect(borisSentMessage.getByText('Вы', { exact: true })).toHaveCount(0)
+  await expect(borisSentMessage.getByText('Собеседник', { exact: true })).toHaveCount(0)
+  await boris.unroute(chatEndpoint)
+
+  await expect(ania.getByText(borisReplyBody)).toBeVisible()
+  const aniaReceivedMessage = ania.locator('div').filter({ hasText: borisReplyBody }).last()
+  const aniaReceivedLabel = `Собеседник, ${borisTime}`
+  await expect(aniaReceivedMessage.getByText(aniaReceivedLabel, { exact: true })).toBeVisible()
+  await expect(aniaReceivedMessage.getByText(aniaReceivedLabel, { exact: true })).not.toHaveAttribute('aria-label')
+  await expect(aniaReceivedMessage.getByText('Вы', { exact: true })).toHaveCount(0)
+  await expect(aniaReceivedMessage.getByText('Собеседник', { exact: true })).toHaveCount(0)
+
+  const fallbackAnia = await aniaContext.newPage()
+  await fallbackAnia.route(chatEndpoint, async (route) => {
+    const response = await route.fetch()
+    const payload = await response.json()
+    await route.fulfill({
+      response,
+      json: payload.map((message, index) => ({
+        ...message,
+        createdAt: index === 0 ? null : 'не дата',
+      })),
+    })
+  })
+  await fallbackAnia.goto(ania.url())
+  const fallbackSentMessage = fallbackAnia.locator('div').filter({ hasText: aniaMessageBody }).last()
+  const fallbackReceivedMessage = fallbackAnia.locator('div').filter({ hasText: borisReplyBody }).last()
+  await expect(fallbackSentMessage.getByText('Вы, время не указано.', { exact: true })).toBeVisible()
+  await expect(fallbackReceivedMessage.getByText('Собеседник, время не указано.', { exact: true })).toBeVisible()
+  await expect(fallbackSentMessage.getByText('Вы', { exact: true })).toHaveCount(0)
+  await expect(fallbackReceivedMessage.getByText('Собеседник', { exact: true })).toHaveCount(0)
+  await fallbackAnia.close()
 
   const remindersSection = organizer
     .getByRole('heading', { name: 'Массовые напоминания', exact: true })

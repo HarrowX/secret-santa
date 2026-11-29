@@ -69,6 +69,16 @@ function contactLabel(contact) {
   return contact?.direction === 'santa' ? `Санта ${title}` : `Получатель ${title}`
 }
 
+function messageLabel(message) {
+  const speaker = message.mine ? 'Вы' : 'Собеседник'
+  const createdAt = message.createdAt ? new Date(message.createdAt) : null
+  const time =
+    createdAt && !Number.isNaN(createdAt.getTime())
+      ? createdAt.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })
+      : null
+  return time ? `${speaker}, ${time}` : `${speaker}, время не указано.`
+}
+
 const tabs = computed(() => {
   const contacts = normalizedContacts()
   return [
@@ -233,7 +243,7 @@ async function send() {
             </a>
             <span class="opacity-60">Ссылка ведёт на другой сайт. Изображение откроется в новой вкладке.</span>
           </div>
-          <p class="mt-1 text-[10px] opacity-50">{{ message.mine ? 'Вы' : 'Собеседник' }}</p>
+          <p class="mt-1 text-[10px] opacity-50">{{ messageLabel(message) }}</p>
         </div>
       </div>
 
