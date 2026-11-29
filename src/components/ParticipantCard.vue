@@ -88,7 +88,7 @@ function save() {
         />
       </label>
       <label class="grid gap-1 text-xs">
-        <span class="font-semibold uppercase tracking-widest opacity-60">Email</span>
+        <span class="font-semibold uppercase tracking-widest opacity-60">Почта (необязательно)</span>
         <input
           v-model="form.email"
           type="email"
