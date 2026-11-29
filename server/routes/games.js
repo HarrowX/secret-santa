@@ -1201,7 +1201,7 @@ gamesRouter.post('/:id/reminders', reminderRateLimit, validateBody(schemas.remin
   const created = db.transaction(() =>
     participants.map((person) => {
       const status = person.email ? 'sent' : 'queued'
-      const error = person.email ? null : 'Email не указан'
+      const error = person.email ? null : 'Почта не указана'
       const result = insert.run(id, person.id, body, person.email, status, error, dedupeKey)
       return db
         .prepare(

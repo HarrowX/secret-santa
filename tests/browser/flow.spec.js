@@ -1631,7 +1631,7 @@ test('organizer and anonymous participants complete the game in the browser', as
   }
   await expect(reminderRows.getByText(/\d{1,2}\.\d{1,2}\./).first()).toBeVisible()
   await expect(reminderRows.getByText(/\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}/)).toHaveCount(0)
-  const reminderErrorRow = reminderRows.filter({ hasText: 'Email не указан' }).first()
+  const reminderErrorRow = reminderRows.filter({ hasText: 'Почта не указана' }).first()
   await expect(reminderErrorRow).toBeVisible()
   await expect(reminderErrorRow.getByText('Причина:', { exact: true })).toBeVisible()
   await expect(reminderList.getByText('— Email не указан', { exact: false })).toHaveCount(0)

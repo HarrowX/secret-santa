@@ -1051,7 +1051,7 @@ describe('API', () => {
       reminder.body.map((item) => item.status),
       ['sent', 'queued'],
     )
-    assert.equal(reminder.body[1].error, 'Email не указан')
+    assert.equal(reminder.body[1].error, 'Почта не указана')
 
     const duplicate = await request(
       'POST',
