@@ -102,6 +102,10 @@ const reminderSubmitLabel = computed(() =>
     ? `Отправить напоминание: ${selectedReminderNames.value.join(', ')}`
     : 'Отправить напоминание: выберите получателей',
 )
+const emptyRemindersHint = computed(
+  () =>
+    `В игре «${data.value?.game?.title?.trim() || 'эта игра'}» пока нет напоминаний. Отправленные напоминания появятся здесь.`,
+)
 const selfName = ref('')
 const selfInviteToken = ref('')
 const selfJoinError = ref('')
@@ -1381,9 +1385,7 @@ function saveTenant() {
               ><span class="font-semibold">Причина:</span> {{ item.error }}</span
             >
           </li>
-          <li v-if="!reminders.length" class="opacity-50">
-            Напоминаний пока нет. Отправленные напоминания появятся здесь.
-          </li>
+          <li v-if="!reminders.length" class="opacity-50">{{ emptyRemindersHint }}</li>
         </ul>
         <p v-if="errors.reminder" role="alert" class="mt-2 text-sm text-rose-300">{{ errors.reminder }}</p>
       </div>

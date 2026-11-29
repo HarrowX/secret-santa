@@ -117,6 +117,13 @@ async function expectEmptyPastGamesHint(scope, hint) {
   ).toHaveCount(0)
 }
 
+async function expectEmptyRemindersHint(scope, hint) {
+  await expect(scope.getByText(hint, { exact: true })).toBeVisible()
+  await expect(
+    scope.getByText('Напоминаний пока нет. Отправленные напоминания появятся здесь.', { exact: true }),
+  ).toHaveCount(0)
+}
+
 async function expectEmptyChatHint(scope, hint) {
   await expect(scope.getByText(hint, { exact: true })).toBeVisible()
   await expect(scope.getByText('Сообщений пока нет.', { exact: true })).toHaveCount(0)
@@ -291,10 +298,10 @@ test('organizer and anonymous participants complete the game in the browser', as
   ).toBeVisible()
   await expect(organizer.getByText('защита от повторов', { exact: false })).toHaveCount(0)
   await expect(organizer.getByText('статусы доставки', { exact: false })).toHaveCount(0)
-  await expect(
-    organizer.getByText('Напоминаний пока нет. Отправленные напоминания появятся здесь.', { exact: true }),
-  ).toBeVisible()
-  await expect(organizer.getByText('Напоминаний пока нет', { exact: true })).toHaveCount(0)
+  await expectEmptyRemindersHint(
+    organizer,
+    'В игре «Браузерная игра» пока нет напоминаний. Отправленные напоминания появятся здесь.',
+  )
   await expect(organizer.getByText('Текст напоминания', { exact: true })).toBeVisible()
   const reminderText = organizer.getByLabel('Текст напоминания')
   await expect(reminderText).toBeVisible()
@@ -674,6 +681,11 @@ test('organizer and anonymous participants complete the game in the browser', as
   const reminderList = remindersSection.locator('ul')
   const reminderRows = reminderList.locator('li')
   await expect(reminderRows).toHaveCount(2)
+  await expect(
+    organizer.getByText('В игре «Браузерная игра» пока нет напоминаний. Отправленные напоминания появятся здесь.', {
+      exact: true,
+    }),
+  ).toHaveCount(0)
   for (const row of await reminderRows.all()) {
     await expect(row.getByText('Когда:', { exact: true })).toBeVisible()
     await expect(row.getByText('Кому:', { exact: true })).toBeVisible()
