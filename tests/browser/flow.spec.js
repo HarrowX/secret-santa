@@ -683,6 +683,15 @@ test('organizer and anonymous participants complete the game in the browser', as
             hint: '',
             position: 1,
           },
+          {
+            id: 903,
+            title: '   ',
+            type: 'boolean',
+            options: null,
+            required: false,
+            hint: '',
+            position: 2,
+          },
         ],
       },
     })
@@ -696,6 +705,26 @@ test('organizer and anonymous participants complete the game in the browser', as
     ),
   ).toBeVisible()
   await expect(unknownQuestionTypePage.getByText('future_type', { exact: true })).toHaveCount(0)
+  const questionManagement = unknownQuestionTypePage
+    .getByRole('heading', { name: 'Вопросы анкеты', exact: true })
+    .locator('xpath=..')
+  const questionList = questionManagement.locator('ul').first()
+  await expect(questionList.getByText('Любимый цвет · Один выбор', { exact: true })).toBeVisible()
+  await expect(
+    questionList.getByText('Будущий тип · тип вопроса «Будущий тип» в игре «Браузерная игра» пока не указан.', {
+      exact: true,
+    }),
+  ).toBeVisible()
+  await expect(
+    questionList.getByText('Вопрос в игре «Браузерная игра» без названия · Да/Нет', { exact: true }),
+  ).toBeVisible()
+  const blankQuestionDelete = questionList.getByRole('button', {
+    name: 'Удалить вопрос: Вопрос в игре «Браузерная игра» без названия',
+    exact: true,
+  })
+  await expect(blankQuestionDelete).toBeVisible()
+  await expect(blankQuestionDelete).not.toHaveAttribute('aria-label')
+  await expect(questionList.getByText(/^\s*·\s*Да\/Нет$/)).toHaveCount(0)
   await unknownQuestionTypePage.close()
   const unknownParticipantPage = await organizerContext.newPage()
   await unknownParticipantPage.route('**/api/games/*', async (route) => {

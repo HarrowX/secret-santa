@@ -231,6 +231,11 @@ function questionTypeLabel(type, questionTitle = '', gameTitle = '') {
   return `тип вопроса «${String(questionTitle || '').trim() || 'без названия'}» в игре «${String(gameTitle || '').trim() || 'эта игра'}» пока не указан.`
 }
 
+function questionTitleLabel(title = '', gameTitle = '') {
+  const text = String(title || '').trim()
+  return text || `Вопрос в игре «${String(gameTitle || '').trim() || 'эта игра'}» без названия`
+}
+
 function inviteStorageKey(id) {
   return `santa-invite:${String(id)}`
 }
@@ -1043,7 +1048,10 @@ function saveTenant() {
         </form>
         <ul class="mt-3 grid gap-1 text-sm opacity-70">
           <li v-for="question in data.questions" :key="question.id" class="flex items-center justify-between gap-3">
-            <span>{{ question.title }} · {{ questionTypeLabel(question.type, question.title, data.game?.title) }}</span>
+            <span
+              >{{ questionTitleLabel(question.title, data.game?.title) }} ·
+              {{ questionTypeLabel(question.type, question.title, data.game?.title) }}</span
+            >
             <button
               v-if="data.canManage"
               type="button"
@@ -1051,7 +1059,7 @@ function saveTenant() {
               :disabled="busy"
               @click="deleteQuestion(question.id)"
             >
-              Удалить вопрос: {{ question.title }}
+              Удалить вопрос: {{ questionTitleLabel(question.title, data.game?.title) }}
             </button>
           </li>
           <li v-if="!data.questions.length" class="opacity-50">{{ emptyQuestionsHint }}</li>
