@@ -320,6 +320,10 @@ test('organizer and anonymous participants complete the game in the browser', as
   await clickAddressedCreateGame(organizer, 'Браузерная игра')
   await expect(organizer).toHaveURL(/\/game\//)
   await expect(organizer.getByRole('heading', { name: 'Браузерная игра' })).toBeVisible()
+  await expect(organizer.getByText('В игре «Браузерная игра» пока не задан.', { exact: true })).toBeVisible()
+  await expect(organizer.getByText('В игре «Браузерная игра» пока не задана.', { exact: true })).toBeVisible()
+  await expect(organizer.getByText('Не задан', { exact: true })).toHaveCount(0)
+  await expect(organizer.getByText('Не задана', { exact: true })).toHaveCount(0)
   await expectEmptyParticipantsHint(organizer, 'В игре «Браузерная игра» пока нет участников.')
   await expectEmptyExclusionsHint(organizer, 'В игре «Браузерная игра» пока нет исключений.')
   await expectEmptyAnswersHint(
@@ -739,6 +743,32 @@ test('organizer and anonymous participants complete the game in the browser', as
   ).toBeVisible()
   await expect(unknownActorList.getByText('Участник', { exact: true })).toHaveCount(0)
   await unknownParticipantPage.close()
+  const filledGameDetailsPage = await organizerContext.newPage()
+  await filledGameDetailsPage.route('**/api/games/*', async (route) => {
+    const response = await route.fetch()
+    const payload = await response.json()
+    await route.fulfill({
+      response,
+      json: {
+        ...payload,
+        game: {
+          ...payload.game,
+          budget: '1500 ₽',
+          exchange_date: '25 декабря',
+        },
+      },
+    })
+  })
+  await filledGameDetailsPage.goto(organizer.url())
+  await expect(filledGameDetailsPage.getByText('1500 ₽', { exact: true })).toBeVisible()
+  await expect(filledGameDetailsPage.getByText('25 декабря', { exact: true })).toBeVisible()
+  await expect(filledGameDetailsPage.getByText('В игре «Браузерная игра» пока не задан.', { exact: true })).toHaveCount(
+    0,
+  )
+  await expect(
+    filledGameDetailsPage.getByText('В игре «Браузерная игра» пока не задана.', { exact: true }),
+  ).toHaveCount(0)
+  await filledGameDetailsPage.close()
   await expectAddressedDrawButton(organizerCard, 'Перемешать заново: Браузерная игра')
   await expectAddressedDrawButton(pairsCard, 'Перемешать заново: Браузерная игра')
   const exclusionsHeading = organizer.getByRole('heading', { name: 'Исключения и ручные пары', exact: true })

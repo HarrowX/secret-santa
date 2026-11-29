@@ -186,6 +186,18 @@ function unknownParticipantLabel() {
   return `Участник в игре «${String(data.value?.game?.title || '').trim() || 'эта игра'}» без имени`
 }
 
+function gameTitleText() {
+  return String(data.value?.game?.title || '').trim() || 'эта игра'
+}
+
+function budgetText() {
+  return String(data.value?.game?.budget || '').trim() || `В игре «${gameTitleText()}» пока не задан.`
+}
+
+function exchangeDateText() {
+  return String(data.value?.game?.exchange_date || '').trim() || `В игре «${gameTitleText()}» пока не задана.`
+}
+
 function participantName(id) {
   return data.value?.participants.find((person) => person.id === id)?.name ?? unknownParticipantLabel()
 }
@@ -591,11 +603,11 @@ function saveTenant() {
         </div>
         <div class="rounded-2xl border border-white/10 bg-white/5 p-5">
           <p class="text-xs uppercase tracking-widest opacity-50">Бюджет</p>
-          <p class="mt-1 text-lg font-bold">{{ data.game.budget || 'Не задан' }}</p>
+          <p class="mt-1 text-lg font-bold">{{ budgetText() }}</p>
         </div>
         <div class="rounded-2xl border border-white/10 bg-white/5 p-5">
           <p class="text-xs uppercase tracking-widest opacity-50">Дата обмена</p>
-          <p class="mt-1 text-lg font-bold">{{ data.game.exchange_date || 'Не задана' }}</p>
+          <p class="mt-1 text-lg font-bold">{{ exchangeDateText() }}</p>
         </div>
       </div>
 
