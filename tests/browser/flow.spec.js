@@ -110,6 +110,13 @@ async function expectEmptyQuestionsHint(scope, hint) {
   await expect(scope.getByText('Вопросов пока нет', { exact: true })).toHaveCount(0)
 }
 
+async function expectEmptyPastGamesHint(scope, hint) {
+  await expect(scope.getByText(hint, { exact: true })).toBeVisible()
+  await expect(
+    scope.getByText('Прошлых игр пока нет. Они появятся здесь после вашего участия в игре.', { exact: true }),
+  ).toHaveCount(0)
+}
+
 async function expectEmptyChatHint(scope, hint) {
   await expect(scope.getByText(hint, { exact: true })).toBeVisible()
   await expect(scope.getByText('Сообщений пока нет.', { exact: true })).toHaveCount(0)
@@ -339,9 +346,10 @@ test('organizer and anonymous participants complete the game in the browser', as
   const pastGameSelect = organizer.getByLabel('Прошлая игра для импорта пар')
   await expect(pastGameSelect).toBeVisible()
   await expect(pastGameSelect).not.toHaveAttribute('aria-label')
-  await expect(
-    organizer.getByText('Прошлых игр пока нет. Они появятся здесь после вашего участия в игре.', { exact: true }),
-  ).toBeVisible()
+  await expectEmptyPastGamesHint(
+    organizer,
+    'В игре «Браузерная игра» пока нет прошлых игр. Они появятся после вашего участия в другой игре.',
+  )
   await expect(organizer.getByText('Войдите и поучаствуйте в игре', { exact: false })).toHaveCount(0)
   const progressCard = organizer.getByRole('heading', { name: 'Прогресс игры', exact: true }).locator('xpath=..')
   const giftInstruction =
@@ -882,6 +890,12 @@ test('past pairs import button is addressed by the selected game', async ({ brow
   await participant.getByLabel('Название').fill('Новая игра для импорта')
   await clickAddressedCreateGame(participant, 'Новая игра для импорта')
   await expect(participant).toHaveURL(/\/game\//)
+  await expect(
+    participant.getByText(
+      'В игре «Новая игра для импорта» пока нет прошлых игр. Они появятся после вашего участия в другой игре.',
+      { exact: true },
+    ),
+  ).toHaveCount(0)
   const pastGamesSection = participant
     .getByRole('heading', { name: 'Прошлые игры', exact: true })
     .locator('xpath=../..')

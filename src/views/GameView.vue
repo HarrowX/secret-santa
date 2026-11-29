@@ -75,6 +75,10 @@ const emptyAnswersHint = computed(
 const emptyQuestionsHint = computed(
   () => `В игре «${data.value?.game?.title?.trim() || 'эта игра'}» пока нет вопросов.`,
 )
+const emptyPastGamesHint = computed(
+  () =>
+    `В игре «${data.value?.game?.title?.trim() || 'эта игра'}» пока нет прошлых игр. Они появятся после вашего участия в другой игре.`,
+)
 const gameToken = computed(() => String(route.params.token ?? ''))
 const drawButtonLabel = computed(() => {
   const title = data.value?.game?.title?.trim() || 'эта игра'
@@ -1073,9 +1077,7 @@ function saveTenant() {
           </button>
         </form>
         <p v-if="errors.past" role="alert" class="mt-2 text-sm text-rose-300">{{ errors.past }}</p>
-        <p v-if="!pastGames.length" class="mt-2 text-sm opacity-50">
-          Прошлых игр пока нет. Они появятся здесь после вашего участия в игре.
-        </p>
+        <p v-if="!pastGames.length" class="mt-2 text-sm opacity-50">{{ emptyPastGamesHint }}</p>
       </div>
 
       <div v-if="data.canManage" class="rounded-2xl border border-white/10 bg-white/5 p-5">
