@@ -331,6 +331,27 @@ function allInvitesCopyStatus(failed = false) {
   return failed ? `Не удалось скопировать все приглашения: ${title}` : `Все приглашения скопированы: ${title}`
 }
 
+function allAnswersPayload() {
+  const blocks = []
+  for (const participant of data.value.participants) {
+    const participantAnswers = answers.value.filter((answer) => answer.participant_id === participant.id)
+    const rows = data.value.questions
+      .map((question) => participantAnswers.find((answer) => answer.question_id === question.номер))
+      .filter(Boolean)
+      .map((answer) => {
+        const value = String(answer.value ?? '')
+        return `${questionTitleLabel(answer.question_title, data.value.game?.title)}: ${value.trim() ? value : '—'}`
+      })
+    if (rows.length) blocks.push(`${participant.name}:\n${rows.join('\n')}`)
+  }
+  return blocks.join('\n\n')
+}
+
+function allAnswersCopyStatus(failed = false) {
+  const title = addressedGameTitle(data.value?.game?.title)
+  return failed ? `Не удалось скопировать все ответы: ${title}` : `Ответы скопированы: ${title}`
+}
+
 function addressedParticipantName(participantName) {
   const name = String(participantName || '').trim()
   if (name.endsWith('я')) return `${name.slice(0, -1)}и`
@@ -1124,6 +1145,24 @@ function saveTenant() {
         </ul>
         <div v-if="data.canManage" class="mt-4 grid gap-2 text-sm">
           <p class="font-semibold">Ответы</p>
+          <div v-if="answers.length" class="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              class="min-w-0 flex-1 truncate rounded-xl border border-white/15 bg-white/5 px-4 py-2 text-left transition hover:bg-white/10"
+              @click="copyLink(allAnswersPayload(), 'allAnswers', allAnswersCopyStatus(), allAnswersCopyStatus(true))"
+            >
+              {{ `Скопировать все ответы: ${addressedGameTitle(data?.game?.title)}` }}
+            </button>
+            <p
+              v-if="copyStatus.allAnswers"
+              role="status"
+              aria-live="polite"
+              class="w-full text-xs"
+              :class="copyStatusClass(copyStatus.allAnswers)"
+            >
+              {{ copyStatus.allAnswers }}
+            </p>
+          </div>
           <details
             v-for="person in data.participants"
             :key="person.id"

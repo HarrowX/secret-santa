@@ -359,6 +359,7 @@ test('organizer and anonymous participants complete the game in the browser', as
     organizer,
     'В игре «Браузерная игра» ответы появятся после того, как участники заполнят анкеты.',
   )
+  await expect(organizer.getByRole('button', { name: /Скопировать все ответы/ })).toHaveCount(0)
   const blankEmptyHintsPage = await organizerContext.newPage()
   await blankEmptyHintsPage.route('**/api/games/*', async (route) => {
     const response = await route.fetch()
@@ -819,6 +820,57 @@ test('organizer and anonymous participants complete the game in the browser', as
   await boris.getByLabel('Любимый цвет', { exact: true }).fill('Зелёный')
   await clickAddressedSaveAnswers(boris, 'Сохранить ответы: Вопросы в игре «Браузерная игра»')
   await expect(boris.getByRole('textbox', { name: 'Любимый цвет', exact: true })).toHaveValue('Зелёный')
+  await organizer.reload()
+  const copyAllAnswersLabel = 'Скопировать все ответы: в игре «Браузерная игра»'
+  const copyAllAnswers = organizer.getByRole('button', { name: copyAllAnswersLabel, exact: true })
+  await expect(organizer.getByRole('button', { name: /Скопировать все ответы/ })).toHaveCount(1)
+  await expect(copyAllAnswers).toBeVisible()
+  await expect(copyAllAnswers).toHaveText(copyAllAnswersLabel)
+  await expect(copyAllAnswers).not.toHaveAttribute('aria-label')
+  await expect(organizer.getByRole('button', { name: 'Скопировать все ответы', exact: true })).toHaveCount(0)
+  await copyAllAnswers.click()
+  expect(await organizer.evaluate(() => navigator.clipboard.readText())).toBe(
+    'Аня:\nЛюбимый цвет: Синий\n\nБорис:\nЛюбимый цвет: Зелёный',
+  )
+  const copiedAllAnswersStatus = organizer
+    .locator('p[role="status"][aria-live="polite"]')
+    .filter({ hasText: 'Ответы скопированы: в игре «Браузерная игра»' })
+  await expect(copiedAllAnswersStatus).toBeVisible()
+  await expect(copiedAllAnswersStatus).toHaveClass(/text-emerald-300/)
+
+  await organizer.evaluate(() => {
+    const original = navigator.clipboard.writeText.bind(navigator.clipboard)
+    navigator.clipboard.writeText = () => Promise.reject(new Error('copy failed'))
+    window.__restoreCopyAllAnswers = () => {
+      navigator.clipboard.writeText = original
+    }
+  })
+  await copyAllAnswers.click()
+  const failedCopyAllAnswersStatus = organizer
+    .locator('p[role="status"][aria-live="polite"]')
+    .filter({ hasText: 'Не удалось скопировать все ответы: в игре «Браузерная игра»' })
+  await expect(failedCopyAllAnswersStatus).toBeVisible()
+  await expect(failedCopyAllAnswersStatus).toHaveClass(/text-rose-300/)
+  await organizer.evaluate(() => window.__restoreCopyAllAnswers())
+
+  const blankAnswersPage = await organizerContext.newPage()
+  await blankAnswersPage.route('**/api/games/*', async (route) => {
+    const response = await route.fetch()
+    const payload = await response.json()
+    await route.fulfill({ response, json: { ...payload, game: { ...payload.game, title: '   ' } } })
+  })
+  await blankAnswersPage.goto(organizer.url())
+  const blankCopyAllAnswers = blankAnswersPage.getByRole('button', {
+    name: 'Скопировать все ответы: в этой игре',
+    exact: true,
+  })
+  await expect(blankCopyAllAnswers).toBeVisible()
+  await expect(blankCopyAllAnswers).toHaveText('Скопировать все ответы: в этой игре')
+  await expect(blankCopyAllAnswers).not.toHaveAttribute('aria-label')
+  await expect(
+    blankAnswersPage.getByRole('button', { name: 'Скопировать все ответы: в игре «эта игра»', exact: true }),
+  ).toHaveCount(0)
+  await blankAnswersPage.close()
   await expect(
     organizer.getByText('В игре «Браузерная игра» ответы появятся после того, как участники заполнят анкеты.', {
       exact: true,
