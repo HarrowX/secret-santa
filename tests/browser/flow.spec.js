@@ -4021,6 +4021,8 @@ test('landing declines the theme count in Russian', async ({ browser }) => {
     }),
   )
   await page.goto('/')
+  await expect(page).toHaveTitle('Тайный Санта — бесплатная игра без регистрации')
+  expect.poll(() => page.title()).not.toContain('Secret Santa')
   const metricsSection = page.locator('section').filter({ hasText: 'Как проходит игра' })
   for (const [title, count, caption] of [
     ['Игра создана', '3', '100 из 100 игр доходят до этого шага'],
