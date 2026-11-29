@@ -577,7 +577,19 @@ test('organizer and anonymous participants complete the game in the browser', as
   await expect(organizer.getByText('Список имён через запятую', { exact: true })).toBeVisible()
   await expect(organizer.getByLabel('Список имён через запятую')).toHaveAttribute('placeholder', 'Аня, Борис, Вика')
   await expect(organizer.getByLabel('Список имён через запятую')).not.toHaveAttribute('aria-label')
-  await expect(organizer.getByRole('button', { name: 'Добавить список: введите имена', exact: true })).toBeVisible()
+  const emptyAddListLabel = 'Добавить список: введите имена в игре «Браузерная игра»'
+  const emptyAddListButton = organizer.getByRole('button', { name: emptyAddListLabel, exact: true })
+  await expect(emptyAddListButton).toBeVisible()
+  await expect(emptyAddListButton).toBeDisabled()
+  await expect(emptyAddListButton).toHaveText(emptyAddListLabel)
+  await expect(emptyAddListButton).not.toHaveAttribute('aria-label')
+  await expect(organizer.getByRole('button', { name: 'Добавить список: введите имена', exact: true })).toHaveCount(0)
+  await expect(
+    organizer.getByRole('button', {
+      name: 'Добавить список: введите имена в игре «эта игра»',
+      exact: true,
+    }),
+  ).toHaveCount(0)
   await expect(organizer.getByRole('button', { name: 'Добавить список', exact: true })).toHaveCount(0)
   await organizer.getByLabel('Список имён через запятую').fill('Аня, Борис')
   await expect(organizer.getByRole('button', { name: 'Добавить список: Аня, Борис', exact: true })).toBeVisible()
@@ -2077,6 +2089,24 @@ test('organizer and anonymous participants complete the game in the browser', as
   await expect(
     blankGameTitleLabelsPage.getByRole('button', {
       name: 'Добавить участника: введите имя в игре «эта игра»',
+      exact: true,
+    }),
+  ).toHaveCount(0)
+  const blankAddListLabel = 'Добавить список: введите имена в этой игре'
+  const blankAddListButton = blankGameTitleLabelsPage.getByRole('button', {
+    name: blankAddListLabel,
+    exact: true,
+  })
+  await expect(blankAddListButton).toBeVisible()
+  await expect(blankAddListButton).toBeDisabled()
+  await expect(blankAddListButton).toHaveText(blankAddListLabel)
+  await expect(blankAddListButton).not.toHaveAttribute('aria-label')
+  await expect(
+    blankGameTitleLabelsPage.getByRole('button', { name: 'Добавить список: введите имена', exact: true }),
+  ).toHaveCount(0)
+  await expect(
+    blankGameTitleLabelsPage.getByRole('button', {
+      name: 'Добавить список: введите имена в игре «эта игра»',
       exact: true,
     }),
   ).toHaveCount(0)
