@@ -270,7 +270,7 @@ load()
       </div>
       <form v-if="!user?.email" class="mt-4 grid gap-2 sm:grid-cols-[2fr_1fr_auto_auto]" @submit.prevent="register">
         <label class="grid gap-1 text-sm">
-          <span class="text-xs font-semibold uppercase tracking-widest opacity-60">Email</span>
+          <span class="text-xs font-semibold uppercase tracking-widest opacity-60">Почта</span>
           <input
             v-model="email"
             type="email"

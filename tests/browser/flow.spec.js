@@ -3083,13 +3083,15 @@ test('login clears recovery codes and logout starts a fresh anonymous session', 
   await expect(page).toHaveURL(/\/game\//)
 
   await page.goto('/my')
-  await expect(page.getByLabel('Email')).toHaveAttribute('placeholder', 'name@example.com')
+  const cabinetAuthForm = page.locator('form').filter({ has: page.getByLabel('Почта') })
+  await expect(cabinetAuthForm.getByLabel('Почта')).toHaveAttribute('placeholder', 'name@example.com')
   await expect(page.getByLabel('Пароль')).toHaveAttribute('placeholder', 'Например, СинийЗонт2026')
-  await expect(page.getByLabel('Email').locator('xpath=..')).toHaveText('Email')
+  await expect(cabinetAuthForm.getByLabel('Почта').locator('xpath=..')).toHaveText('Почта')
   await expect(page.getByLabel('Пароль').locator('xpath=..')).toHaveText('Пароль')
-  await expect(page.getByLabel('Email')).not.toHaveAttribute('aria-label')
+  await expect(cabinetAuthForm.getByLabel('Почта')).not.toHaveAttribute('aria-label')
   await expect(page.getByLabel('Пароль')).not.toHaveAttribute('aria-label')
-  await expect(page.getByText('Email', { exact: true })).toBeVisible()
+  await expect(cabinetAuthForm.getByText('Email', { exact: true })).toHaveCount(0)
+  await expect(cabinetAuthForm.getByText('Почта', { exact: true })).toBeVisible()
   await expect(page.getByText('Пароль', { exact: true })).toBeVisible()
   const codes = page.getByRole('region', { name: 'Код восстановления' })
   await expectRecoveryCopyButton(codes)
@@ -3107,7 +3109,7 @@ test('login clears recovery codes and logout starts a fresh anonymous session', 
     await expect(page.getByRole('button', { name: oldLabel, exact: true })).toHaveCount(0)
   }
 
-  await page.getByLabel('Email').fill(email)
+  await cabinetAuthForm.getByLabel('Почта').fill(email)
   await page.getByLabel('Пароль').fill(password)
   const registerButton = await expectAuthButton(page, `Зарегистрироваться: ${email}`)
   const loginButton = await expectAuthButton(page, `Войти: ${email}`)
