@@ -496,7 +496,7 @@ test('organizer and anonymous participants complete the game in the browser', as
   await expect(reminderText).toHaveAttribute('placeholder', 'Напоминаю: обмен подарками 25 декабря')
   const tenantInput = organizer.getByLabel('Адрес игры на поддомене')
   await expect(tenantInput).toHaveAttribute('placeholder', 'korporativ-2026')
-  const emptySaveTenantLabel = 'Сохранить адрес игры: введите адрес'
+  const emptySaveTenantLabel = 'Сохранить адрес игры: введите адрес в игре «Браузерная игра»'
   const emptySaveTenantButton = organizer.getByRole('button', { name: emptySaveTenantLabel, exact: true })
   await expect(emptySaveTenantButton).toBeVisible()
   await expect(emptySaveTenantButton).toBeDisabled()
@@ -512,6 +512,16 @@ test('organizer and anonymous participants complete the game in the browser', as
   await expect(saveTenantButton).not.toHaveAttribute('aria-label')
   await expect(organizer.getByRole('button', { name: 'Сохранить адрес', exact: true })).toHaveCount(0)
   await expect(organizer.getByRole('button', { name: 'Сохранить адрес игры', exact: true })).toHaveCount(0)
+  await tenantInput.fill('')
+  const clearedSaveTenantButton = organizer.getByRole('button', { name: emptySaveTenantLabel, exact: true })
+  await expect(clearedSaveTenantButton).toBeVisible()
+  await expect(clearedSaveTenantButton).toBeDisabled()
+  await expect(clearedSaveTenantButton).toHaveText(emptySaveTenantLabel)
+  await expect(clearedSaveTenantButton).not.toHaveAttribute('aria-label')
+  await expect(organizer.getByRole('button', { name: 'Сохранить адрес игры: введите адрес', exact: true })).toHaveCount(
+    0,
+  )
+  await tenantInput.fill('browser-tenant-link')
   await saveTenantButton.click()
   const tenantLinkLabel = 'Открыть адрес игры: в игре «Браузерная игра»'
   const tenantLink = organizer.getByRole('link', { name: tenantLinkLabel, exact: true })
@@ -1918,6 +1928,24 @@ test('organizer and anonymous participants complete the game in the browser', as
   await expect(
     blankGameTitleLabelsPage.getByRole('button', {
       name: 'Сохранить настройки: укажите название в игре «эта игра»',
+      exact: true,
+    }),
+  ).toHaveCount(0)
+  const blankEmptyTenantLabel = 'Сохранить адрес игры: введите адрес в этой игре'
+  const blankSaveTenantButton = blankGameTitleLabelsPage.getByRole('button', {
+    name: blankEmptyTenantLabel,
+    exact: true,
+  })
+  await expect(blankSaveTenantButton).toBeVisible()
+  await expect(blankSaveTenantButton).toBeDisabled()
+  await expect(blankSaveTenantButton).toHaveText(blankEmptyTenantLabel)
+  await expect(blankSaveTenantButton).not.toHaveAttribute('aria-label')
+  await expect(
+    blankGameTitleLabelsPage.getByRole('button', { name: 'Сохранить адрес игры: введите адрес', exact: true }),
+  ).toHaveCount(0)
+  await expect(
+    blankGameTitleLabelsPage.getByRole('button', {
+      name: 'Сохранить адрес игры: введите адрес в игре «эта игра»',
       exact: true,
     }),
   ).toHaveCount(0)

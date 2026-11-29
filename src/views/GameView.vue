@@ -853,7 +853,9 @@ function saveTenant() {
             :disabled="busy || !tenantSlug.trim()"
           >
             {{
-              tenantSlug.trim() ? `Сохранить адрес игры: ${tenantSlug.trim()}` : 'Сохранить адрес игры: введите адрес'
+              tenantSlug.trim()
+                ? `Сохранить адрес игры: ${tenantSlug.trim()}`
+                : `Сохранить адрес игры: введите адрес ${addressedGameTitle(data?.game?.title)}`
             }}
           </button>
           <p v-if="errors.tenant" role="alert" class="text-sm text-rose-300">{{ errors.tenant }}</p>
