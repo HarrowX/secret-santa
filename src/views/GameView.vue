@@ -182,8 +182,12 @@ async function load(id, keepTenantUrl = false) {
 
 watch(() => route.params.token, load, { immediate: true })
 
+function unknownParticipantLabel() {
+  return `Участник в игре «${String(data.value?.game?.title || '').trim() || 'эта игра'}» без имени`
+}
+
 function participantName(id) {
-  return data.value?.participants.find((person) => person.id === id)?.name ?? 'Участник'
+  return data.value?.participants.find((person) => person.id === id)?.name ?? unknownParticipantLabel()
 }
 
 function actorLabel(actor) {
@@ -195,7 +199,7 @@ function actorLabel(actor) {
   const participant = data.value?.participants.find(
     (person) => (person.user_id && Number(person.user_id) === userId) || person.name === raw,
   )
-  return participant?.name ?? 'Участник'
+  return participant?.name ?? unknownParticipantLabel()
 }
 
 const questionTypeLabels = {

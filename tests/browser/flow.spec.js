@@ -693,6 +693,52 @@ test('organizer and anonymous participants complete the game in the browser', as
   ).toBeVisible()
   await expect(unknownQuestionTypePage.getByText('future_type', { exact: true })).toHaveCount(0)
   await unknownQuestionTypePage.close()
+  const unknownParticipantPage = await organizerContext.newPage()
+  await unknownParticipantPage.route('**/api/games/*', async (route) => {
+    const response = await route.fetch()
+    const payload = await response.json()
+    const ania = payload.participants.find((person) => person.name === 'Аня')
+    await route.fulfill({
+      response,
+      json: {
+        ...payload,
+        pairs: [{ id: 901, from_id: ania.id, to_id: 999999, manual: 0, revealed_at: null }],
+        events: [
+          {
+            id: 901,
+            kind: 'settings',
+            text: 'Игра создана',
+            actor: 'ghost-actor',
+            created_at: '2026-01-02 03:04:05',
+          },
+        ],
+      },
+    })
+  })
+  await unknownParticipantPage.goto(organizer.url())
+  const unknownPairCard = unknownParticipantPage
+    .getByRole('heading', { name: 'Пары', exact: true })
+    .locator('xpath=../..')
+  await expect(unknownPairCard.getByText('Дарит: Аня', { exact: true })).toBeVisible()
+  await expect(
+    unknownPairCard.getByText('Получает: Участник в игре «Браузерная игра» без имени', { exact: true }),
+  ).toBeVisible()
+  await expect(
+    unknownPairCard.getByRole('button', {
+      name: 'Показать пару: Аня дарит Участник в игре «Браузерная игра» без имени',
+      exact: true,
+    }),
+  ).toBeVisible()
+  await expect(unknownPairCard.getByText('Участник', { exact: true })).toHaveCount(0)
+  const unknownActorList = unknownParticipantPage
+    .getByRole('heading', { name: 'История', exact: true })
+    .locator('xpath=..')
+    .locator('ol')
+  await expect(
+    unknownActorList.getByText('Инициатор: Участник в игре «Браузерная игра» без имени', { exact: true }),
+  ).toBeVisible()
+  await expect(unknownActorList.getByText('Участник', { exact: true })).toHaveCount(0)
+  await unknownParticipantPage.close()
   await expectAddressedDrawButton(organizerCard, 'Перемешать заново: Браузерная игра')
   await expectAddressedDrawButton(pairsCard, 'Перемешать заново: Браузерная игра')
   const exclusionsHeading = organizer.getByRole('heading', { name: 'Исключения и ручные пары', exact: true })
