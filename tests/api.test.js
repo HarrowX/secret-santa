@@ -139,6 +139,18 @@ describe('API', () => {
     }
   })
 
+  it('сообщает о непредвиденной ошибке по-русски', async () => {
+    const response = await fetch(`${base}/auth/session`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: '{',
+    })
+    assert.equal(response.status, 500)
+    const body = await response.json()
+    assert.deepEqual(body, { error: { message: 'Не удалось выполнить действие. Попробуйте ещё раз.' } })
+    assert.equal(body.error.message.includes('Внутренняя ошибка сервера'), false)
+  })
+
   it('отдаёт все темы оформления из базы', async () => {
     const response = await request('GET', '/themes')
     assert.equal(response.status, 200)

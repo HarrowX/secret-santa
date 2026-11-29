@@ -3196,6 +3196,15 @@ test('login clears recovery codes and logout starts a fresh anonymous session', 
   await expect(page.getByText(/Ошибка запроса \(\d+\)/)).toHaveCount(0)
 
   await page.unroute('**/api/auth/login')
+  await page.route('**/api/auth/login', (route) =>
+    route.fulfill({ status: 500, json: { error: { message: 'Не удалось выполнить действие. Попробуйте ещё раз.' } } }),
+  )
+  await loginButton.click()
+  await expect(authAlert).toBeVisible()
+  await expect(authAlert).toHaveText('Не удалось выполнить действие. Попробуйте ещё раз.', { exact: true })
+  await expect(page.getByText('Внутренняя ошибка сервера', { exact: true })).toHaveCount(0)
+
+  await page.unroute('**/api/auth/login')
   await page.route('**/api/auth/login', (route) => route.fulfill({ status: 200, body: 'не JSON' }))
   await loginButton.click()
   await expect(authAlert).toBeVisible()

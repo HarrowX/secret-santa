@@ -105,7 +105,7 @@ export function createApp() {
     const pathname = req.originalUrl.split('?')[0]
     recordError({ type: 'request_failed', path: pathname, name: error.name })
     console.log(JSON.stringify({ level: 'error', msg: 'request_failed', path: pathname, name: error.name }))
-    res.status(500).json({ error: { message: 'Внутренняя ошибка сервера' } })
+    res.status(500).json({ error: { message: 'Не удалось выполнить действие. Попробуйте ещё раз.' } })
   })
 
   if (process.env.NODE_ENV === 'production') {
