@@ -1579,6 +1579,7 @@ test('my games copies an absolute game link from the cabinet', async ({ browser 
   await expect(page.getByRole('heading', { name: 'Мои игры и обмены' })).toBeVisible()
   await expect(page.getByText(/\/game\/[0-9a-f-]/i)).toHaveCount(0)
   const cabinetGameCard = page.getByRole('button', { name: `Открыть игру ${title}` }).locator('xpath=..')
+  await expect(cabinetGameCard.getByText('создатель', { exact: true })).toBeVisible()
   const emptyBudgetText = `Бюджет в игре «${title}» пока не задан.`
   const emptyExchangeDateText = `Дата обмена в игре «${title}» пока не задана.`
   const budgetDateLine = cabinetGameCard.locator('p').first()
@@ -1615,6 +1616,40 @@ test('my games copies an absolute game link from the cabinet', async ({ browser 
   await expect(page.getByText('Скопировано', { exact: true })).toHaveCount(0)
   const clipboard = await page.evaluate(() => navigator.clipboard.readText())
   expect(clipboard).toBe(`${origin}/game/${gameToken}`)
+
+  const unknownRoleFallback = `Роль в игре «${title}» пока не указана.`
+  const participantRolePage = await context.newPage()
+  await participantRolePage.route('**/api/me/games', async (route) => {
+    const response = await route.fetch()
+    const gamesPayload = await response.json()
+    await route.fulfill({
+      response,
+      json: gamesPayload.map((game, index) => (index === 0 ? { ...game, role: 'participant' } : game)),
+    })
+  })
+  await participantRolePage.goto('/my')
+  const participantRoleCard = participantRolePage
+    .getByRole('button', { name: `Открыть игру ${title}` })
+    .locator('xpath=..')
+  await expect(participantRoleCard.getByText('участник', { exact: true })).toBeVisible()
+  await expect(participantRoleCard.getByText(unknownRoleFallback, { exact: true })).toHaveCount(0)
+  await participantRolePage.close()
+
+  const futureRolePage = await context.newPage()
+  await futureRolePage.route('**/api/me/games', async (route) => {
+    const response = await route.fetch()
+    const gamesPayload = await response.json()
+    await route.fulfill({
+      response,
+      json: gamesPayload.map((game, index) => (index === 0 ? { ...game, role: 'future_role' } : game)),
+    })
+  })
+  await futureRolePage.goto('/my')
+  const futureRoleCard = futureRolePage.getByRole('button', { name: `Открыть игру ${title}` }).locator('xpath=..')
+  await expect(futureRoleCard.getByText(unknownRoleFallback, { exact: true })).toBeVisible()
+  await expect(futureRoleCard.getByText('участник', { exact: true })).toHaveCount(0)
+  await expect(futureRoleCard.getByText('future_role', { exact: true })).toHaveCount(0)
+  await futureRolePage.close()
 
   await context.close()
 })

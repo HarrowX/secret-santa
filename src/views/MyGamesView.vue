@@ -209,10 +209,12 @@ function gameUrl(game) {
   return `${window.location.origin}/game/${game.token}`
 }
 
-function roleLabel(role) {
+function roleLabel(role, gameTitle) {
   if (role === 'owner') return 'создатель'
   if (role === 'organizer') return 'организатор'
-  return 'участник'
+  if (role === 'participant') return 'участник'
+  const title = String(gameTitle || '').trim()
+  return title ? `Роль в игре «${title}» пока не указана.` : 'Роль в этой игре пока не указана.'
 }
 
 function chatContacts(exchange) {
@@ -394,7 +396,7 @@ load()
             >
               Открыть игру {{ game.title }}
             </button>
-            <span class="text-xs opacity-60">{{ roleLabel(game.role) }}</span>
+            <span class="text-xs opacity-60">{{ roleLabel(game.role, game.title) }}</span>
             <p class="mt-1 text-xs opacity-60">{{ gameBudgetText(game) }} · {{ gameExchangeDateText(game) }}</p>
             <button
               v-if="game.token"
