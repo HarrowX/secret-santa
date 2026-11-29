@@ -1874,6 +1874,13 @@ test('organizer and anonymous participants complete the game in the browser', as
     remindersSection.getByText('Получатели не выбраны в игре «Браузерная игра»', { exact: true }),
   ).toBeVisible()
   await expect(remindersSection.getByText('Получатели не выбраны', { exact: true })).toHaveCount(0)
+  await expect(
+    remindersSection.getByText('Можно напомнить: 1. Без почты: 1 в игре «Браузерная игра».', { exact: true }),
+  ).toBeVisible()
+  await expect(remindersSection.getByLabel('Получатели напоминания').locator('option')).toHaveText([
+    'Аня — почта указана',
+    'Борис — без почты',
+  ])
   const emptyReminderSubmit = await expectAddressedReminderSubmit(
     remindersSection,
     'Отправить напоминание: выберите получателей в игре «Браузерная игра»',
@@ -1883,7 +1890,9 @@ test('organizer and anonymous participants complete the game in the browser', as
     remindersSection.getByRole('button', { name: 'Отправить напоминание: выберите получателей', exact: true }),
   ).toHaveCount(0)
   await expect(remindersSection.getByRole('button', { name: 'Отправить напоминание', exact: true })).toHaveCount(0)
-  await remindersSection.getByLabel('Получатели напоминания').selectOption([{ label: 'Аня' }, { label: 'Борис' }])
+  await remindersSection
+    .getByLabel('Получатели напоминания')
+    .selectOption([{ label: 'Аня — почта указана' }, { label: 'Борис — без почты' }])
   await expect(remindersSection.getByText('Получатели: Аня, Борис', { exact: true })).toBeVisible()
   await expect(remindersSection.getByRole('button', { name: 'Отправить', exact: true })).toHaveCount(0)
   const reminderSubmit = await expectAddressedReminderSubmit(remindersSection, 'Отправить напоминание: Аня, Борис')
@@ -1955,6 +1964,9 @@ test('organizer and anonymous participants complete the game in the browser', as
   await expectReminderStatus(blankTitleUnknownRemindersSection, 'Неизвестно для Бориса в этой игре.')
   await expect(
     blankTitleUnknownRemindersSection.getByText('Получатели не выбраны в этой игре', { exact: true }),
+  ).toBeVisible()
+  await expect(
+    blankTitleUnknownRemindersSection.getByText('Можно напомнить: 1. Без почты: 1 в этой игре.', { exact: true }),
   ).toBeVisible()
   const blankEmptyReminderSubmit = await expectAddressedReminderSubmit(
     blankTitleUnknownRemindersSection,
@@ -4644,6 +4656,69 @@ test('organizer edits questionnaire questions in place', async ({ browser }) => 
   await expect(timeGroup.getByRole('checkbox', { name: 'Зима' })).toBeChecked()
 
   await joinerContext.close()
+  await context.close()
+})
+
+test('reminder recipients show real email eligibility', async ({ browser }) => {
+  const context = await browser.newContext()
+  const page = await context.newPage()
+  const gameTitle = 'Игра с почтовыми напоминаниями'
+
+  await page.goto('/new')
+  await page.getByLabel('Название').fill(gameTitle)
+  await clickAddressedCreateGame(page, gameTitle)
+  await expect(page).toHaveURL(/\/game\//)
+  await page.getByLabel('Список имён через запятую').fill('Аня, Борис')
+  await page.getByRole('button', { name: 'Добавить список: Аня, Борис', exact: true }).click()
+
+  const remindersSection = page.getByRole('heading', { name: 'Массовые напоминания', exact: true }).locator('xpath=..')
+  const recipientSelect = remindersSection.getByLabel('Получатели напоминания')
+  const recipientOptions = recipientSelect.locator('option')
+  await expect(recipientSelect).not.toHaveAttribute('aria-label')
+  await expect(
+    remindersSection.getByText(`Можно напомнить: 0. Без почты: 2 в игре «${gameTitle}».`, { exact: true }),
+  ).toBeVisible()
+  await expect(recipientOptions).toHaveText(['Аня — без почты', 'Борис — без почты'])
+  const recipientValues = await recipientOptions.evaluateAll((options) => options.map((option) => option.value))
+  expect(recipientValues.every((value) => /^\d+$/.test(value))).toBe(true)
+  for (const option of await recipientOptions.all()) await expect(option).toBeEnabled()
+
+  const participantsCard = page.getByRole('heading', { name: 'Участники', exact: true }).locator('xpath=..')
+  const saveCardEmail = async (name, email) => {
+    const cardButton = participantsCard.getByRole('button', { name: new RegExp(`${name} `) })
+    const card = cardButton.locator('xpath=..')
+    if (!(await card.locator('form').isVisible())) await cardButton.click()
+    await card.getByLabel('Почта (необязательно)').fill(email)
+    await card.getByRole('button', { name: `Сохранить карточку: ${name}`, exact: true }).click()
+  }
+
+  await saveCardEmail('Аня', 'ania@example.test')
+  await expect(
+    remindersSection.getByText(`Можно напомнить: 1. Без почты: 1 в игре «${gameTitle}».`, { exact: true }),
+  ).toBeVisible()
+  await expect(recipientOptions).toHaveText(['Аня — почта указана', 'Борис — без почты'])
+
+  await saveCardEmail('Борис', 'boris@example.test')
+  await expect(
+    remindersSection.getByText(`Можно напомнить: 2. Без почты: 0 в игре «${gameTitle}».`, { exact: true }),
+  ).toBeVisible()
+  await expect(recipientOptions).toHaveText(['Аня — почта указана', 'Борис — почта указана'])
+
+  const blankTitlePage = await context.newPage()
+  await blankTitlePage.route('**/api/games/*', async (route) => {
+    const response = await route.fetch()
+    const payload = await response.json()
+    await route.fulfill({ response, json: { ...payload, game: { ...payload.game, title: '   ' } } })
+  })
+  await blankTitlePage.goto(page.url())
+  await expect(
+    blankTitlePage
+      .getByRole('heading', { name: 'Массовые напоминания', exact: true })
+      .locator('xpath=..')
+      .getByText('Можно напомнить: 2. Без почты: 0 в этой игре.', { exact: true }),
+  ).toBeVisible()
+  await blankTitlePage.close()
+
   await context.close()
 })
 

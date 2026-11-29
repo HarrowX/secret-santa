@@ -116,9 +116,17 @@ const selectedPastGame = computed(() => {
   const pastId = Number(pastGameId.value)
   return pastGames.value.find((game) => Number(game.номер) === pastId)
 })
+function hasParticipantEmail(person) {
+  return Boolean(String(person?.email ?? '').trim())
+}
 const selectedReminderNames = computed(() => {
   const selected = new Set(reminderRecipients.value.map(Number))
   return (data.value?.participants ?? []).filter((person) => selected.has(person.id)).map((person) => person.name)
+})
+const reminderEligibilityHint = computed(() => {
+  const participants = data.value?.participants ?? []
+  const withEmail = participants.filter(hasParticipantEmail).length
+  return `Можно напомнить: ${withEmail}. Без почты: ${participants.length - withEmail} ${addressedGameTitle(data.value?.game?.title)}.`
 })
 const reminderRecipientSummary = computed(() => {
   if (!selectedReminderNames.value.length) {
@@ -1663,18 +1671,21 @@ function saveTenant() {
             ></textarea>
           </label>
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <label class="grid min-w-48 flex-1 gap-1 text-sm">
-              <span class="text-xs font-semibold uppercase tracking-widest opacity-60">Получатели напоминания</span>
-              <select
-                v-model="reminderRecipients"
-                multiple
-                class="rounded-xl border border-white/15 px-3 py-2 text-sm outline-none"
-              >
-                <option v-for="person in data.participants" :key="person.id" :value="person.id">
-                  {{ person.name }}
-                </option>
-              </select>
-            </label>
+            <div class="grid min-w-48 flex-1 gap-1">
+              <label class="grid gap-1 text-sm">
+                <span class="text-xs font-semibold uppercase tracking-widest opacity-60">Получатели напоминания</span>
+                <select
+                  v-model="reminderRecipients"
+                  multiple
+                  class="rounded-xl border border-white/15 px-3 py-2 text-sm outline-none"
+                >
+                  <option v-for="person in data.participants" :key="person.id" :value="person.id">
+                    {{ person.name }} — {{ hasParticipantEmail(person) ? 'почта указана' : 'без почты' }}
+                  </option>
+                </select>
+              </label>
+              <p class="text-xs opacity-60">{{ reminderEligibilityHint }}</p>
+            </div>
             <span class="text-xs opacity-60">{{ reminderRecipientSummary }}</span>
             <span class="text-xs opacity-60">{{ reminderBody.length }}/1000</span>
             <button
