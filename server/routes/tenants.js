@@ -23,7 +23,7 @@ tenantsRouter.get('/', (req, res) => {
 })
 
 tenantsRouter.get('/current', (req, res) => {
-  res.json({ tenant: req.tenant ?? null })
+  res.json({ поддомен: req.tenant ?? null })
 })
 
 tenantsRouter.post('/', tenantRateLimit, validateBody(schemas.tenant), (req, res) => {
@@ -55,7 +55,7 @@ tenantsRouter.get('/:slug', (req, res) => {
     fail(403, 'Нет доступа к поддомену')
   }
   const { token: _token, ...game } = gamesRepository.findById(tenant.game_id)
-  res.json({ tenant, game })
+  res.json({ поддомен: tenant, игра: game })
 })
 
 tenantsRouter.use((error, _req, res, next) => {

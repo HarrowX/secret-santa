@@ -56,10 +56,10 @@ function isUnknownSubdomain() {
 onMounted(async () => {
   try {
     const current = await api.tenants.current()
-    const tenant = current?.tenant ?? null
+    const поддомен = current?.поддомен ?? null
     if (route.fullPath !== initialPath) return
-    if (tenant?.game?.token) {
-      if (!personalRoutes.has(route.name)) router.push(`/game/${tenant.game.token}`)
+    if (поддомен?.игра?.token) {
+      if (!personalRoutes.has(route.name)) router.push(`/game/${поддомен.игра.token}`)
       return
     }
     if (isUnknownSubdomain()) router.push('/')

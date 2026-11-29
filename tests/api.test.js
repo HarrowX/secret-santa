@@ -972,9 +972,21 @@ describe('API', () => {
     assert.equal(tenant.status, 201)
     const resolved = await request('GET', '/tenants/company', undefined, cookieHeader(owner))
     assert.equal(resolved.status, 200)
-    assert.equal(resolved.body.game.title, game.title)
+    assert.deepEqual(Object.keys(resolved.body), ['поддомен', 'игра'])
+    assert.deepEqual(resolved.body.поддомен, tenant.body)
+    assert.equal(resolved.body.игра.id, game.id)
+    assert.equal(resolved.body.игра.title, game.title)
+    const resolvedText = JSON.stringify(resolved.body)
+    for (const key of ['tenant', 'game']) {
+      assert.equal(resolvedText.includes(`"${key}"`), false)
+    }
     const current = await request('GET', '/tenants/current')
-    assert.equal(current.body.tenant, null)
+    assert.deepEqual(Object.keys(current.body), ['поддомен'])
+    assert.equal(current.body.поддомен, null)
+    const currentText = JSON.stringify(current.body)
+    for (const key of ['tenant', 'game']) {
+      assert.equal(currentText.includes(`"${key}"`), false)
+    }
     const tenantList = await request('GET', '/tenants', undefined, cookieHeader(owner))
     assert.equal(tenantList.status, 200)
     assert.ok(tenantList.body.some((item) => item.slug === 'company'))
