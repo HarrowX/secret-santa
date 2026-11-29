@@ -39,6 +39,16 @@ const recoverySubmitLabel = computed(() => {
   return recoveryBusy.value ? `Восстанавливаем доступ: код ••••${suffix}` : `Восстановить доступ: код ••••${suffix}`
 })
 
+function addressedGameTitle(title = '') {
+  const gameTitle = String(title || '').trim()
+  return gameTitle ? `в игре «${gameTitle}»` : 'в этой игре'
+}
+
+function addressedGameSentence(title = '') {
+  const addressed = addressedGameTitle(title)
+  return `${addressed.charAt(0).toUpperCase()}${addressed.slice(1)}`
+}
+
 function gameBudgetText(game) {
   return (
     String(game?.budget || '').trim() ||
@@ -72,13 +82,12 @@ function recipientAnswers(exchange) {
 }
 
 function recipientHiddenHint(exchange) {
-  return `В игре «${String(exchange.title || '').trim() || 'эта игра'}» получатель станет известен после раскрытия пары.`
+  return `${addressedGameSentence(exchange.title)} получатель станет известен после раскрытия пары.`
 }
 
 function recipientRevealedLabel(exchange) {
   const name = String(exchange.receiver_name || '').trim()
-  const title = String(exchange.title || '').trim() || 'эта игра'
-  return name ? `Вы дарите: ${name}` : `Имя получателя в игре «${title}» пока не указано.`
+  return name ? `Вы дарите: ${name}` : `Имя получателя ${addressedGameTitle(exchange.title)} пока не указано.`
 }
 
 async function loadRecipientData() {

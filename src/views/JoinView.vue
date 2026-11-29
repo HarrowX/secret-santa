@@ -40,7 +40,7 @@ const gameId = computed(() => game.value?.id ?? '')
 const gameToken = computed(() => game.value?.token ?? myExchange.value?.game_token ?? '')
 const unrevealedPairHint = computed(
   () =>
-    `В игре «${game.value?.title?.trim() || 'эта игра'}» пара ещё не раскрыта. Как только организатор её откроет, здесь появятся анкета получателя и чат.`,
+    `${addressedGameSentence(game.value?.title)} пара ещё не раскрыта. Как только организатор её откроет, здесь появятся анкета получателя и чат.`,
 )
 const recipientAnswers = computed(() => {
   const data = recipientData.value
@@ -229,6 +229,11 @@ function fillPastIdentity() {
 function addressedCardGameTitle(title = '') {
   const gameTitle = String(title || '').trim()
   return gameTitle ? `в игре «${gameTitle}»` : 'в этой игре'
+}
+
+function addressedGameSentence(title = '') {
+  const addressed = addressedCardGameTitle(title)
+  return `${addressed.charAt(0).toUpperCase()}${addressed.slice(1)}`
 }
 
 function addressedPastGameTitle(title = '') {

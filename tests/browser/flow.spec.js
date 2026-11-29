@@ -555,6 +555,16 @@ test('organizer and anonymous participants complete the game in the browser', as
     await route.fulfill({ response, json: { ...payload, game: { ...payload.game, title: '   ' } } })
   })
   await blankChatsPage.goto(aniaUrl)
+  await expectUnrevealedPairHint(
+    blankChatsPage,
+    'В этой игре пара ещё не раскрыта. Как только организатор её откроет, здесь появятся анкета получателя и чат.',
+  )
+  await expect(
+    blankChatsPage.getByText(
+      'В игре «эта игра» пара ещё не раскрыта. Как только организатор её откроет, здесь появятся анкета получателя и чат.',
+      { exact: true },
+    ),
+  ).toHaveCount(0)
   await expectNoChatsHint(
     blankChatsPage,
     'В этой игре чаты появятся после раскрытия пары. До раскрытия собеседник неизвестен.',
@@ -901,6 +911,26 @@ test('organizer and anonymous participants complete the game in the browser', as
     cabinetExchange,
     'В игре «Браузерная игра» получатель станет известен после раскрытия пары.',
   )
+  const blankRecipientCabinet = await aniaContext.newPage()
+  await blankRecipientCabinet.route('**/api/me/exchanges', async (route) => {
+    const response = await route.fetch()
+    const exchanges = await response.json()
+    await route.fulfill({
+      response,
+      json: exchanges.map((exchange) => (exchange.revealed_at ? exchange : { ...exchange, title: '   ' })),
+    })
+  })
+  await blankRecipientCabinet.goto('/my')
+  await expectCabinetRecipientHiddenHint(
+    blankRecipientCabinet,
+    'В этой игре получатель станет известен после раскрытия пары.',
+  )
+  await expect(
+    blankRecipientCabinet.getByText('В игре «эта игра» получатель станет известен после раскрытия пары.', {
+      exact: true,
+    }),
+  ).toHaveCount(0)
+  await blankRecipientCabinet.close()
 
   await expect(pairsCard.getByRole('button', { name: 'Показать пару', exact: true })).toHaveCount(0)
   await expect(pairsCard.getByRole('button', { name: 'Показать пару: Аня дарит Борис', exact: true })).toBeVisible()
@@ -1044,6 +1074,10 @@ test('organizer and anonymous participants complete the game in the browser', as
     })
   })
   await blankNamelessCabinet.goto('/my')
+  await expectCabinetRecipientRevealedHint(blankNamelessCabinet, 'Имя получателя в этой игре пока не указано.')
+  await expect(
+    blankNamelessCabinet.getByText('Имя получателя в игре «эта игра» пока не указано.', { exact: true }),
+  ).toHaveCount(0)
   await expectChatContactLabel(blankNamelessCabinet, 'Получатель в этой игре')
   await blankNamelessCabinet.close()
   await expect(ania.getByText('Желания: Книга')).toBeVisible()
