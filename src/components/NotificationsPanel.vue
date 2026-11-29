@@ -69,7 +69,8 @@ function timeText(item) {
   const raw = item.created_at || item.sent_at
   if (!raw) return ''
   const date = new Date(String(raw).replace(' ', 'T'))
-  if (Number.isNaN(date.getTime())) return String(raw)
+  if (Number.isNaN(date.getTime()))
+    return `Время уведомления в игре «${String(props.gameTitle || '').trim() || 'эта игра'}» пока не указано.`
   return date.toLocaleString('ru-RU', { dateStyle: 'short', timeStyle: 'short' })
 }
 

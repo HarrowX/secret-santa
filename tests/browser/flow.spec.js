@@ -139,6 +139,13 @@ async function expectNotificationText(scope, label) {
   await expect(scope.getByText('Изменение в игре', { exact: true })).toHaveCount(0)
 }
 
+async function expectNotificationTime(scope, label) {
+  const time = scope.locator('time').filter({ hasText: label }).first()
+  await expect(time).toHaveText(label)
+  expect((await time.textContent()).trim()).toBe(label)
+  await expect(scope.getByText('bad-date', { exact: true })).toHaveCount(0)
+}
+
 async function expectEmptyOrganizersHint(scope, hint) {
   await expect(scope.getByText(hint, { exact: true })).toBeVisible()
   await expect(scope.getByText('Организаторов пока нет', { exact: true })).toHaveCount(0)
@@ -624,6 +631,21 @@ test('organizer and anonymous participants complete the game in the browser', as
   await expectNotificationText(mockedNotifications, 'В игре «Браузерная игра»: Обновлены правила игры')
   await expect(mockedNotifications.getByText('future_kind', { exact: true })).toHaveCount(0)
   await unknownKindPage.close()
+  const invalidTimePage = await organizerContext.newPage()
+  await invalidTimePage.route('**/api/games/*/notifications', async (route) => {
+    await route.fulfill({
+      json: [
+        { id: 1, kind: 'card_updated', created_at: '2026-01-02 03:04:05' },
+        { id: 2, kind: 'card_updated', created_at: 'bad-date' },
+      ],
+    })
+  })
+  await invalidTimePage.goto(organizer.url())
+  const timedNotifications = invalidTimePage.getByRole('region', { name: 'Уведомления об изменениях' })
+  await expectNotificationTime(timedNotifications, '02.01.2026, 03:04')
+  await expectNotificationTime(timedNotifications, 'Время уведомления в игре «Браузерная игра» пока не указано.')
+  await expect(timedNotifications.getByText('2026-01-02 03:04:05', { exact: true })).toHaveCount(0)
+  await invalidTimePage.close()
   await expectAddressedDrawButton(organizerCard, 'Перемешать заново: Браузерная игра')
   await expectAddressedDrawButton(pairsCard, 'Перемешать заново: Браузерная игра')
   const exclusionsHeading = organizer.getByRole('heading', { name: 'Исключения и ручные пары', exact: true })
