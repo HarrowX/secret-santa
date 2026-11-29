@@ -79,6 +79,9 @@ const emptyPastGamesHint = computed(
   () =>
     `В игре «${data.value?.game?.title?.trim() || 'эта игра'}» пока нет прошлых игр. Они появятся после вашего участия в другой игре.`,
 )
+const emptyOrganizersHint = computed(
+  () => `В игре «${data.value?.game?.title?.trim() || 'эта игра'}» пока нет организаторов.`,
+)
 const gameToken = computed(() => String(route.params.token ?? ''))
 const drawButtonLabel = computed(() => {
   const title = data.value?.game?.title?.trim() || 'эта игра'
@@ -936,7 +939,7 @@ function saveTenant() {
               }}
             </button>
           </li>
-          <li v-if="!organizers.length" class="opacity-50">Организаторов пока нет</li>
+          <li v-if="!organizers.length" class="opacity-50">{{ emptyOrganizersHint }}</li>
         </ul>
         <p v-if="errors.organizer" role="alert" class="mt-2 text-sm text-rose-300">{{ errors.organizer }}</p>
       </div>

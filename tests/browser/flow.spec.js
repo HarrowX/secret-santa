@@ -129,6 +129,11 @@ async function expectEmptyNotificationsHint(scope, hint) {
   await expect(scope.getByText('Уведомлений пока нет', { exact: true })).toHaveCount(0)
 }
 
+async function expectEmptyOrganizersHint(scope, hint) {
+  await expect(scope.getByText(hint, { exact: true })).toBeVisible()
+  await expect(scope.getByText('Организаторов пока нет', { exact: true })).toHaveCount(0)
+}
+
 async function expectEmptyChatHint(scope, hint) {
   await expect(scope.getByText(hint, { exact: true })).toBeVisible()
   await expect(scope.getByText('Сообщений пока нет.', { exact: true })).toHaveCount(0)
@@ -1044,6 +1049,16 @@ test('assistant invite is accepted in another browser context and survives page 
   await clickAddressedCreateGame(organizer, 'Игра с помощником')
   await expect(organizer).toHaveURL(/\/game\//)
   await expect(organizer.getByRole('heading', { name: 'Игра с помощником' })).toBeVisible()
+  const emptyOrganizersRoute = '**/api/games/*/organizers'
+  await organizer.route(emptyOrganizersRoute, (route) => route.fulfill({ json: [] }))
+  await organizer.reload()
+  await expectEmptyOrganizersHint(organizer, 'В игре «Игра с помощником» пока нет организаторов.')
+  await organizer.unroute(emptyOrganizersRoute)
+  await organizer.reload()
+  await expect(organizer.getByTestId('organizer-team').getByText('Создатель игры', { exact: true })).toBeVisible()
+  await expect(organizer.getByText('В игре «Игра с помощником» пока нет организаторов.', { exact: true })).toHaveCount(
+    0,
+  )
   await expect(organizer.getByText('Максимум три организатора')).toBeVisible()
 
   await organizer.getByLabel('Список имён через запятую').fill('Вера, Глеб')
