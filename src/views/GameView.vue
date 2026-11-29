@@ -890,7 +890,7 @@ function saveTenant() {
           <label class="grid gap-1 text-sm">
             <span class="text-xs font-semibold uppercase tracking-widest opacity-60">Участник для отметки подарка</span>
             <select v-model="giftParticipant" class="rounded-xl border border-white/15 px-3 py-2 text-sm outline-none">
-              <option value="" disabled>Выберите участника</option>
+              <option value="" disabled>Выберите участника {{ addressedGameTitle(data.game?.title) }}</option>
               <option v-for="person in data.participants" :key="person.id" :value="person.id">{{ person.name }}</option>
             </select>
           </label>
@@ -902,7 +902,7 @@ function saveTenant() {
             {{
               giftParticipant
                 ? `Подарок отправлен: ${participantName(giftParticipant)}`
-                : 'Отметить подарок отправленным: выберите участника'
+                : `Отметить подарок отправленным: выберите участника ${addressedGameTitle(data.game?.title)}`
             }}
           </button>
           <button
@@ -914,7 +914,7 @@ function saveTenant() {
             {{
               giftParticipant
                 ? `Подарок получен: ${participantName(giftParticipant)}`
-                : 'Отметить подарок полученным: выберите участника'
+                : `Отметить подарок полученным: выберите участника ${addressedGameTitle(data.game?.title)}`
             }}
           </button>
           <p v-if="errors.gift" role="alert" class="text-sm text-rose-300">{{ errors.gift }}</p>
@@ -1110,7 +1110,7 @@ function saveTenant() {
           <label class="grid min-w-48 flex-1 gap-1 text-sm">
             <span class="text-xs font-semibold uppercase tracking-widest opacity-60">Прошлая игра для импорта пар</span>
             <select v-model="pastGameId" class="rounded-xl border border-white/15 px-3 py-2 text-sm outline-none">
-              <option value="" disabled>Выберите прошлую игру</option>
+              <option value="" disabled>Выберите прошлую игру {{ addressedGameTitle(data.game?.title) }}</option>
               <option v-for="game in pastGames" :key="game.id" :value="game.id">
                 {{ game.title }} · {{ game.exchange_date || 'без даты' }}
               </option>
@@ -1121,7 +1121,11 @@ function saveTenant() {
             class="rounded-xl border border-white/20 px-4 py-2 text-sm font-semibold transition hover:bg-white/10 disabled:opacity-50"
             :disabled="busy || !pastGameId"
           >
-            {{ `Импортировать пары из игры: ${selectedPastGame?.title?.trim() || 'выберите прошлую игру'}` }}
+            {{
+              `Импортировать пары из игры: ${
+                selectedPastGame?.title?.trim() || `выберите прошлую игру ${addressedGameTitle(data.game?.title)}`
+              }`
+            }}
           </button>
         </form>
         <p v-if="errors.past" role="alert" class="mt-2 text-sm text-rose-300">{{ errors.past }}</p>

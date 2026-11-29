@@ -380,6 +380,46 @@ test('organizer and anonymous participants complete the game in the browser', as
   await expect(blankEmptyHintsPage.getByText('В этой игре пока не задана.', { exact: true })).toBeVisible()
   await expect(blankEmptyHintsPage.getByText('В игре «эта игра» пока не задан.', { exact: true })).toHaveCount(0)
   await expect(blankEmptyHintsPage.getByText('В игре «эта игра» пока не задана.', { exact: true })).toHaveCount(0)
+  const blankGiftSelect = blankEmptyHintsPage.getByLabel('Участник для отметки подарка')
+  await expect(blankGiftSelect).toBeVisible()
+  await expect(blankGiftSelect).not.toHaveAttribute('aria-label')
+  await expect(blankGiftSelect.locator('option[value=""]')).toHaveText('Выберите участника в этой игре')
+  const blankGiftForm = blankEmptyHintsPage.locator('form').filter({ has: blankGiftSelect })
+  await expect(
+    blankGiftForm.getByRole('button', {
+      name: 'Отметить подарок отправленным: выберите участника в этой игре',
+      exact: true,
+    }),
+  ).toBeVisible()
+  await expect(
+    blankGiftForm.getByRole('button', {
+      name: 'Отметить подарок полученным: выберите участника в этой игре',
+      exact: true,
+    }),
+  ).toBeVisible()
+  const blankPastSelect = blankEmptyHintsPage.getByLabel('Прошлая игра для импорта пар')
+  await expect(blankPastSelect).toBeVisible()
+  await expect(blankPastSelect).not.toHaveAttribute('aria-label')
+  await expect(blankPastSelect.locator('option[value=""]')).toHaveText('Выберите прошлую игру в этой игре')
+  const blankPastGamesSection = blankEmptyHintsPage
+    .getByRole('heading', { name: 'Прошлые игры', exact: true })
+    .locator('xpath=../..')
+  await expect(
+    blankPastGamesSection.getByRole('button', {
+      name: 'Импортировать пары из игры: выберите прошлую игру в этой игре',
+      exact: true,
+    }),
+  ).toBeVisible()
+  for (const oldText of [
+    'Выберите участника',
+    'Отметить подарок отправленным: выберите участника',
+    'Отметить подарок полученным: выберите участника',
+    'Выберите прошлую игру',
+    'Импортировать пары из игры: выберите прошлую игру',
+    'в игре «эта игра»',
+  ]) {
+    await expect(blankEmptyHintsPage.getByText(oldText, { exact: true })).toHaveCount(0)
+  }
   await blankEmptyHintsPage.close()
   await organizer.getByLabel('Название вопроса').fill('Любимый цвет')
   await organizer.getByRole('button', { name: 'Добавить вопрос: Любимый цвет', exact: true }).click()
@@ -520,12 +560,28 @@ test('organizer and anonymous participants complete the game in the browser', as
   await expect(organizer.getByRole('button', { name: 'Добавить список: Аня, Борис', exact: true })).toBeVisible()
   await organizer.getByRole('button', { name: 'Добавить список: Аня, Борис', exact: true }).click()
   const giftForm = organizer.locator('form').filter({ has: organizer.getByLabel('Участник для отметки подарка') })
+  await expect(giftForm.getByLabel('Участник для отметки подарка').locator('option[value=""]')).toHaveText(
+    'Выберите участника в игре «Браузерная игра»',
+  )
+  await expect(giftForm.getByText('Выберите участника', { exact: true })).toHaveCount(0)
+  await expect(
+    giftForm.getByRole('button', {
+      name: 'Отметить подарок отправленным: выберите участника в игре «Браузерная игра»',
+      exact: true,
+    }),
+  ).toBeVisible()
+  await expect(
+    giftForm.getByRole('button', {
+      name: 'Отметить подарок полученным: выберите участника в игре «Браузерная игра»',
+      exact: true,
+    }),
+  ).toBeVisible()
   await expect(
     giftForm.getByRole('button', { name: 'Отметить подарок отправленным: выберите участника', exact: true }),
-  ).toBeVisible()
+  ).toHaveCount(0)
   await expect(
     giftForm.getByRole('button', { name: 'Отметить подарок полученным: выберите участника', exact: true }),
-  ).toBeVisible()
+  ).toHaveCount(0)
   await expect(giftForm.getByRole('button', { name: 'Подарок отправлен', exact: true })).toHaveCount(0)
   await expect(giftForm.getByRole('button', { name: 'Подарок получен', exact: true })).toHaveCount(0)
   await giftForm.getByLabel('Участник для отметки подарка').selectOption({ label: 'Аня' })
@@ -2038,9 +2094,19 @@ test('past pairs import button is addressed by the selected game', async ({ brow
   await expect(pastGamesSection.getByText('Импортировано пар: 0', { exact: true })).toBeVisible()
   const emptyPastImport = await expectAddressedPastImport(
     pastGamesSection,
-    'Импортировать пары из игры: выберите прошлую игру',
+    'Импортировать пары из игры: выберите прошлую игру в игре «Новая игра для импорта»',
   )
   await expect(emptyPastImport).toBeDisabled()
+  await expect(pastGamesSection.getByLabel('Прошлая игра для импорта пар').locator('option[value=""]')).toHaveText(
+    'Выберите прошлую игру в игре «Новая игра для импорта»',
+  )
+  await expect(pastGamesSection.getByText('Выберите прошлую игру', { exact: true })).toHaveCount(0)
+  await expect(
+    pastGamesSection.getByRole('button', {
+      name: 'Импортировать пары из игры: выберите прошлую игру',
+      exact: true,
+    }),
+  ).toHaveCount(0)
   await pastGamesSection
     .getByLabel('Прошлая игра для импорта пар')
     .selectOption({ label: 'Прошлая игра для импорта · без даты' })
