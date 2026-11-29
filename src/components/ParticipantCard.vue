@@ -26,6 +26,20 @@ const initials = computed(() =>
     .toLocaleUpperCase('ru'),
 )
 
+function shortAnswer(value) {
+  const text = String(value ?? '').trim()
+  return text.length > 80 ? `${text.slice(0, 80)}…` : text
+}
+
+const answerSummary = computed(() => {
+  const wishlist = shortAnswer(props.person.wishlist)
+  const address = shortAnswer(props.person.address)
+  if (wishlist && address) return `Желания: ${wishlist} · Адрес: ${address}`
+  if (wishlist) return `Желания: ${wishlist}`
+  if (address) return `Адрес: ${address}`
+  return ''
+})
+
 const open = ref(false)
 const form = ref({})
 
@@ -71,6 +85,7 @@ function save() {
         >
         <span class="grid text-left">
           <span class="font-semibold">{{ person.name }}</span>
+          <span v-if="answerSummary" class="max-w-[22rem] truncate text-xs opacity-60">{{ answerSummary }}</span>
           <span v-if="receiverName" class="text-xs opacity-50">дарит → {{ receiverName }}</span>
         </span>
       </span>

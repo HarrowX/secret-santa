@@ -3006,7 +3006,7 @@ test('participants join by the common link and the organizer can remove a bad na
     exact: true,
   })
   await expect(badInvite).toBeVisible()
-  await organizer.getByRole('button', { name: /Глупое имя участвует/ }).click()
+  await organizer.getByRole('button', { name: /Глупое имя.*участвует/ }).click()
   const cardForm = organizer.locator('form').filter({ has: organizer.getByLabel('Имя', { exact: true }) })
   const cardEmail = cardForm.getByLabel('Почта (необязательно)', { exact: true })
   await expect(cardEmail).toBeVisible()
@@ -3023,7 +3023,7 @@ test('participants join by the common link and the organizer can remove a bad na
     exact: true,
   })
   await expect(renamedInvite).toBeVisible()
-  const renamedCard = organizer.getByRole('button', { name: /Аня участвует/ })
+  const renamedCard = organizer.getByRole('button', { name: /Аня.*участвует/ })
   await expect(renamedCard).toBeVisible()
   await renamedCard.click()
   organizer.once('dialog', (dialog) => dialog.accept())
@@ -4931,6 +4931,72 @@ test('organizer participant cards show real gift status chips', async ({ browser
   await expectChips('Борис', true, false)
   await expectChips('Вика', false, true)
   await expectChips('Гриша', false, false)
+
+  await context.close()
+})
+
+test('organizer participant cards show compact questionnaire answer summaries', async ({ browser }) => {
+  const context = await browser.newContext()
+  const organizer = await context.newPage()
+  const gameTitle = 'Игра с краткими анкетами'
+  const names = ['Аня', 'Борис', 'Вика', 'Гриша']
+
+  await organizer.goto('/new')
+  await organizer.getByLabel('Название').fill(gameTitle)
+  await clickAddressedCreateGame(organizer, gameTitle)
+  await expect(organizer).toHaveURL(/\/game\//)
+  await organizer.getByLabel('Список имён через запятую').fill(names.join(', '))
+  await organizer.getByRole('button', { name: `Добавить список: ${names.join(', ')}`, exact: true }).click()
+
+  const participantsCard = organizer.getByRole('heading', { name: 'Участники', exact: true }).locator('xpath=..')
+  const cardFor = (name) => participantsCard.getByRole('button', { name: new RegExp(`${name} `) })
+  const expectSummary = async (name, expected) => {
+    const cardButton = cardFor(name)
+    await expect(cardButton).toHaveCount(1)
+    if (!expected) {
+      await expect(cardButton.getByText(/^(Желания:|Адрес:)/)).toHaveCount(0)
+      return
+    }
+    const summary = cardButton.getByText(expected, { exact: true })
+    await expect(summary).toHaveCount(1)
+    expect(await summary.evaluate((element) => element.tagName)).toBe('SPAN')
+    expect(await summary.evaluate((element) => element.closest('button')?.type)).toBe('button')
+    await expect(summary).toHaveClass(/truncate/)
+    await expect(summary).not.toHaveAttribute('aria-label')
+    await expect(summary.locator('button')).toHaveCount(0)
+  }
+  const setAnswers = async (name, wishlist, address) => {
+    const cardButton = cardFor(name)
+    const card = cardButton.locator('xpath=..')
+    if (!(await card.locator('form').isVisible())) await cardButton.click()
+    await card.getByLabel('Желания', { exact: true }).fill(wishlist)
+    await card.getByLabel('Адрес', { exact: true }).fill(address)
+    await card.getByRole('button', { name: `Сохранить карточку: ${name}`, exact: true }).click()
+    if (await card.locator('form').isVisible()) await cardButton.click()
+  }
+
+  for (const name of names) await expectSummary(name, null)
+
+  const longWishlist = 'Книжная полка ' + 'ы'.repeat(100)
+  const longAddress = 'Улица ' + 'а'.repeat(100)
+  await setAnswers('Аня', '  Книга  ', '')
+  await setAnswers('Борис', '', '  Москва, ул. Лесная, 5  ')
+  await setAnswers('Вика', 'Книга и чай', 'Москва, ул. Лесная, 5')
+  await setAnswers('Гриша', longWishlist, longAddress)
+
+  await expectSummary('Аня', 'Желания: Книга')
+  await expectSummary('Борис', 'Адрес: Москва, ул. Лесная, 5')
+  await expectSummary('Вика', 'Желания: Книга и чай · Адрес: Москва, ул. Лесная, 5')
+  const clippedWishlist = `${longWishlist.slice(0, 80)}…`
+  const clippedAddress = `${longAddress.slice(0, 80)}…`
+  await expectSummary('Гриша', `Желания: ${clippedWishlist} · Адрес: ${clippedAddress}`)
+  await expectParticipantGiftButtons(cardFor('Аня'), 'Аня')
+
+  await organizer.reload()
+  await expectSummary('Аня', 'Желания: Книга')
+  await expectSummary('Борис', 'Адрес: Москва, ул. Лесная, 5')
+  await expectSummary('Вика', 'Желания: Книга и чай · Адрес: Москва, ул. Лесная, 5')
+  await expectSummary('Гриша', `Желания: ${clippedWishlist} · Адрес: ${clippedAddress}`)
 
   await context.close()
 })
