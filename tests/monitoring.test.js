@@ -111,6 +111,13 @@ function assertNoMonitoringEnglishKeys(payload) {
   }
 }
 
+function assertNoResultEnglishKeys(results) {
+  const text = JSON.stringify(results)
+  for (const key of ['host', 'ok', 'status', 'latencyMs', 'error']) {
+    assert.equal(text.includes(`"${key}"`), false)
+  }
+}
+
 describe('Мониторинг', () => {
   it('переводит значения мониторинга и оставляет неизвестные без изменений', () => {
     assert.deepEqual(
@@ -149,13 +156,20 @@ describe('Мониторинг', () => {
       'https://team.santa.local/api/health',
     ])
     assert.equal(results.length, 3)
+    assert.deepEqual(Object.keys(results[0]), ['домен', 'исправно', 'кодОтвета', 'задержкаМс', 'ошибка'])
     assert.ok(
       results.some(
-        (item) => item.host === 'company.santa.local' && !item.ok && item.error === 'Домен недоступен: код ответа 503',
+        (item) =>
+          item.домен === 'company.santa.local' && !item.исправно && item.ошибка === 'Домен недоступен: код ответа 503',
       ),
     )
-    assert.ok(results.some((item) => item.host === 'team.santa.local' && !item.ok && item.error === 'Домен недоступен'))
-    assert.ok(results.some((item) => item.host === 'santa.local' && !item.ok && item.error === 'Домен не ответил'))
+    assert.ok(
+      results.some((item) => item.домен === 'team.santa.local' && !item.исправно && item.ошибка === 'Домен недоступен'),
+    )
+    assert.ok(
+      results.some((item) => item.домен === 'santa.local' && !item.исправно && item.ошибка === 'Домен не ответил'),
+    )
+    assertNoResultEnglishKeys(results)
     const checks = latestChecks()
     assert.equal(checks.length, 3)
     assert.ok(

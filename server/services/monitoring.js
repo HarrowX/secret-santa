@@ -182,7 +182,7 @@ async function checkHost(host, { fetcher, scheme, timeout }) {
   `,
   ).run(host, ok ? 1 : 0, status, latencyMs, error)
 
-  return { host, ok, status, latencyMs, error }
+  return { домен: host, исправно: ok, кодОтвета: status, задержкаМс: latencyMs, ошибка: error }
 }
 
 async function mapWithLimit(items, limit, worker) {
@@ -205,10 +205,10 @@ async function sendAlert(failed, { webhookFetcher, timeout }) {
 
   const payload = JSON.stringify({
     сообщение: 'Тайный Санта: нарушена доступность доменов.',
-    недоступныеДомены: failed.map(({ host, status, error }) => ({
-      домен: host,
-      кодОтвета: status,
-      причина: error ?? null,
+    недоступныеДомены: failed.map(({ домен, кодОтвета, ошибка }) => ({
+      домен,
+      кодОтвета,
+      причина: ошибка ?? null,
     })),
   })
 
@@ -250,7 +250,7 @@ export async function checkDomains({ fetcher = fetch, webhookFetcher = fetch, ti
     )
     rotateChecks()
 
-    const failed = results.filter((item) => !item.ok)
+    const failed = results.filter((item) => !item.исправно)
     if (failed.length > 0) await sendAlert(failed, { webhookFetcher, timeout: runTimeout })
     return results
   } catch {
@@ -269,7 +269,7 @@ export function startMonitoring() {
   const intervalMs = positiveInt(process.env.MONITORING_INTERVAL_MS, 60_000, 1000, 86_400_000)
   const run = async () => {
     const results = await checkDomains()
-    const failed = results.filter((item) => !item.ok).length
+    const failed = results.filter((item) => !item.исправно).length
     console.log(
       JSON.stringify({
         уровень: 'информация',
