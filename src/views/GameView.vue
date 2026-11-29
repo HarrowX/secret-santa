@@ -280,10 +280,12 @@ function personalInviteCopyStatus(person, failed = false) {
     : `Ссылка-приглашение скопирована: ${person.name} — ${title}`
 }
 
-function reminderStatus(status) {
+function reminderStatus(status, participantName, gameTitle) {
   if (status === 'sent') return 'Отправлено'
   if (status === 'queued') return 'В очереди'
-  return 'Статус неизвестен'
+  const name = String(participantName || '').trim()
+  const addressedName = name.endsWith('я') ? `${name.slice(0, -1)}и` : name.endsWith('с') ? `${name}а` : name
+  return `Статус напоминания для ${addressedName || 'участника'} в игре «${String(gameTitle || '').trim() || 'эта игра'}» неизвестен.`
 }
 
 function formatDateTime(raw) {
@@ -1383,7 +1385,10 @@ function saveTenant() {
           <li v-for="item in reminders" :key="item.id" class="flex flex-wrap gap-x-3">
             <span><span class="font-semibold">Когда:</span> {{ formatDateTime(item.created_at) }}</span>
             <span><span class="font-semibold">Кому:</span> {{ item.participant_name }}</span>
-            <span><span class="font-semibold">Статус:</span> {{ reminderStatus(item.status) }}</span>
+            <span
+              ><span class="font-semibold">Статус:</span>
+              <span>{{ reminderStatus(item.status, item.participant_name, data.game?.title) }}</span></span
+            >
             <span v-if="item.error" class="text-amber-300"
               ><span class="font-semibold">Причина:</span> {{ item.error }}</span
             >

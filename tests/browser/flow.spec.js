@@ -124,6 +124,11 @@ async function expectEmptyRemindersHint(scope, hint) {
   ).toHaveCount(0)
 }
 
+async function expectReminderStatus(scope, label) {
+  await expect(scope.getByText(label, { exact: true })).toBeVisible()
+  await expect(scope.getByText('Статус неизвестен', { exact: true })).toHaveCount(0)
+}
+
 async function expectEmptyNotificationsHint(scope, hint) {
   await expect(scope.getByText(hint, { exact: true })).toBeVisible()
   await expect(scope.getByText('Уведомлений пока нет', { exact: true })).toHaveCount(0)
@@ -829,9 +834,28 @@ test('organizer and anonymous participants complete the game in the browser', as
   await expect(reminderErrorRow).toBeVisible()
   await expect(reminderErrorRow.getByText('Причина:', { exact: true })).toBeVisible()
   await expect(reminderList.getByText('— Email не указан', { exact: false })).toHaveCount(0)
-  await expect(reminderList.getByText('Отправлено', { exact: false })).toBeVisible()
-  await expect(reminderList.getByText('В очереди', { exact: false })).toBeVisible()
+  await expectReminderStatus(reminderList, 'Отправлено')
+  await expectReminderStatus(reminderList, 'В очереди')
   await expect(reminderList.getByText(/sent|queued/)).toHaveCount(0)
+  const unknownStatusPage = await organizerContext.newPage()
+  await unknownStatusPage.route('**/api/games/*/reminders', async (route) => {
+    const response = await route.fetch()
+    const items = await response.json()
+    await route.fulfill({
+      response,
+      json: items.map((item) => ({ ...item, status: 'unknown' })),
+    })
+  })
+  await unknownStatusPage.goto(organizer.url())
+  const unknownRemindersSection = unknownStatusPage
+    .getByRole('heading', { name: 'Массовые напоминания', exact: true })
+    .locator('xpath=..')
+  await expectReminderStatus(unknownRemindersSection, 'Статус напоминания для Ани в игре «Браузерная игра» неизвестен.')
+  await expectReminderStatus(
+    unknownRemindersSection,
+    'Статус напоминания для Бориса в игре «Браузерная игра» неизвестен.',
+  )
+  await unknownStatusPage.close()
 
   await organizer.getByLabel('Список имён через запятую').fill('Вика, Дима')
   await organizer.getByRole('button', { name: 'Добавить список: Вика, Дима', exact: true }).click()
