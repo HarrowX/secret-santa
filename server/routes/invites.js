@@ -23,21 +23,21 @@ invitesRouter.get('/:token', (req, res) => {
   if (!participant) fail(404, 'Приглашение не найдено')
 
   res.json({
-    participant: {
-      id: participant.id,
-      name: participant.name,
-      email: participant.email ?? null,
-      wishlist: participant.wishlist ?? '',
-      address: participant.address ?? '',
-      notes: participant.notes ?? '',
-      preferred: participant.preferred ?? '',
-      filled: participant.filled,
+    участник: {
+      номер: participant.id,
+      имя: participant.name,
+      почта: participant.email ?? null,
+      желания: participant.wishlist ?? '',
+      адрес: participant.address ?? '',
+      заметки: participant.notes ?? '',
+      предпочтения: participant.preferred ?? '',
+      заполнено: participant.filled,
     },
-    game: {
-      id: participant.game_id,
-      token: participant.game_token,
-      title: participant.title,
-      themeId: participant.theme_id,
+    игра: {
+      номер: participant.game_id,
+      кодИгры: participant.game_token,
+      название: participant.title,
+      тема: participant.theme_id,
     },
   })
 })

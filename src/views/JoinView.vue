@@ -35,12 +35,12 @@ const cardError = ref('')
 const questionnaireError = ref('')
 const pastTokenError = ref('')
 
-const game = computed(() => invite.value?.game ?? null)
-const gameId = computed(() => game.value?.id ?? '')
-const gameToken = computed(() => game.value?.token ?? myExchange.value?.game_token ?? '')
+const game = computed(() => invite.value?.игра ?? null)
+const gameId = computed(() => game.value?.номер ?? '')
+const gameToken = computed(() => game.value?.кодИгры ?? myExchange.value?.game_token ?? '')
 const unrevealedPairHint = computed(
   () =>
-    `${addressedGameSentence(game.value?.title)} пара ещё не раскрыта. Как только организатор её откроет, здесь появятся анкета получателя и чат.`,
+    `${addressedGameSentence(game.value?.название)} пара ещё не раскрыта. Как только организатор её откроет, здесь появятся анкета получателя и чат.`,
 )
 const recipientAnswers = computed(() => {
   const data = recipientData.value
@@ -55,12 +55,12 @@ const recipientCard = computed(() => recipientData.value?.participant ?? recipie
 
 function applyInvite(response) {
   invite.value = response
-  email.value = response.participant.email ?? ''
-  wishlist.value = response.participant.wishlist ?? ''
-  address.value = response.participant.address ?? ''
-  notes.value = response.participant.notes ?? ''
-  preferred.value = response.participant.preferred ?? ''
-  preferences.setTheme(response.game.themeId ?? response.game.theme_id)
+  email.value = response.участник.почта ?? ''
+  wishlist.value = response.участник.желания ?? ''
+  address.value = response.участник.адрес ?? ''
+  notes.value = response.участник.заметки ?? ''
+  preferred.value = response.участник.предпочтения ?? ''
+  preferences.setTheme(response.игра.тема)
 }
 
 function uniqueContacts(contacts) {
@@ -74,15 +74,15 @@ function uniqueContacts(contacts) {
 }
 
 async function loadParticipantData(response, token) {
-  const selfId = response.participant.id
-  const id = response.game.id
+  const selfId = response.участник.номер
+  const id = response.игра.номер
 
   try {
     const exchanges = await api.me.exchanges()
     myExchange.value =
       exchanges.find(
         (item) =>
-          String(item.game_id) === String(id) || (response.game.token && item.game_token === response.game.token),
+          String(item.game_id) === String(id) || (response.игра.кодИгры && item.game_token === response.игра.кодИгры),
       ) ?? null
   } catch {
     myExchange.value = null
@@ -168,14 +168,14 @@ watch(
       }
       const response = await api.invites.get(token)
       applyInvite(response)
-      questions.value = await api.games.questions(response.game.id, token, response.game.token)
+      questions.value = await api.games.questions(response.игра.номер, token, response.игра.кодИгры)
       answers.value = await api.games.participantAnswers(
-        response.game.id,
-        response.participant.id,
+        response.игра.номер,
+        response.участник.номер,
         token,
-        response.game.token,
+        response.игра.кодИгры,
       )
-      if (response.participant.filled) await loadParticipantData(response, token)
+      if (response.участник.заполнено) await loadParticipantData(response, token)
     } catch (requestError) {
       error.value = requestError.message
     } finally {
@@ -201,10 +201,15 @@ async function accept() {
     if (pastIdentityToken.value.trim()) payload.pastIdentityToken = pastIdentityToken.value.trim()
     const response = await api.invites.accept(route.params.token, payload)
     localStorage.setItem('santa-past-identity-token', pastIdentityToken.value.trim())
-    invite.value.participant = {
-      ...invite.value.participant,
-      ...(response?.участник ?? {}),
-      filled: true,
+    const updated = response?.участник ?? {}
+    invite.value.участник = {
+      ...invite.value.участник,
+      почта: updated.email ?? null,
+      желания: updated.wishlist ?? '',
+      адрес: updated.address ?? '',
+      заметки: updated.notes ?? '',
+      предпочтения: updated.preferred ?? '',
+      заполнено: true,
     }
     await loadParticipantData(invite.value, route.params.token)
     await nextTick()
@@ -247,15 +252,15 @@ async function saveAnswers(payload) {
   questionnaireError.value = ''
   try {
     await api.games.saveAnswers(
-      invite.value.game.id,
-      invite.value.participant.id,
+      invite.value.игра.номер,
+      invite.value.участник.номер,
       { answers: payload },
       route.params.token,
       gameToken.value,
     )
     answers.value = await api.games.participantAnswers(
-      invite.value.game.id,
-      invite.value.participant.id,
+      invite.value.игра.номер,
+      invite.value.участник.номер,
       route.params.token,
       gameToken.value,
     )
@@ -269,7 +274,7 @@ async function saveAnswers(payload) {
 
 <template>
   <section class="relative isolate mx-auto max-w-3xl overflow-hidden px-5 py-16">
-    <ThemeDecor :theme-id="invite?.game.theme_id ?? preferences.themeId" :accent="preferences.theme.accent" />
+    <ThemeDecor :theme-id="invite?.игра.тема ?? preferences.themeId" :accent="preferences.theme.accent" />
     <p class="text-xs font-semibold uppercase tracking-[0.3em] opacity-60">Приглашение</p>
 
     <p v-if="loading" class="mt-6 rounded-2xl border border-white/10 bg-white/5 p-6 text-sm opacity-70">
@@ -285,10 +290,10 @@ async function saveAnswers(payload) {
 
     <div v-else-if="invite" class="mt-6 grid gap-4">
       <div class="rounded-3xl border border-white/10 bg-white/5 p-6 backdrop-blur">
-        <h1 class="text-2xl font-bold">{{ invite.game.title }}</h1>
+        <h1 class="text-2xl font-bold">{{ invite.игра.название }}</h1>
         <p class="mt-2 opacity-70">
-          {{ invite.participant.name }}, ваше участие
-          {{ invite.participant.filled ? 'подтверждено' : 'ждёт подтверждения' }}.
+          {{ invite.участник.имя }}, ваше участие
+          {{ invite.участник.заполнено ? 'подтверждено' : 'ждёт подтверждения' }}.
         </p>
 
         <form class="mt-6 grid gap-3" @submit.prevent="accept">
@@ -373,16 +378,16 @@ async function saveAnswers(payload) {
           >
             {{
               submitting
-                ? `Сохраняем…: ${addressedCardGameTitle(invite.game?.title)}`
-                : invite.participant.filled
-                  ? `Обновить карточку: ${addressedCardGameTitle(invite.game?.title)}`
-                  : `Подтвердить участие: ${addressedCardGameTitle(invite.game?.title)}`
+                ? `Сохраняем…: ${addressedCardGameTitle(invite.игра?.название)}`
+                : invite.участник.заполнено
+                  ? `Обновить карточку: ${addressedCardGameTitle(invite.игра?.название)}`
+                  : `Подтвердить участие: ${addressedCardGameTitle(invite.игра?.название)}`
             }}
           </button>
         </form>
 
         <p
-          v-if="invite.participant.filled"
+          v-if="invite.участник.заполнено"
           class="mt-4 rounded-xl border border-white/10 bg-white/5 p-4 text-sm opacity-70"
         >
           Вы в игре. Карточка доступна вам и Санте после раскрытия пары.
@@ -403,18 +408,18 @@ async function saveAnswers(payload) {
             :busy="questionnaireBusy"
             :accent="preferences.theme.accent"
             :editable="true"
-            :game-title="game?.title"
+            :game-title="game?.название"
             @save="saveAnswers"
           />
         </div>
       </div>
 
-      <template v-if="invite.participant.filled">
+      <template v-if="invite.участник.заполнено">
         <NotificationsPanel
           :game-id="gameId"
           :invite-token="String(route.params.token)"
           :game-token="gameToken"
-          :game-title="invite?.game?.title"
+          :game-title="invite?.игра?.название"
           title="Уведомления по вашей карточке и паре"
         />
 
@@ -436,7 +441,7 @@ async function saveAnswers(payload) {
                   :answers="recipientAnswers"
                   :accent="preferences.theme.accent"
                   :editable="false"
-                  :game-title="game?.title"
+                  :game-title="game?.название"
                 />
               </div>
             </div>
@@ -449,7 +454,7 @@ async function saveAnswers(payload) {
             :game-token="gameToken || String(route.params.token)"
             :invite-token="String(route.params.token)"
             :contacts="chatContacts"
-            :game-title="game?.title"
+            :game-title="game?.название"
             :accent="preferences.theme.accent"
           />
         </div>

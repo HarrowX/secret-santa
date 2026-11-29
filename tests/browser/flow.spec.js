@@ -728,7 +728,7 @@ test('organizer and anonymous participants complete the game in the browser', as
   await blankChatsPage.route('**/api/invites/*', async (route) => {
     const response = await route.fetch()
     const payload = await response.json()
-    await route.fulfill({ response, json: { ...payload, game: { ...payload.game, title: '   ' } } })
+    await route.fulfill({ response, json: { ...payload, игра: { ...payload.игра, название: '   ' } } })
   })
   await blankChatsPage.goto(aniaUrl)
   await expectUnrevealedPairHint(
@@ -1419,7 +1419,7 @@ test('organizer and anonymous participants complete the game in the browser', as
   await blankNamelessAniaChat.route('**/api/invites/*', async (route) => {
     const response = await route.fetch()
     const payload = await response.json()
-    await route.fulfill({ response, json: { ...payload, game: { ...payload.game, title: '   ' } } })
+    await route.fulfill({ response, json: { ...payload, игра: { ...payload.игра, название: '   ' } } })
   })
   await blankNamelessAniaChat.route('**/api/games/*/my-pair', async (route) => {
     const response = await route.fetch()
@@ -1442,7 +1442,7 @@ test('organizer and anonymous participants complete the game in the browser', as
   await blankNamelessBorisChat.route('**/api/invites/*', async (route) => {
     const response = await route.fetch()
     const payload = await response.json()
-    await route.fulfill({ response, json: { ...payload, game: { ...payload.game, title: '   ' } } })
+    await route.fulfill({ response, json: { ...payload, игра: { ...payload.игра, название: '   ' } } })
   })
   await blankNamelessBorisChat.route('**/api/games/*/my-pair', async (route) => {
     const response = await route.fetch()
@@ -2466,7 +2466,7 @@ test('participants join by the common link and the organizer can remove a bad na
   await blankGameTitlePage.route('**/api/invites/*', async (route) => {
     const response = await route.fetch()
     const payload = await response.json()
-    await route.fulfill({ response, json: { ...payload, game: { ...payload.game, title: '   ' } } })
+    await route.fulfill({ response, json: { ...payload, игра: { ...payload.игра, название: '   ' } } })
   })
   await blankGameTitlePage.goto(commonPath)
   const blankSelfJoinLabel = 'Присоединиться к игре: введите имя в этой игре'
@@ -2528,7 +2528,7 @@ test('participants join by the common link and the organizer can remove a bad na
   await blankCardPage.route('**/api/invites/*', async (route) => {
     const response = await route.fetch()
     const payload = await response.json()
-    await route.fulfill({ response, json: { ...payload, game: { ...payload.game, title: '   ' } } })
+    await route.fulfill({ response, json: { ...payload, игра: { ...payload.игра, название: '   ' } } })
   })
   await blankCardPage.goto(commonPath)
   await blankCardPage.getByLabel('Ваше имя').fill('Карточка без названия')
@@ -3845,7 +3845,7 @@ test('organizer creates a choice question through the game form', async ({ brows
   await blankTitleHelperPage.route('**/api/invites/*', async (route) => {
     const response = await route.fetch()
     const payload = await response.json()
-    await route.fulfill({ response, json: { ...payload, game: { ...payload.game, title: '   ' } } })
+    await route.fulfill({ response, json: { ...payload, игра: { ...payload.игра, название: '   ' } } })
   })
   await blankTitleHelperPage.goto(commonPath)
   await blankTitleHelperPage.getByLabel('Ваше имя').fill('Без заголовков')
@@ -3920,7 +3920,7 @@ test('organizer creates a choice question through the game form', async ({ brows
   await blankOptionlessPage.route('**/api/invites/*', async (route) => {
     const response = await route.fetch()
     const payload = await response.json()
-    await route.fulfill({ response, json: { ...payload, game: { ...payload.game, title: '   ' } } })
+    await route.fulfill({ response, json: { ...payload, игра: { ...payload.игра, название: '   ' } } })
   })
   await blankOptionlessPage.goto(commonPath)
   await blankOptionlessPage.getByLabel('Ваше имя').fill('Без названия')
@@ -3972,7 +3972,7 @@ test('organizer creates a choice question through the game form', async ({ brows
   await blankEmptyQuestionsPage.route('**/api/invites/*', async (route) => {
     const response = await route.fetch()
     const payload = await response.json()
-    await route.fulfill({ response, json: { ...payload, game: { ...payload.game, title: '   ' } } })
+    await route.fulfill({ response, json: { ...payload, игра: { ...payload.игра, название: '   ' } } })
   })
   await blankEmptyQuestionsPage.goto(commonPath)
   await blankEmptyQuestionsPage.getByLabel('Ваше имя').fill('Пустая игра')

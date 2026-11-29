@@ -91,6 +91,7 @@ async function request(method, target, body, headers = {}) {
   const payload = await response.json().catch(() => null)
   if (response.status >= 400) assertApiErrorPayload(payload)
   if (response.ok && method === 'GET' && /^\/games\/[^/]+\/invite$/.test(target)) assertInvitePayload(payload)
+  if (response.ok && method === 'GET' && /^\/invites\/[^/]+$/.test(target)) assertInviteCardPayload(payload)
   const sessionCookie = (response.headers.getSetCookie?.() ?? []).find((item) => item.startsWith('santa_session='))
   return {
     status: response.status,
@@ -140,6 +141,39 @@ function assertInvitePayload(payload) {
     for (const key of ['invite_token', 'url']) {
       assert.equal(personText.includes(`"${key}"`), false)
     }
+  }
+}
+
+function assertInviteCardPayload(payload) {
+  assert.ok(payload && typeof payload === 'object')
+  assert.deepEqual(Object.keys(payload), ['участник', 'игра'])
+  assert.deepEqual(Object.keys(payload.участник), [
+    'номер',
+    'имя',
+    'почта',
+    'желания',
+    'адрес',
+    'заметки',
+    'предпочтения',
+    'заполнено',
+  ])
+  assert.deepEqual(Object.keys(payload.игра), ['номер', 'кодИгры', 'название', 'тема'])
+  const text = JSON.stringify(payload)
+  for (const key of [
+    'participant',
+    'game',
+    'id',
+    'name',
+    'email',
+    'wishlist',
+    'address',
+    'notes',
+    'preferred',
+    'filled',
+    'themeId',
+    'theme_id',
+  ]) {
+    assert.equal(text.includes(`"${key}"`), false)
   }
 }
 
@@ -334,9 +368,17 @@ describe('API', () => {
     const person = invite.body.участники.find((item) => item.имя === 'Аня')
     const opened = await request('GET', `/invites/${person.кодПриглашения}`)
     assert.equal(opened.status, 200)
-    assert.equal(opened.body.participant.name, 'Аня')
-    assert.equal(opened.body.game.id, game.id)
-    assert.equal(opened.body.game.token, game.token)
+    assert.equal(opened.body.участник.имя, 'Аня')
+    assert.equal(opened.body.участник.почта, null)
+    assert.equal(opened.body.участник.желания, '')
+    assert.equal(opened.body.участник.адрес, '')
+    assert.equal(opened.body.участник.заметки, '')
+    assert.equal(opened.body.участник.предпочтения, '')
+    assert.equal(opened.body.участник.заполнено, 0)
+    assert.equal(opened.body.игра.номер, game.id)
+    assert.equal(opened.body.игра.кодИгры, game.token)
+    assert.equal(opened.body.игра.название, 'Приглашения')
+    assert.equal(opened.body.игра.тема, 'winter')
 
     const accepted = await request('POST', `/invites/${person.кодПриглашения}/accept`, {
       email: 'anya@example.test',
@@ -383,7 +425,7 @@ describe('API', () => {
       'x-test-no-cookies': true,
     })
     assert.equal(opened.status, 200)
-    assert.equal(opened.body.participant.id, joined.body.participant.id)
+    assert.equal(opened.body.участник.номер, joined.body.participant.id)
 
     const duplicate = await request(
       'POST',
