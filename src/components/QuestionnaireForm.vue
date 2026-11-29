@@ -97,7 +97,9 @@ function isEmpty(question) {
 function validate() {
   const next = {}
   for (const question of props.questions) {
-    if (question.required && isEmpty(question)) next[question.id] = 'Ответьте на обязательный вопрос'
+    if (question.required && isEmpty(question)) {
+      next[question.id] = `Ответьте на обязательный вопрос: ${questionLabel(question, props.gameTitle)}`
+    }
   }
   errors.value = next
   return !Object.keys(next).length

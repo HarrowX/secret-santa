@@ -2127,6 +2127,19 @@ test('participants join by the common link and the organizer can remove a bad na
   await expect(blankGameTitleSave).toBeVisible()
   await expect(blankGameTitleSave).not.toHaveAttribute('aria-label')
   await expect(blankGameTitlePage.getByRole('button', { name: 'Сохранить ответы: игра', exact: true })).toHaveCount(0)
+  await blankGameTitleSave.click()
+  const blankGameTitleSelect = blankGameTitlePage.getByRole('combobox', {
+    name: 'Вопрос в этой игре без названия (обязательно)',
+  })
+  await expect(blankGameTitleSelect).toHaveAttribute('aria-invalid', 'true')
+  const blankGameTitleErrorId = await blankGameTitleSelect.getAttribute('aria-describedby')
+  expect(blankGameTitleErrorId).toBeTruthy()
+  const blankGameTitleError = blankGameTitlePage.locator(`[id="${blankGameTitleErrorId}"]`)
+  await expect(blankGameTitleError).toHaveAttribute('role', 'alert')
+  await expect(blankGameTitleError).toHaveText(
+    'Ответьте на обязательный вопрос: Вопрос в этой игре без названия (обязательно)',
+  )
+  await expect(blankGameTitlePage.getByText('Ответьте на обязательный вопрос', { exact: true })).toHaveCount(0)
   await blankGameTitlePage.close()
 
   const blankCardPage = await joinerContext.newPage()
@@ -3223,7 +3236,7 @@ test('organizer creates a choice question through the game form', async ({ brows
   const selectError = joiner.locator(`[id="${selectErrorId}"]`)
   await expect(selectError).toHaveAttribute('role', 'alert')
   await expect(selectError).toBeVisible()
-  await expect(selectError).toHaveText('Ответьте на обязательный вопрос')
+  await expect(selectError).toHaveText('Ответьте на обязательный вопрос: Любимый цвет (обязательно)')
 
   await expect(multiGroup).toHaveAttribute('aria-invalid', 'true')
   const multiErrorId = await multiGroup.getAttribute('aria-describedby')
@@ -3231,7 +3244,8 @@ test('organizer creates a choice question through the game form', async ({ brows
   const multiError = joiner.locator(`[id="${multiErrorId}"]`)
   await expect(multiError).toHaveAttribute('role', 'alert')
   await expect(multiError).toBeVisible()
-  await expect(multiError).toHaveText('Ответьте на обязательный вопрос')
+  await expect(multiError).toHaveText('Ответьте на обязательный вопрос: Любимые цвета (обязательно)')
+  await expect(joiner.getByText('Ответьте на обязательный вопрос', { exact: true })).toHaveCount(0)
 
   await questionnaireSelect.selectOption('Зелёный')
   await joiner.getByRole('checkbox', { name: 'Синий' }).check()
