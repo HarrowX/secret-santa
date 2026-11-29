@@ -37,7 +37,7 @@ organizerInvitesRouter.post('/:token/accept', organizerInviteRateLimit, (req, re
     )
   })()
 
-  res.json({ id: invite.game_id, token: invite.game_token, title: invite.title })
+  res.json({ номер: invite.game_id, игра: invite.game_token, название: invite.title })
 })
 
 organizerInvitesRouter.use((error, _req, res, next) => {

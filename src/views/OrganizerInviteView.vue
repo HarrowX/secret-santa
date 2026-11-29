@@ -12,7 +12,7 @@ onMounted(async () => {
   try {
     await ensureSession()
     const game = await api.organizerInvites.accept(route.params.token)
-    await router.replace(`/game/${game.token}`)
+    await router.replace(`/game/${game.игра}`)
   } catch (requestError) {
     error.value = requestError.message
   } finally {

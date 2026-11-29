@@ -866,8 +866,14 @@ describe('API', () => {
 
     const accepted = await request('POST', `/organizer-invites/${invite.body.token}/accept`, {}, cookieHeader(session))
     assert.equal(accepted.status, 200)
-    assert.equal(accepted.body.id, game.id)
-    assert.equal(accepted.body.token, game.token)
+    assert.deepEqual(Object.keys(accepted.body), ['номер', 'игра', 'название'])
+    assert.equal(accepted.body.номер, game.id)
+    assert.equal(accepted.body.игра, game.token)
+    assert.equal(accepted.body.название, game.title)
+    const acceptedText = JSON.stringify(accepted.body)
+    for (const key of ['id', 'token', 'title']) {
+      assert.equal(acceptedText.includes(`"${key}"`), false)
+    }
 
     const organizers = await request('GET', `/games/${game.token}/organizers`, undefined, cookieHeader(owner))
     assert.equal(organizers.body.length, MAX_ORGANIZERS - 1)
