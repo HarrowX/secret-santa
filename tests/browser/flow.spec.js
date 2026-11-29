@@ -1578,6 +1578,28 @@ test('my games copies an absolute game link from the cabinet', async ({ browser 
   await expect(page).toHaveURL(/\/my$/)
   await expect(page.getByRole('heading', { name: 'Мои игры и обмены' })).toBeVisible()
   await expect(page.getByText(/\/game\/[0-9a-f-]/i)).toHaveCount(0)
+  const cabinetGameCard = page.getByRole('button', { name: `Открыть игру ${title}` }).locator('xpath=..')
+  const emptyBudgetText = `Бюджет в игре «${title}» пока не задан.`
+  const emptyExchangeDateText = `Дата обмена в игре «${title}» пока не задана.`
+  const budgetDateLine = cabinetGameCard.locator('p').first()
+  await expect(budgetDateLine).toHaveText(`${emptyBudgetText} · ${emptyExchangeDateText}`)
+  await expect(page.getByText('без бюджета', { exact: false })).toHaveCount(0)
+  await expect(page.getByText('дата не задана', { exact: false })).toHaveCount(0)
+
+  await page.route('**/api/me/games', async (route) => {
+    const response = await route.fetch()
+    const gamesPayload = await response.json()
+    await route.fulfill({
+      response,
+      json: gamesPayload.map((game, index) =>
+        index === 0 ? { ...game, budget: '1500 ₽', exchange_date: '25 декабря' } : game,
+      ),
+    })
+  })
+  await page.reload()
+  await expect(budgetDateLine).toHaveText('1500 ₽ · 25 декабря')
+  await expect(page.getByText(emptyBudgetText, { exact: false })).toHaveCount(0)
+  await expect(page.getByText(emptyExchangeDateText, { exact: false })).toHaveCount(0)
 
   const copyButton = page.getByRole('button', { name: `Скопировать ссылку на игру ${title}` })
   await expect(copyButton).toBeVisible()

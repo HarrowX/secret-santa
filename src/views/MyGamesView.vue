@@ -39,6 +39,20 @@ const recoverySubmitLabel = computed(() => {
   return recoveryBusy.value ? `Восстанавливаем доступ: код ••••${suffix}` : `Восстановить доступ: код ••••${suffix}`
 })
 
+function gameBudgetText(game) {
+  return (
+    String(game?.budget || '').trim() ||
+    `Бюджет в игре «${String(game?.title || '').trim() || 'эта игра'}» пока не задан.`
+  )
+}
+
+function gameExchangeDateText(game) {
+  return (
+    String(game?.exchange_date || '').trim() ||
+    `Дата обмена в игре «${String(game?.title || '').trim() || 'эта игра'}» пока не задана.`
+  )
+}
+
 function normalizeAnswers(data) {
   const rows = Array.isArray(data) ? data : data?.answers
   if (!Array.isArray(rows)) return []
@@ -381,9 +395,7 @@ load()
               Открыть игру {{ game.title }}
             </button>
             <span class="text-xs opacity-60">{{ roleLabel(game.role) }}</span>
-            <p class="mt-1 text-xs opacity-60">
-              {{ game.budget || 'без бюджета' }} · {{ game.exchange_date || 'дата не задана' }}
-            </p>
+            <p class="mt-1 text-xs opacity-60">{{ gameBudgetText(game) }} · {{ gameExchangeDateText(game) }}</p>
             <button
               v-if="game.token"
               type="button"
