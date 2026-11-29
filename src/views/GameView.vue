@@ -220,7 +220,7 @@ function actorLabel(actor) {
 const questionTypeLabels = {
   text: 'Текст',
   number: 'Число',
-  boolean: 'Да/Нет',
+  boolean: 'Ответ да или нет',
   single: 'Один выбор',
   multi: 'Несколько',
 }
@@ -1048,7 +1048,7 @@ function saveTenant() {
             >
               <option value="text">Текст</option>
               <option value="number">Число</option>
-              <option value="boolean">Да/Нет</option>
+              <option value="boolean">Ответ да или нет</option>
               <option value="single">Один выбор</option>
               <option value="multi">Несколько</option>
             </select>

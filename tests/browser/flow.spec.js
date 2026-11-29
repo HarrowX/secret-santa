@@ -944,8 +944,9 @@ test('organizer and anonymous participants complete the game in the browser', as
     }),
   ).toBeVisible()
   await expect(
-    questionList.getByText('Вопрос в игре «Браузерная игра» без названия · Да/Нет', { exact: true }),
+    questionList.getByText('Вопрос в игре «Браузерная игра» без названия · Ответ да или нет', { exact: true }),
   ).toBeVisible()
+  await expect(questionList.getByText('Да/Нет', { exact: true })).toHaveCount(0)
   const blankQuestionDelete = questionList.getByRole('button', {
     name: 'Удалить вопрос: Вопрос в игре «Браузерная игра» без названия',
     exact: true,
@@ -1006,8 +1007,9 @@ test('organizer and anonymous participants complete the game in the browser', as
     .locator('xpath=..')
   const blankTitleQuestionList = blankTitleQuestionManagement.locator('ul').first()
   await expect(
-    blankTitleQuestionList.getByText('Вопрос в этой игре без названия · Да/Нет', { exact: true }),
+    blankTitleQuestionList.getByText('Вопрос в этой игре без названия · Ответ да или нет', { exact: true }),
   ).toBeVisible()
+  await expect(blankTitleQuestionList.getByText('Да/Нет', { exact: true })).toHaveCount(0)
   const blankTitleQuestionDelete = blankTitleQuestionList.getByRole('button', {
     name: 'Удалить вопрос: Вопрос в этой игре без названия',
     exact: true,
@@ -2357,10 +2359,14 @@ test('participants join by the common link and the organizer can remove a bad na
   const questionTypeSelect = organizer.getByLabel('Тип вопроса')
   await expect(questionTypeSelect).toHaveCSS('appearance', 'none')
   await expect(questionTypeSelect).toHaveCSS('color-scheme', 'dark')
+  await expect(organizer.getByLabel('Тип вопроса').locator('option[value="boolean"]')).toHaveText('Ответ да или нет', {
+    exact: true,
+  })
   await questionTypeSelect.selectOption('boolean')
   await organizer.getByLabel('Обязательно').check()
   await organizer.getByRole('button', { name: 'Добавить вопрос: Любите ли вы читать?', exact: true }).click()
-  await expect(organizer.getByText('Любите ли вы читать? · Да/Нет')).toBeVisible()
+  await expect(organizer.getByText('Любите ли вы читать? · Ответ да или нет', { exact: true })).toBeVisible()
+  await expect(organizer.getByText('Да/Нет', { exact: true })).toHaveCount(0)
 
   const commonButton = organizer.getByRole('button', {
     name: 'Скопировать общую ссылку на игру: в игре «Игра с общими приглашениями»',
