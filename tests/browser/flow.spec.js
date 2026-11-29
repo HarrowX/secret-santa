@@ -2167,6 +2167,55 @@ test('landing declines the theme count in Russian', async ({ browser }) => {
   await context.close()
 })
 
+test('landing explains empty and failed game statistics', async ({ browser }) => {
+  const context = await browser.newContext()
+  const page = await context.newPage()
+  const emptyMetrics = {
+    stages: [
+      { key: 'game_created', title: 'Создана игра', count: 0, conversion: 0 },
+      { key: 'participant_invited', title: 'Приглашены участники', count: 0, conversion: 0 },
+      { key: 'draw_completed', title: 'Проведена жеребьёвка', count: 0, conversion: 0 },
+      { key: 'gift_sent', title: 'Отправлен подарок', count: 0, conversion: 0 },
+      { key: 'organizer_return', title: 'Организатор вернулся', count: 0, conversion: 0 },
+    ],
+    updatedAt: '2026-01-01T00:00:00.000Z',
+  }
+  const emptyMetricsRoute = (route) => route.fulfill({ json: emptyMetrics })
+  await page.route('**/api/metrics', emptyMetricsRoute)
+  await page.goto('/')
+  const metricsSection = page.locator('section').filter({ hasText: 'Как проходит игра' })
+  await expect(metricsSection.getByText('Статистика игр появится после первой игры.', { exact: true })).toBeVisible()
+  await expect(page.getByText('Пока нет данных об играх', { exact: true })).toHaveCount(0)
+  for (const stageTitle of [
+    'Игра создана',
+    'Участники добавлены',
+    'Пары распределены',
+    'Подарки отправлены',
+    'Организатор создал ещё одну игру',
+  ]) {
+    await expect(page.getByText(stageTitle, { exact: true })).toHaveCount(0)
+  }
+  await expect(page.getByText('из 100 игр доходят до этого шага', { exact: false })).toHaveCount(0)
+
+  await page.unroute('**/api/metrics', emptyMetricsRoute)
+  const abortMetricsRoute = (route) => route.abort()
+  await page.route('**/api/metrics', abortMetricsRoute)
+  await page.reload()
+  await expect(
+    metricsSection.getByText('Статистика временно недоступна. Попробуйте зайти позже.', { exact: true }),
+  ).toBeVisible()
+  await expect(page.getByText('Метрики пока недоступны', { exact: true })).toHaveCount(0)
+
+  await page.unroute('**/api/metrics', abortMetricsRoute)
+  await page.route('**/api/metrics', (route) => route.fulfill({ status: 500, json: {} }))
+  await page.reload()
+  await expect(
+    metricsSection.getByText('Статистика временно недоступна. Попробуйте зайти позже.', { exact: true }),
+  ).toBeVisible()
+  await expect(page.getByText('Метрики пока недоступны', { exact: true })).toHaveCount(0)
+  await context.close()
+})
+
 test('mobile menu button has a visible name and toggles navigation', async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } })
   const page = await context.newPage()

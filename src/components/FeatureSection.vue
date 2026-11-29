@@ -15,6 +15,9 @@ const emit = defineEmits(['open-create'])
 const stages = ref([])
 const metricsError = ref('')
 const loaded = ref(false)
+const emptyMetrics = computed(
+  () => stages.value.length === 0 || stages.value.every((stage) => Number(stage.count) === 0),
+)
 
 const stageCopy = {
   game_created: 'Игра создана',
@@ -41,7 +44,7 @@ onMounted(async () => {
     const summary = await api.metrics()
     stages.value = Array.isArray(summary?.stages) ? summary.stages : []
   } catch {
-    metricsError.value = 'Метрики пока недоступны'
+    metricsError.value = 'Статистика временно недоступна. Попробуйте зайти позже.'
   } finally {
     loaded.value = true
   }
@@ -87,7 +90,7 @@ const features = computed(() => [
   <section id="features" class="mx-auto max-w-6xl px-5 py-14">
     <div class="rounded-3xl border border-white/10 bg-white/5 p-6 backdrop-blur">
       <p class="text-xs font-semibold uppercase tracking-[0.3em] opacity-60">Как проходит игра</p>
-      <div v-if="stages.length" class="mt-4 grid gap-6 text-center sm:grid-cols-3 lg:grid-cols-5">
+      <div v-if="stages.length && !emptyMetrics" class="mt-4 grid gap-6 text-center sm:grid-cols-3 lg:grid-cols-5">
         <div v-for="stage in stages" :key="stage.key">
           <p class="text-3xl font-black" :style="{ color: accent }">{{ numberText(stage.count) }}</p>
           <p class="mt-1 text-sm opacity-65">{{ stageTitle(stage) }}</p>
@@ -95,9 +98,9 @@ const features = computed(() => [
         </div>
       </div>
       <p v-else-if="loaded" class="mt-4 text-center text-sm opacity-60">
-        {{ metricsError || 'Пока нет данных об играх' }}
+        {{ metricsError || 'Статистика игр появится после первой игры.' }}
       </p>
-      <p v-else class="mt-4 text-center text-sm opacity-60">Загружаем метрики…</p>
+      <p v-else class="mt-4 text-center text-sm opacity-60">Загружаем статистику игр…</p>
     </div>
 
     <div class="mt-14 flex flex-wrap items-end justify-between gap-4">
