@@ -1223,6 +1223,7 @@ describe('API', () => {
       },
     )
     assert.equal(rejected.status, 403)
+    assert.equal(rejected.body.error.message, 'Действие не удалось: обновите страницу и попробуйте снова.')
 
     const allowed = await createGame('С токеном')
     assert.ok(allowed.id)

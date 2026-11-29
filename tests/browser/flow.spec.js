@@ -3193,6 +3193,7 @@ test('login clears recovery codes and logout starts a fresh anonymous session', 
   await expect(authAlert).toBeVisible()
   await expect(authAlert).toHaveText('Не удалось выполнить действие. Попробуйте ещё раз.', { exact: true })
   await expect(page.getByText('Сервер вернул неожиданный ответ', { exact: true })).toHaveCount(0)
+  await expect(page.getByText('CSRF-токен недействителен', { exact: true })).toHaveCount(0)
 
   await page.unroute('**/api/auth/login')
   await loginButton.click()
