@@ -44,12 +44,19 @@ function normalizedContacts() {
     return [
       {
         id: props.initialToId,
-        name: 'Собеседник',
+        name: '',
         direction: 'receiver',
       },
     ]
   }
   return []
+}
+
+function contactLabel(contact) {
+  const name = String(contact?.name ?? '').trim()
+  if (name) return name
+  const title = String(props.gameTitle || '').trim() || 'эта игра'
+  return contact?.direction === 'santa' ? `Санта в игре «${title}»` : `Получатель в игре «${title}»`
 }
 
 const tabs = computed(() => {
@@ -63,7 +70,8 @@ const tabs = computed(() => {
 const selectedContact = computed(() =>
   normalizedContacts().find((item) => String(item.id) === String(selectedToId.value)),
 )
-const emptyChatHint = computed(() => `Сообщений пока нет: ${selectedContact.value?.name || 'собеседник'}.`)
+const selectedContactLabel = computed(() => contactLabel(selectedContact.value))
+const emptyChatHint = computed(() => `Сообщений пока нет: ${selectedContactLabel.value}.`)
 const noChatsHint = computed(
   () =>
     `В игре «${String(props.gameTitle || '').trim() || 'эта игра'}» чаты появятся после раскрытия пары. До раскрытия собеседник неизвестен.`,
@@ -188,7 +196,7 @@ async function send() {
             :key="contact.id"
             :value="contact.id"
           >
-            {{ contact.name }}
+            {{ contactLabel(contact) }}
           </option>
         </select>
       </label>
@@ -211,7 +219,7 @@ async function send() {
               referrerpolicy="no-referrer"
               class="underline"
             >
-              Открыть изображение: {{ selectedContact?.name || 'собеседник' }}
+              Открыть изображение: {{ selectedContactLabel }}
             </a>
             <span class="opacity-60">Ссылка внешняя — картинка загружается только по вашему действию.</span>
           </div>
@@ -249,11 +257,7 @@ async function send() {
           :style="{ background: accent, color: '#0b1120' }"
           :disabled="busy || !selectedToId || (!body.trim() && !imageUrl.trim())"
         >
-          {{
-            busy
-              ? `Отправляем сообщение: ${selectedContact?.name || 'собеседник'}…`
-              : `Отправить сообщение: ${selectedContact?.name || 'собеседник'}`
-          }}
+          {{ busy ? `Отправляем сообщение: ${selectedContactLabel}…` : `Отправить сообщение: ${selectedContactLabel}` }}
         </button>
       </form>
     </template>

@@ -207,12 +207,12 @@ function chatContacts(exchange) {
   if (exchange.receiver_id) {
     contacts.push({
       id: exchange.receiver_id,
-      name: exchange.receiver_name ?? 'Получатель',
+      name: exchange.receiver_name ?? '',
       direction: 'receiver',
     })
   }
   const santaId = exchange.sender_id ?? exchange.giver_id ?? exchange.from_id
-  if (santaId) contacts.push({ id: santaId, name: 'Санта', direction: 'santa' })
+  if (santaId) contacts.push({ id: santaId, name: '', direction: 'santa' })
   return contacts
 }
 

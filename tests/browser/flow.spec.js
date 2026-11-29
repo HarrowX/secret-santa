@@ -166,6 +166,18 @@ async function expectCabinetRecipientRevealedHint(scope, hint) {
   await expect(scope.getByText('Вы дарите: Получатель', { exact: true })).toHaveCount(0)
 }
 
+async function expectChatContactLabel(scope, label) {
+  const selectedOption = scope.getByLabel('Собеседник').locator('option:checked')
+  await expect(selectedOption).toHaveText(label)
+  expect((await selectedOption.textContent()).trim()).toBe(label)
+  await expect(scope.getByText(`Сообщений пока нет: ${label}.`, { exact: true })).toBeVisible()
+  await expect(scope.getByRole('button', { name: `Отправить сообщение: ${label}`, exact: true })).toBeVisible()
+  const optionAndButtonTexts = scope.locator('option, button')
+  for (const genericLabel of ['Получатель', 'Санта', 'Собеседник']) {
+    await expect(optionAndButtonTexts.getByText(genericLabel, { exact: true })).toHaveCount(0)
+  }
+}
+
 async function expectAuthButton(scope, label) {
   const button = scope.getByRole('button', { name: label, exact: true })
   await expect(button).toBeVisible()
@@ -624,6 +636,10 @@ test('organizer and anonymous participants complete the game in the browser', as
       exact: true,
     }),
   ).toHaveCount(0)
+  await boris.reload()
+  const borisRealContactName = (await boris.getByLabel('Собеседник').locator('option:checked').textContent()).trim()
+  expect(borisRealContactName).toBe('Аня')
+  await expectChatContactLabel(boris, borisRealContactName)
   await aniaCabinet.reload()
   await expect(
     cabinetExchange.getByText('В игре «Браузерная игра» получатель станет известен после раскрытия пары.', {
@@ -643,6 +659,30 @@ test('organizer and anonymous participants complete the game in the browser', as
   await namelessCabinet.goto('/my')
   const namelessExchange = namelessCabinet.getByText('Браузерная игра', { exact: true }).locator('xpath=../..')
   await expectCabinetRecipientRevealedHint(namelessExchange, 'Имя получателя в игре «Браузерная игра» пока не указано.')
+  const namelessAniaChat = await aniaContext.newPage()
+  await namelessAniaChat.route('**/api/games/*/my-pair', async (route) => {
+    const response = await route.fetch()
+    const pair = await response.json()
+    await route.fulfill({ response, json: { ...pair, to_name: null } })
+  })
+  await namelessAniaChat.route('**/api/me/exchanges', async (route) => {
+    const response = await route.fetch()
+    const exchanges = await response.json()
+    await route.fulfill({
+      response,
+      json: exchanges.map((exchange) => (exchange.revealed_at ? { ...exchange, receiver_name: null } : exchange)),
+    })
+  })
+  await namelessAniaChat.goto(aniaUrl)
+  await expectChatContactLabel(namelessAniaChat, 'Получатель в игре «Браузерная игра»')
+  const namelessBorisChat = await borisContext.newPage()
+  await namelessBorisChat.route('**/api/games/*/my-pair', async (route) => {
+    const response = await route.fetch()
+    const pair = await response.json()
+    await route.fulfill({ response, json: { ...pair, from_name: null } })
+  })
+  await namelessBorisChat.goto(borisUrl)
+  await expectChatContactLabel(namelessBorisChat, 'Санта в игре «Браузерная игра»')
   await expect(ania.getByText('Желания: Книга')).toBeVisible()
   await expect(ania.getByRole('button', { name: 'Получателю' })).toBeVisible()
   await expect(ania.getByRole('button', { name: 'Получателю' })).toHaveAttribute('aria-pressed', 'true')
@@ -722,6 +762,8 @@ test('organizer and anonymous participants complete the game in the browser', as
 
   const chatForm = ania.locator('form').filter({ has: ania.getByLabel('Текст сообщения') })
   const contactName = (await interlocutorSelect.locator('option:checked').textContent()).trim()
+  expect(contactName).toBe('Борис')
+  await expectChatContactLabel(ania, contactName)
   await expectEmptyChatHint(ania, `Сообщений пока нет: ${contactName}.`)
   const chatSubmitLabel = `Отправить сообщение: ${contactName}`
   const chatSubmitButton = chatForm.getByRole('button', { name: chatSubmitLabel, exact: true })

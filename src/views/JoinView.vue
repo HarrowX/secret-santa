@@ -101,24 +101,24 @@ async function loadParticipantData(response, token) {
     if (String(revealedPair.from_id) === String(selfId) && revealedPair.to_id) {
       contacts.push({
         id: revealedPair.to_id,
-        name: revealedPair.to_name ?? myExchange.value?.receiver_name ?? 'Получатель',
+        name: revealedPair.to_name ?? myExchange.value?.receiver_name ?? '',
         direction: 'receiver',
       })
     }
     if (String(revealedPair.to_id) === String(selfId) && revealedPair.from_id) {
-      contacts.push({ id: revealedPair.from_id, name: revealedPair.from_name ?? 'Санта', direction: 'santa' })
+      contacts.push({ id: revealedPair.from_id, name: revealedPair.from_name ?? '', direction: 'santa' })
     }
   }
   if (myExchange.value?.revealed_at) {
     if (myExchange.value.receiver_id) {
       contacts.push({
         id: myExchange.value.receiver_id,
-        name: myExchange.value.receiver_name ?? 'Получатель',
+        name: myExchange.value.receiver_name ?? '',
         direction: 'receiver',
       })
     }
     const santaId = myExchange.value.sender_id ?? myExchange.value.giver_id ?? myExchange.value.from_id
-    if (santaId) contacts.push({ id: santaId, name: 'Санта', direction: 'santa' })
+    if (santaId) contacts.push({ id: santaId, name: '', direction: 'santa' })
   }
   chatContacts.value = uniqueContacts(contacts)
 
