@@ -130,6 +130,13 @@ const selectedReminderNames = computed(() => {
   const selected = new Set(reminderRecipients.value.map(Number))
   return (data.value?.participants ?? []).filter((person) => selected.has(person.id)).map((person) => person.name)
 })
+const selectedReminderEmails = computed(() => {
+  const participants = data.value?.participants ?? []
+  return reminderRecipients.value
+    .map((id) => participants.find((person) => person.id === Number(id)))
+    .filter((person) => hasParticipantEmail(person))
+    .map((person) => String(person.email).trim())
+})
 const reminderEligibilityHint = computed(() => {
   const participants = data.value?.participants ?? []
   const withEmail = participants.filter(hasParticipantEmail).length
@@ -428,6 +435,15 @@ function pairsPayload() {
 function pairsCopyStatus(failed = false) {
   const title = addressedGameTitle(data.value?.game?.title)
   return failed ? `Не удалось скопировать пары: ${title}` : `Пары скопированы: ${title}`
+}
+
+function reminderEmailsPayload() {
+  return selectedReminderEmails.value.join(', ')
+}
+
+function reminderEmailsCopyStatus(failed = false) {
+  const title = addressedGameTitle(data.value?.game?.title)
+  return failed ? `Не удалось скопировать почты получателей: ${title}` : `Почты получателей скопированы: ${title}`
 }
 
 function addressedParticipantName(participantName) {
@@ -1737,6 +1753,21 @@ function saveTenant() {
               </label>
               <p class="text-xs opacity-60">{{ reminderEligibilityHint }}</p>
             </div>
+            <button
+              type="button"
+              class="rounded-full border border-white/20 px-4 py-2 text-xs opacity-70 transition hover:bg-white/10 disabled:opacity-50"
+              :disabled="!selectedReminderEmails.length"
+              @click="
+                copyLink(
+                  reminderEmailsPayload(),
+                  'reminderEmails',
+                  reminderEmailsCopyStatus(),
+                  reminderEmailsCopyStatus(true),
+                )
+              "
+            >
+              {{ `Скопировать почты выбранных получателей: ${addressedGameTitle(data.game?.title)}` }}
+            </button>
             <span class="text-xs opacity-60">{{ reminderRecipientSummary }}</span>
             <span class="text-xs opacity-60">{{ reminderBody.length }}/1000</span>
             <button
@@ -1748,6 +1779,15 @@ function saveTenant() {
               {{ reminderSubmitLabel }}
             </button>
           </div>
+          <p
+            v-if="copyStatus.reminderEmails"
+            role="status"
+            aria-live="polite"
+            class="text-xs"
+            :class="copyStatusClass(copyStatus.reminderEmails)"
+          >
+            {{ copyStatus.reminderEmails }}
+          </p>
         </form>
         <ul class="mt-3 grid gap-1 text-sm opacity-70">
           <li v-for="item in reminders" :key="item.id" class="flex flex-wrap gap-x-3">

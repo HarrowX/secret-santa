@@ -303,6 +303,17 @@ async function expectAddressedReminderSubmit(scope, label) {
   return button
 }
 
+async function expectCopyReminderEmails(scope, label, enabled) {
+  const button = scope.getByRole('button', { name: label, exact: true })
+  await expect(button).toBeVisible()
+  await expect(button).toHaveText(label)
+  await expect(button).not.toHaveAttribute('aria-label')
+  await expect(button).toHaveClass(/rounded-full/)
+  if (enabled) await expect(button).toBeEnabled()
+  else await expect(button).toBeDisabled()
+  return button
+}
+
 async function expectAddressedPastImport(scope, label) {
   const button = scope.getByRole('button', { name: label, exact: true })
   await expect(button).toBeVisible()
@@ -1936,6 +1947,8 @@ test('organizer and anonymous participants complete the game in the browser', as
     'Аня — почта указана',
     'Борис — без почты',
   ])
+  const copyReminderEmailsLabel = 'Скопировать почты выбранных получателей: в игре «Браузерная игра»'
+  const copyReminderEmails = await expectCopyReminderEmails(remindersSection, copyReminderEmailsLabel, false)
   const emptyReminderSubmit = await expectAddressedReminderSubmit(
     remindersSection,
     'Отправить напоминание: выберите получателей в игре «Браузерная игра»',
@@ -1950,6 +1963,28 @@ test('organizer and anonymous participants complete the game in the browser', as
     .selectOption([{ label: 'Аня — почта указана' }, { label: 'Борис — без почты' }])
   await expect(remindersSection.getByText('Получатели: Аня, Борис', { exact: true })).toBeVisible()
   await expect(remindersSection.getByRole('button', { name: 'Отправить', exact: true })).toHaveCount(0)
+  await expect(copyReminderEmails).toBeEnabled()
+  await copyReminderEmails.click()
+  expect(await organizer.evaluate(() => navigator.clipboard.readText())).toBe('ania@example.test')
+  const copiedReminderEmailsStatus = remindersSection
+    .locator('p[role="status"][aria-live="polite"]')
+    .filter({ hasText: 'Почты получателей скопированы: в игре «Браузерная игра»' })
+  await expect(copiedReminderEmailsStatus).toBeVisible()
+  await expect(copiedReminderEmailsStatus).toHaveClass(/text-emerald-300/)
+  await organizer.evaluate(() => {
+    const original = navigator.clipboard.writeText.bind(navigator.clipboard)
+    navigator.clipboard.writeText = () => Promise.reject(new Error('copy failed'))
+    window.__restoreReminderEmailsCopy = () => {
+      navigator.clipboard.writeText = original
+    }
+  })
+  await copyReminderEmails.click()
+  const failedReminderEmailsStatus = remindersSection
+    .locator('p[role="status"][aria-live="polite"]')
+    .filter({ hasText: 'Не удалось скопировать почты получателей: в игре «Браузерная игра»' })
+  await expect(failedReminderEmailsStatus).toBeVisible()
+  await expect(failedReminderEmailsStatus).toHaveClass(/text-rose-300/)
+  await organizer.evaluate(() => window.__restoreReminderEmailsCopy())
   const reminderSubmit = await expectAddressedReminderSubmit(remindersSection, 'Отправить напоминание: Аня, Борис')
   await expect(reminderSubmit).toBeEnabled()
   await reminderSubmit.click()
@@ -4746,6 +4781,8 @@ test('reminder recipients show real email eligibility', async ({ browser }) => {
   await expect(page).toHaveURL(/\/game\//)
   await page.getByLabel('Список имён через запятую').fill('Аня, Борис')
   await page.getByRole('button', { name: 'Добавить список: Аня, Борис', exact: true }).click()
+  const origin = await page.evaluate(() => window.location.origin)
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin })
 
   const remindersSection = page.getByRole('heading', { name: 'Массовые напоминания', exact: true }).locator('xpath=..')
   const recipientSelect = remindersSection.getByLabel('Получатели напоминания')
@@ -4758,6 +4795,11 @@ test('reminder recipients show real email eligibility', async ({ browser }) => {
   const recipientValues = await recipientOptions.evaluateAll((options) => options.map((option) => option.value))
   expect(recipientValues.every((value) => /^\d+$/.test(value))).toBe(true)
   for (const option of await recipientOptions.all()) await expect(option).toBeEnabled()
+  const copyEmailsLabel = `Скопировать почты выбранных получателей: в игре «${gameTitle}»`
+  const copyEmails = await expectCopyReminderEmails(remindersSection, copyEmailsLabel, false)
+  await recipientSelect.selectOption([{ label: 'Аня — без почты' }, { label: 'Борис — без почты' }])
+  await expect(copyEmails).toBeDisabled()
+  await recipientSelect.selectOption([])
 
   const participantsCard = page.getByRole('heading', { name: 'Участники', exact: true }).locator('xpath=..')
   const saveCardEmail = async (name, email) => {
@@ -4773,12 +4815,32 @@ test('reminder recipients show real email eligibility', async ({ browser }) => {
     remindersSection.getByText(`Можно напомнить: 1. Без почты: 1 в игре «${gameTitle}».`, { exact: true }),
   ).toBeVisible()
   await expect(recipientOptions).toHaveText(['Аня — почта указана', 'Борис — без почты'])
+  await recipientSelect.selectOption([{ label: 'Борис — без почты' }])
+  await expect(copyEmails).toBeDisabled()
+  await recipientSelect.selectOption([{ label: 'Аня — почта указана' }])
+  await expect(copyEmails).toBeEnabled()
+  await copyEmails.click()
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('ania@example.test')
+  await expect(
+    remindersSection
+      .locator('p[role="status"][aria-live="polite"]')
+      .filter({ hasText: `Почты получателей скопированы: в игре «${gameTitle}»` }),
+  ).toBeVisible()
+  await recipientSelect.selectOption([])
 
   await saveCardEmail('Борис', 'boris@example.test')
   await expect(
     remindersSection.getByText(`Можно напомнить: 2. Без почты: 0 в игре «${gameTitle}».`, { exact: true }),
   ).toBeVisible()
   await expect(recipientOptions).toHaveText(['Аня — почта указана', 'Борис — почта указана'])
+  await recipientSelect.selectOption([{ label: 'Аня — почта указана' }, { label: 'Борис — почта указана' }])
+  await expect(copyEmails).toBeEnabled()
+  await copyEmails.click()
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('ania@example.test, boris@example.test')
+  await recipientSelect.selectOption([{ label: 'Аня — почта указана' }])
+  await copyEmails.click()
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('ania@example.test')
+  await recipientSelect.selectOption([])
 
   const blankTitlePage = await context.newPage()
   await blankTitlePage.route('**/api/games/*', async (route) => {
@@ -4787,12 +4849,13 @@ test('reminder recipients show real email eligibility', async ({ browser }) => {
     await route.fulfill({ response, json: { ...payload, game: { ...payload.game, title: '   ' } } })
   })
   await blankTitlePage.goto(page.url())
+  const blankRemindersSection = blankTitlePage
+    .getByRole('heading', { name: 'Массовые напоминания', exact: true })
+    .locator('xpath=..')
   await expect(
-    blankTitlePage
-      .getByRole('heading', { name: 'Массовые напоминания', exact: true })
-      .locator('xpath=..')
-      .getByText('Можно напомнить: 2. Без почты: 0 в этой игре.', { exact: true }),
+    blankRemindersSection.getByText('Можно напомнить: 2. Без почты: 0 в этой игре.', { exact: true }),
   ).toBeVisible()
+  await expectCopyReminderEmails(blankRemindersSection, 'Скопировать почты выбранных получателей: в этой игре', false)
   await blankTitlePage.close()
 
   await context.close()
