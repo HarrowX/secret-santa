@@ -2311,7 +2311,19 @@ test('participants join by the common link and the organizer can remove a bad na
   await expect(joiner.getByText('Ваше имя', { exact: true })).toBeVisible()
   await expect(joiner.getByLabel('Ваше имя')).toHaveAttribute('placeholder', 'Аня')
   await expect(joiner.getByLabel('Ваше имя')).not.toHaveAttribute('aria-label')
-  await expect(joiner.getByRole('button', { name: 'Присоединиться к игре: введите имя', exact: true })).toBeVisible()
+  const emptySelfJoinLabel = 'Присоединиться к игре: введите имя в игре «Игра с общими приглашениями»'
+  const emptySelfJoinButton = joiner.getByRole('button', { name: emptySelfJoinLabel, exact: true })
+  await expect(emptySelfJoinButton).toBeVisible()
+  await expect(emptySelfJoinButton).toBeDisabled()
+  await expect(emptySelfJoinButton).toHaveText(emptySelfJoinLabel)
+  await expect(emptySelfJoinButton).not.toHaveAttribute('aria-label')
+  await expect(joiner.getByRole('button', { name: 'Присоединиться к игре: введите имя', exact: true })).toHaveCount(0)
+  await expect(
+    joiner.getByRole('button', {
+      name: 'Присоединиться к игре: введите имя в игре «эта игра»',
+      exact: true,
+    }),
+  ).toHaveCount(0)
   await expect(joiner.getByRole('button', { name: 'Присоединиться', exact: true })).toHaveCount(0)
   await joiner.getByLabel('Ваше имя').fill('Глупое имя')
   await expect(joiner.getByRole('button', { name: 'Присоединиться к игре: Глупое имя', exact: true })).toBeVisible()
@@ -2333,7 +2345,10 @@ test('participants join by the common link and the organizer can remove a bad na
   await blankGameTitlePage.route('**/api/games/*', async (route) => {
     const response = await route.fetch()
     const payload = await response.json()
-    await route.fulfill({ response, json: { ...payload, title: '   ' } })
+    await route.fulfill({
+      response,
+      json: { ...payload, title: '   ', game: { ...payload.game, title: '   ' } },
+    })
   })
   await blankGameTitlePage.route('**/api/games/*/questions', async (route) => {
     const response = await route.fetch()
@@ -2349,6 +2364,24 @@ test('participants join by the common link and the organizer can remove a bad na
     await route.fulfill({ response, json: { ...payload, game: { ...payload.game, title: '   ' } } })
   })
   await blankGameTitlePage.goto(commonPath)
+  const blankSelfJoinLabel = 'Присоединиться к игре: введите имя в этой игре'
+  const blankSelfJoinButton = blankGameTitlePage.getByRole('button', {
+    name: blankSelfJoinLabel,
+    exact: true,
+  })
+  await expect(blankSelfJoinButton).toBeVisible()
+  await expect(blankSelfJoinButton).toBeDisabled()
+  await expect(blankSelfJoinButton).toHaveText(blankSelfJoinLabel)
+  await expect(blankSelfJoinButton).not.toHaveAttribute('aria-label')
+  await expect(
+    blankGameTitlePage.getByRole('button', { name: 'Присоединиться к игре: введите имя', exact: true }),
+  ).toHaveCount(0)
+  await expect(
+    blankGameTitlePage.getByRole('button', {
+      name: 'Присоединиться к игре: введите имя в игре «эта игра»',
+      exact: true,
+    }),
+  ).toHaveCount(0)
   await blankGameTitlePage.getByLabel('Ваше имя').fill('Новый участник')
   await blankGameTitlePage.getByRole('button', { name: 'Присоединиться к игре: Новый участник', exact: true }).click()
   await expect(blankGameTitlePage).toHaveURL(/\/join\//)

@@ -597,7 +597,11 @@ function saveTenant() {
           :style="{ background: preferences.theme.accent, color: '#0b1120' }"
           :disabled="busy || !selfName.trim()"
         >
-          {{ selfName.trim() ? `Присоединиться к игре: ${selfName.trim()}` : 'Присоединиться к игре: введите имя' }}
+          {{
+            selfName.trim()
+              ? `Присоединиться к игре: ${selfName.trim()}`
+              : `Присоединиться к игре: введите имя ${addressedGameTitle(data?.game?.title)}`
+          }}
         </button>
       </form>
       <p v-if="selfJoinError" role="alert" class="mt-2 text-rose-300">{{ selfJoinError }}</p>
