@@ -4211,3 +4211,28 @@ test('информационные страницы говорят о почте
   await expect(page.getByText('Email используется для входа и напоминаний.', { exact: false })).toHaveCount(0)
   await context.close()
 })
+
+test('приватность и плашка согласия говорят о технических данных по-русски', async ({ browser }) => {
+  const context = await browser.newContext()
+  const page = await context.newPage()
+
+  await page.goto('/privacy')
+  await expect(page.getByText('Сессия хранится в защищённом браузерном хранилище.', { exact: false })).toBeVisible()
+  await expect(page.getByText('Согласие на технические данные', { exact: true })).toBeVisible()
+  await expect(
+    page.getByText('Сервис использует только технические данные для входа и сохранения сессии.', { exact: false }),
+  ).toBeVisible()
+  await expect(page.getByText('Сессия хранится в защищённой cookie.', { exact: false })).toHaveCount(0)
+  await expect(page.getByText('Cookie-согласие', { exact: false })).toHaveCount(0)
+  await expect(page.getByText('Сервис использует только технические cookie сессии.', { exact: false })).toHaveCount(0)
+
+  await page.goto('/')
+  await expect(
+    page.getByText('Используем только технические данные для входа и сохранения сессии.', { exact: false }),
+  ).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Понятно', exact: true })).toBeVisible()
+  await expect(
+    page.getByText('Используем только технические cookie для входа и сохранения сессии.', { exact: false }),
+  ).toHaveCount(0)
+  await context.close()
+})
