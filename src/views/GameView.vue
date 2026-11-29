@@ -281,18 +281,23 @@ function personalInviteCopyStatus(person, failed = false) {
     : `Ссылка-приглашение скопирована: ${person.name} — ${title}`
 }
 
+function addressedParticipantName(participantName) {
+  const name = String(participantName || '').trim()
+  if (name.endsWith('я')) return `${name.slice(0, -1)}и`
+  if (name.endsWith('с')) return `${name}а`
+  return name
+}
+
 function reminderStatus(status, participantName, gameTitle) {
   if (status === 'sent') return 'Отправлено'
   if (status === 'queued') return 'В очереди'
-  const name = String(participantName || '').trim()
-  const addressedName = name.endsWith('я') ? `${name.slice(0, -1)}и` : name.endsWith('с') ? `${name}а` : name
-  return `Статус напоминания для ${addressedName || 'участника'} в игре «${String(gameTitle || '').trim() || 'эта игра'}» неизвестен.`
+  return `Статус напоминания для ${addressedParticipantName(participantName) || 'участника'} в игре «${String(gameTitle || '').trim() || 'эта игра'}» неизвестен.`
 }
 
-function formatDateTime(raw) {
+function formatDateTime(raw, context = '') {
   if (!raw) return ''
   const date = new Date(String(raw).replace(' ', 'T'))
-  if (Number.isNaN(date.getTime())) return String(raw)
+  if (Number.isNaN(date.getTime())) return `${context} пока не указано.`
   return date.toLocaleString('ru-RU', { dateStyle: 'short', timeStyle: 'short' })
 }
 
@@ -1321,7 +1326,15 @@ function saveTenant() {
           </div>
           <ol class="mt-3 grid gap-2 text-sm opacity-70">
             <li v-for="item in filteredEvents" :key="item.id" class="flex flex-wrap gap-x-3">
-              <span><span class="font-semibold">Когда:</span> {{ formatDateTime(item.created_at) }}</span>
+              <span
+                ><span class="font-semibold">Когда:</span>
+                {{
+                  formatDateTime(
+                    item.created_at,
+                    `Время события «${String(item.text || '').trim() || 'без названия'}» в игре «${String(data.game?.title || '').trim() || 'эта игра'}»`,
+                  )
+                }}</span
+              >
               <span><span class="font-semibold">Событие:</span> {{ item.text }}</span>
               <span v-if="item.actor" class="opacity-60"
                 ><span class="font-semibold">Инициатор:</span> {{ actorLabel(item.actor) }}</span
@@ -1384,7 +1397,15 @@ function saveTenant() {
         </form>
         <ul class="mt-3 grid gap-1 text-sm opacity-70">
           <li v-for="item in reminders" :key="item.id" class="flex flex-wrap gap-x-3">
-            <span><span class="font-semibold">Когда:</span> {{ formatDateTime(item.created_at) }}</span>
+            <span
+              ><span class="font-semibold">Когда:</span>
+              {{
+                formatDateTime(
+                  item.created_at,
+                  `Время напоминания для ${addressedParticipantName(item.participant_name) || 'участника'} в игре «${String(data.game?.title || '').trim() || 'эта игра'}»`,
+                )
+              }}</span
+            >
             <span><span class="font-semibold">Кому:</span> {{ item.participant_name }}</span>
             <span
               ><span class="font-semibold">Статус:</span>

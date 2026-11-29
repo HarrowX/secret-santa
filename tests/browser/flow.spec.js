@@ -129,6 +129,12 @@ async function expectReminderStatus(scope, label) {
   await expect(scope.getByText('Статус неизвестен', { exact: true })).toHaveCount(0)
 }
 
+async function expectDateTime(scope, label) {
+  const node = scope.getByText('Когда:', { exact: true }).locator('xpath=..').filter({ hasText: label }).first()
+  await expect(node).toBeVisible()
+  expect((await node.textContent()).trim()).toBe(`Когда: ${label}`)
+}
+
 async function expectEmptyNotificationsHint(scope, hint) {
   await expect(scope.getByText(hint, { exact: true })).toBeVisible()
   await expect(scope.getByText('Уведомлений пока нет', { exact: true })).toHaveCount(0)
@@ -939,6 +945,51 @@ test('organizer and anonymous participants complete the game in the browser', as
     'Статус напоминания для Бориса в игре «Браузерная игра» неизвестен.',
   )
   await unknownStatusPage.close()
+  const invalidDateTimePage = await organizerContext.newPage()
+  await invalidDateTimePage.route('**/api/games/*', async (route) => {
+    const response = await route.fetch()
+    const payload = await response.json()
+    await route.fulfill({
+      response,
+      json: {
+        ...payload,
+        events: [
+          { id: 901, kind: 'settings', text: 'Игра создана', actor: null, created_at: '2026-01-02 03:04:05' },
+          { id: 902, kind: 'settings', text: 'Настройки обновлены', actor: null, created_at: 'bad-date' },
+        ],
+      },
+    })
+  })
+  await invalidDateTimePage.route('**/api/games/*/reminders', async (route) => {
+    await route.fulfill({
+      json: [
+        { id: 901, participant_name: 'Аня', status: 'sent', created_at: '2026-01-02 03:04:05' },
+        { id: 902, participant_name: 'Борис', status: 'queued', created_at: 'bad-date' },
+      ],
+    })
+  })
+  await invalidDateTimePage.goto(organizer.url())
+  const invalidDateTimeHistory = invalidDateTimePage
+    .getByRole('heading', { name: 'История', exact: true })
+    .locator('xpath=..')
+    .locator('ol')
+  const invalidDateTimeReminders = invalidDateTimePage
+    .getByRole('heading', { name: 'Массовые напоминания', exact: true })
+    .locator('xpath=..')
+    .locator('ul')
+  await expectDateTime(invalidDateTimeHistory, '02.01.2026, 03:04')
+  await expectDateTime(
+    invalidDateTimeHistory,
+    'Время события «Настройки обновлены» в игре «Браузерная игра» пока не указано.',
+  )
+  await expectDateTime(invalidDateTimeReminders, '02.01.2026, 03:04')
+  await expectDateTime(
+    invalidDateTimeReminders,
+    'Время напоминания для Бориса в игре «Браузерная игра» пока не указано.',
+  )
+  await expect(invalidDateTimePage.locator('body')).not.toContainText('bad-date')
+  await expect(invalidDateTimePage.locator('body')).not.toContainText('2026-01-02 03:04:05')
+  await invalidDateTimePage.close()
 
   await organizer.getByLabel('Список имён через запятую').fill('Вика, Дима')
   await organizer.getByRole('button', { name: 'Добавить список: Вика, Дима', exact: true }).click()
