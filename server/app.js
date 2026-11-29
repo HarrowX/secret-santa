@@ -57,7 +57,7 @@ export function createApp() {
     }
 
     if (!databaseOk) {
-      res.status(503).json({ status: 'error', database: 'error' })
+      res.status(503).json({ status: 'недоступно', database: 'недоступно' })
       return
     }
     if (req.query.deep === '1') {

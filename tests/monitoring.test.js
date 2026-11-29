@@ -313,4 +313,28 @@ describe('Мониторинг', () => {
     assert.equal(payload.database, 'ok')
     assert.ok(payload.checkedAt)
   })
+
+  it('сообщает о недоступности базы по-русски при сбое глубокой проверки', async () => {
+    const originalPrepare = db.prepare
+    db.prepare = (sql, ...args) => {
+      if (String(sql).includes('SELECT 1')) throw new Error('forced database failure')
+      return originalPrepare.call(db, sql, ...args)
+    }
+
+    try {
+      const response = await fetch(`${base}/health?deep=1`)
+      assert.equal(response.status, 503)
+      const payload = await response.json()
+      assert.deepEqual(payload, { status: 'недоступно', database: 'недоступно' })
+      assert.equal(JSON.stringify(payload).includes('error'), false)
+      assert.ok(
+        recentErrors().some(
+          (item) =>
+            item.type === 'Проверка базы данных' && item.path === '/api/health' && item.name === 'Ошибка базы данных',
+        ),
+      )
+    } finally {
+      db.prepare = originalPrepare
+    }
+  })
 })
