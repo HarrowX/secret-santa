@@ -1308,7 +1308,7 @@ test('organizer and anonymous participants complete the game in the browser', as
     const exchanges = await response.json()
     await route.fulfill({
       response,
-      json: exchanges.map((exchange) => (exchange.revealed_at ? exchange : { ...exchange, title: '   ' })),
+      json: exchanges.map((exchange) => (exchange.датаРаскрытия ? exchange : { ...exchange, название: '   ' })),
     })
   })
   await blankRecipientCabinet.goto('/my')
@@ -1385,7 +1385,7 @@ test('organizer and anonymous participants complete the game in the browser', as
     const exchanges = await response.json()
     await route.fulfill({
       response,
-      json: exchanges.map((exchange) => (exchange.revealed_at ? { ...exchange, receiver_name: null } : exchange)),
+      json: exchanges.map((exchange) => (exchange.датаРаскрытия ? { ...exchange, имяПолучателя: null } : exchange)),
     })
   })
   await namelessCabinet.goto('/my')
@@ -1402,7 +1402,7 @@ test('organizer and anonymous participants complete the game in the browser', as
     const exchanges = await response.json()
     await route.fulfill({
       response,
-      json: exchanges.map((exchange) => (exchange.revealed_at ? { ...exchange, receiver_name: null } : exchange)),
+      json: exchanges.map((exchange) => (exchange.датаРаскрытия ? { ...exchange, имяПолучателя: null } : exchange)),
     })
   })
   await namelessAniaChat.goto(aniaUrl)
@@ -1431,7 +1431,7 @@ test('organizer and anonymous participants complete the game in the browser', as
     const exchanges = await response.json()
     await route.fulfill({
       response,
-      json: exchanges.map((exchange) => (exchange.revealed_at ? { ...exchange, receiver_name: null } : exchange)),
+      json: exchanges.map((exchange) => (exchange.датаРаскрытия ? { ...exchange, имяПолучателя: null } : exchange)),
     })
   })
   await blankNamelessAniaChat.goto(aniaUrl)
@@ -1460,7 +1460,7 @@ test('organizer and anonymous participants complete the game in the browser', as
     await route.fulfill({
       response,
       json: exchanges.map((exchange) =>
-        exchange.revealed_at ? { ...exchange, title: '   ', receiver_name: null } : exchange,
+        exchange.датаРаскрытия ? { ...exchange, название: '   ', имяПолучателя: null } : exchange,
       ),
     })
   })

@@ -75,37 +75,37 @@ function normalizeAnswers(data) {
 }
 
 function recipientCard(exchange) {
-  const data = recipientByGame.value[exchange.game_id]
+  const data = recipientByGame.value[exchange.номер]
   return data?.participant ?? data?.card ?? null
 }
 
 function recipientAnswers(exchange) {
-  return normalizeAnswers(recipientByGame.value[exchange.game_id])
+  return normalizeAnswers(recipientByGame.value[exchange.номер])
 }
 
 function recipientHiddenHint(exchange) {
-  return `${addressedGameSentence(exchange.title)} получатель станет известен после раскрытия пары.`
+  return `${addressedGameSentence(exchange.название)} получатель станет известен после раскрытия пары.`
 }
 
 function recipientRevealedLabel(exchange) {
-  const name = String(exchange.receiver_name || '').trim()
-  return name ? `Вы дарите: ${name}` : `Имя получателя ${addressedGameTitle(exchange.title)} пока не указано.`
+  const name = String(exchange.имяПолучателя || '').trim()
+  return name ? `Вы дарите: ${name}` : `Имя получателя ${addressedGameTitle(exchange.название)} пока не указано.`
 }
 
 async function loadRecipientData() {
-  const revealed = exchanges.value.filter((item) => item.revealed_at && item.invite_token)
+  const revealed = exchanges.value.filter((item) => item.датаРаскрытия && item.кодПриглашения)
   await Promise.all(
     revealed.map(async (exchange) => {
       try {
         const [questions, recipient] = await Promise.all([
-          api.games.questions(exchange.game_id, exchange.invite_token, exchange.game_token),
-          api.games.recipientAnswers(exchange.game_id, exchange.invite_token, exchange.game_token),
+          api.games.questions(exchange.номер, exchange.кодПриглашения, exchange.кодИгры),
+          api.games.recipientAnswers(exchange.номер, exchange.кодПриглашения, exchange.кодИгры),
         ])
-        questionsByGame.value[exchange.game_id] = questions
-        recipientByGame.value[exchange.game_id] = recipient
+        questionsByGame.value[exchange.номер] = questions
+        recipientByGame.value[exchange.номер] = recipient
       } catch {
-        questionsByGame.value[exchange.game_id] = []
-        recipientByGame.value[exchange.game_id] = null
+        questionsByGame.value[exchange.номер] = []
+        recipientByGame.value[exchange.номер] = null
       }
     }),
   )
@@ -229,12 +229,12 @@ function roleLabel(role, gameTitle) {
 }
 
 function chatContacts(exchange) {
-  if (!exchange.revealed_at) return []
+  if (!exchange.датаРаскрытия) return []
   const contacts = []
-  if (exchange.receiver_id) {
+  if (exchange.номерПолучателя) {
     contacts.push({
-      id: exchange.receiver_id,
-      name: exchange.receiver_name ?? '',
+      id: exchange.номерПолучателя,
+      name: exchange.имяПолучателя ?? '',
       direction: 'receiver',
     })
   }
@@ -439,20 +439,20 @@ load()
         <div class="mt-3 grid gap-3 sm:grid-cols-2">
           <div
             v-for="exchange in exchanges"
-            :key="exchange.game_id"
+            :key="exchange.номер"
             class="rounded-xl border border-white/10 bg-white/5 p-4 text-sm"
           >
-            <p class="text-xs uppercase tracking-widest opacity-50">{{ exchange.title }}</p>
-            <p v-if="!exchange.revealed_at" class="mt-2 font-bold" :style="{ color: preferences.theme.accent }">
+            <p class="text-xs uppercase tracking-widest opacity-50">{{ exchange.название }}</p>
+            <p v-if="!exchange.датаРаскрытия" class="mt-2 font-bold" :style="{ color: preferences.theme.accent }">
               {{ recipientHiddenHint(exchange) }}
             </p>
             <template v-else>
               <p class="mt-2 font-bold" :style="{ color: preferences.theme.accent }">
                 {{ recipientRevealedLabel(exchange) }}
               </p>
-              <p v-if="exchange.wishlist" class="mt-2 opacity-80">Желания: {{ exchange.wishlist }}</p>
-              <p v-if="exchange.address" class="mt-1 opacity-80">Адрес: {{ exchange.address }}</p>
-              <p v-if="exchange.notes" class="mt-1 opacity-80">Заметки: {{ exchange.notes }}</p>
+              <p v-if="exchange.желания" class="mt-2 opacity-80">Желания: {{ exchange.желания }}</p>
+              <p v-if="exchange.адрес" class="mt-1 opacity-80">Адрес: {{ exchange.адрес }}</p>
+              <p v-if="exchange.заметки" class="mt-1 opacity-80">Заметки: {{ exchange.заметки }}</p>
               <div v-if="recipientCard(exchange)" class="mt-3 grid gap-1 opacity-75">
                 <p v-if="recipientCard(exchange).wishlist">Желания в анкете: {{ recipientCard(exchange).wishlist }}</p>
                 <p v-if="recipientCard(exchange).address">Адрес в анкете: {{ recipientCard(exchange).address }}</p>
@@ -461,21 +461,21 @@ load()
                 <p class="text-xs font-semibold uppercase tracking-widest opacity-60">Анкета получателя</p>
                 <div class="mt-2">
                   <QuestionnaireForm
-                    :questions="questionsByGame[exchange.game_id] ?? []"
+                    :questions="questionsByGame[exchange.номер] ?? []"
                     :answers="recipientAnswers(exchange)"
                     :accent="preferences.theme.accent"
                     :editable="false"
-                    :game-title="exchange.title"
+                    :game-title="exchange.название"
                   />
                 </div>
               </div>
               <ChatPanel
-                v-if="exchange.invite_token"
-                :game-token="exchange.game_token"
-                :invite-token="exchange.invite_token"
+                v-if="exchange.кодПриглашения"
+                :game-token="exchange.кодИгры"
+                :invite-token="exchange.кодПриглашения"
                 :contacts="chatContacts(exchange)"
-                :initial-to-id="exchange.receiver_id"
-                :game-title="exchange.title"
+                :initial-to-id="exchange.номерПолучателя"
+                :game-title="exchange.название"
                 :accent="preferences.theme.accent"
               />
             </template>

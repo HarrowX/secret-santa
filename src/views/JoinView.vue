@@ -37,7 +37,7 @@ const pastTokenError = ref('')
 
 const game = computed(() => invite.value?.игра ?? null)
 const gameId = computed(() => game.value?.номер ?? '')
-const gameToken = computed(() => game.value?.кодИгры ?? myExchange.value?.game_token ?? '')
+const gameToken = computed(() => game.value?.кодИгры ?? myExchange.value?.кодИгры ?? '')
 const unrevealedPairHint = computed(
   () =>
     `${addressedGameSentence(game.value?.название)} пара ещё не раскрыта. Как только организатор её откроет, здесь появятся анкета получателя и чат.`,
@@ -82,7 +82,7 @@ async function loadParticipantData(response, token) {
     myExchange.value =
       exchanges.find(
         (item) =>
-          String(item.game_id) === String(id) || (response.игра.кодИгры && item.game_token === response.игра.кодИгры),
+          String(item.номер) === String(id) || (response.игра.кодИгры && item.кодИгры === response.игра.кодИгры),
       ) ?? null
   } catch {
     myExchange.value = null
@@ -101,7 +101,7 @@ async function loadParticipantData(response, token) {
     if (String(revealedPair.from_id) === String(selfId) && revealedPair.to_id) {
       contacts.push({
         id: revealedPair.to_id,
-        name: revealedPair.to_name ?? myExchange.value?.receiver_name ?? '',
+        name: revealedPair.to_name ?? myExchange.value?.имяПолучателя ?? '',
         direction: 'receiver',
       })
     }
@@ -109,11 +109,11 @@ async function loadParticipantData(response, token) {
       contacts.push({ id: revealedPair.from_id, name: revealedPair.from_name ?? '', direction: 'santa' })
     }
   }
-  if (myExchange.value?.revealed_at) {
-    if (myExchange.value.receiver_id) {
+  if (myExchange.value?.датаРаскрытия) {
+    if (myExchange.value.номерПолучателя) {
       contacts.push({
-        id: myExchange.value.receiver_id,
-        name: myExchange.value.receiver_name ?? '',
+        id: myExchange.value.номерПолучателя,
+        name: myExchange.value.имяПолучателя ?? '',
         direction: 'receiver',
       })
     }
@@ -129,7 +129,7 @@ async function loadParticipantData(response, token) {
   } catch {
     revealedByNotification = false
   }
-  revealed.value = Boolean(myExchange.value?.revealed_at || revealedPair || revealedByNotification)
+  revealed.value = Boolean(myExchange.value?.датаРаскрытия || revealedPair || revealedByNotification)
 
   recipientData.value = null
   if (revealed.value) {
@@ -427,7 +427,7 @@ async function saveAnswers(payload) {
           <h2 class="font-bold">Мой обмен</h2>
           <p v-if="!revealed" class="mt-2 text-sm opacity-60">{{ unrevealedPairHint }}</p>
           <template v-else>
-            <p v-if="myExchange?.receiver_name" class="mt-2 font-semibold">Вы дарите: {{ myExchange.receiver_name }}</p>
+            <p v-if="myExchange?.имяПолучателя" class="mt-2 font-semibold">Вы дарите: {{ myExchange.имяПолучателя }}</p>
             <div v-if="recipientCard" class="mt-3 grid gap-1 text-sm opacity-75">
               <p v-if="recipientCard.wishlist">Желания: {{ recipientCard.wishlist }}</p>
               <p v-if="recipientCard.address">Адрес: {{ recipientCard.address }}</p>

@@ -94,6 +94,7 @@ async function request(method, target, body, headers = {}) {
   if (response.ok && method === 'GET' && /^\/invites\/[^/]+$/.test(target)) assertInviteCardPayload(payload)
   if (response.ok && method === 'GET' && target === '/me/games') assertMyGamesPayload(payload)
   if (response.ok && method === 'GET' && target === '/me/past-games') assertPastGamesPayload(payload)
+  if (response.ok && method === 'GET' && target === '/me/exchanges') assertMyExchangesPayload(payload)
   const sessionCookie = (response.headers.getSetCookie?.() ?? []).find((item) => item.startsWith('santa_session='))
   return {
     status: response.status,
@@ -208,6 +209,56 @@ function assertPastGamesPayload(payload) {
   assertNoLegacyMeGameKeys(payload)
   for (const game of payload) {
     assert.deepEqual(Object.keys(game), ['номер', 'кодИгры', 'название', 'датаОбмена', 'кодУчастия'])
+  }
+}
+
+function assertMyExchangesPayload(payload) {
+  assert.ok(Array.isArray(payload))
+  const text = JSON.stringify(payload)
+  for (const key of [
+    'game_id',
+    'game_token',
+    'title',
+    'budget',
+    'exchange_date',
+    'rules',
+    'participant_id',
+    'invite_token',
+    'player_name',
+    'receiver_id',
+    'receiver_name',
+    'wishlist',
+    'address',
+    'notes',
+    'preferred',
+    'revealed_at',
+  ]) {
+    assert.equal(text.includes(`"${key}"`), false)
+  }
+  for (const exchange of payload) {
+    assert.deepEqual(Object.keys(exchange), [
+      'номер',
+      'кодИгры',
+      'название',
+      'бюджет',
+      'датаОбмена',
+      'правила',
+      'номерУчастника',
+      'кодПриглашения',
+      'имяУчастника',
+      'номерПолучателя',
+      'имяПолучателя',
+      'желания',
+      'адрес',
+      'заметки',
+      'предпочтения',
+      'датаРаскрытия',
+    ])
+    if (exchange.датаРаскрытия === null) {
+      for (const key of ['номерПолучателя', 'имяПолучателя', 'желания', 'адрес', 'заметки', 'предпочтения']) {
+        assert.equal(exchange[key], null)
+      }
+    }
   }
 }
 
@@ -710,12 +761,13 @@ describe('API', () => {
     const hidden = await request('GET', '/me/exchanges', undefined, headers)
     assert.equal(hidden.status, 200)
     assert.equal(hidden.body.length, 1)
-    assert.equal(hidden.body[0].receiver_id, null)
-    assert.equal(hidden.body[0].receiver_name, null)
-    assert.equal(hidden.body[0].wishlist, null)
-    assert.equal(hidden.body[0].address, null)
-    assert.equal(hidden.body[0].notes, null)
-    assert.equal(hidden.body[0].preferred, null)
+    assert.equal(hidden.body[0].датаРаскрытия, null)
+    assert.equal(hidden.body[0].номерПолучателя, null)
+    assert.equal(hidden.body[0].имяПолучателя, null)
+    assert.equal(hidden.body[0].желания, null)
+    assert.equal(hidden.body[0].адрес, null)
+    assert.equal(hidden.body[0].заметки, null)
+    assert.equal(hidden.body[0].предпочтения, null)
 
     await request('POST', `/games/${game.token}/reveal`, { fromId: person.id }, cookieHeader(owner))
 
@@ -729,8 +781,8 @@ describe('API', () => {
     const exchanges = await request('GET', '/me/exchanges', undefined, headers)
     assert.equal(exchanges.status, 200)
     assert.equal(exchanges.body.length, 1)
-    assert.equal(exchanges.body[0].receiver_name, 'Борис')
-    assert.ok(exchanges.body[0].revealed_at)
+    assert.equal(exchanges.body[0].имяПолучателя, 'Борис')
+    assert.ok(exchanges.body[0].датаРаскрытия)
 
     const recipient = await request('GET', `/games/${game.token}/recipient-answers`, undefined, inviteHeaders)
     assert.equal(recipient.status, 200)

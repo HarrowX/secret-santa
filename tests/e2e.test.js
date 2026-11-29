@@ -212,17 +212,17 @@ describe('E2E', () => {
 
     const hidden = await participant.request('GET', '/me/exchanges')
     assert.equal(hidden.body.length, 1)
-    assert.equal(hidden.body[0].revealed_at, null)
-    assert.equal(hidden.body[0].wishlist, null)
-    assert.equal(hidden.body[0].address, null)
+    assert.equal(hidden.body[0].датаРаскрытия, null)
+    assert.equal(hidden.body[0].желания, null)
+    assert.equal(hidden.body[0].адрес, null)
 
     const reveal = await organizer.request('POST', `/games/${game.token}/reveal`, { fromId: anya.номер })
     assert.equal(reveal.status, 200)
 
     const revealed = await participant.request('GET', '/me/exchanges')
-    assert.ok(revealed.body[0].revealed_at)
-    assert.ok(revealed.body[0].receiver_name)
-    assert.ok(revealed.body[0].wishlist)
+    assert.ok(revealed.body[0].датаРаскрытия)
+    assert.ok(revealed.body[0].имяПолучателя)
+    assert.ok(revealed.body[0].желания)
 
     const sent = await organizer.request('POST', `/games/${game.token}/participants/${anya.номер}/gift-sent`)
     const received = await organizer.request('POST', `/games/${game.token}/participants/${anya.номер}/gift-received`)
