@@ -62,6 +62,11 @@ const questionHint = ref('')
 const questionOptions = ref('')
 const questionType = ref('text')
 const questionRequired = ref(false)
+const editingQuestionId = ref(null)
+const editingQuestion = computed(() => {
+  if (editingQuestionId.value === null) return null
+  return data.value?.questions?.find((question) => Number(question.номер) === Number(editingQuestionId.value)) ?? null
+})
 const questionCount = computed(() => data.value?.questions?.length ?? 0)
 const emptyParticipantsHint = computed(() => `${addressedGameSentence(data.value?.game?.title)} пока нет участников.`)
 const filteredParticipants = computed(() => {
@@ -256,6 +261,15 @@ function questionTitleLabel(title = '', gameTitle = '') {
   const text = String(title || '').trim()
   return text || `Вопрос ${addressedGameTitle(gameTitle)} без названия`
 }
+
+const questionSubmitLabel = computed(() => {
+  if (editingQuestion.value) {
+    return `Сохранить изменение вопроса: ${questionTitleLabel(editingQuestion.value.название, data.value?.game?.title)}`
+  }
+  return questionTitle.value.trim()
+    ? `Добавить вопрос: ${questionTitle.value.trim()}`
+    : `Добавить вопрос: введите название ${addressedGameTitle(data.value?.game?.title)}`
+})
 
 function inviteStorageKey(id) {
   return `santa-invite:${String(id)}`
@@ -464,6 +478,14 @@ async function copyLink(value, key = 'copy', success = 'Скопировано',
   }
 }
 
+function resetQuestionForm() {
+  questionTitle.value = ''
+  questionHint.value = ''
+  questionOptions.value = ''
+  questionType.value = 'text'
+  questionRequired.value = false
+}
+
 function addQuestion() {
   const title = questionTitle.value.trim()
   if (!title || questionCount.value >= MAX_QUESTIONS) return
@@ -481,12 +503,52 @@ function addQuestion() {
       .map((option) => option.trim())
       .filter(Boolean)
   }
-  questionTitle.value = ''
-  questionHint.value = ''
-  questionOptions.value = ''
-  questionType.value = 'text'
-  questionRequired.value = false
+  resetQuestionForm()
   return runAction('question', () => api.games.addQuestion(route.params.token, body))
+}
+
+function editQuestion(question) {
+  editingQuestionId.value = question.номер
+  questionTitle.value = question.название ?? ''
+  questionHint.value = question.подсказка ?? ''
+  questionOptions.value = Array.isArray(question.варианты) ? question.варианты.join(', ') : ''
+  questionType.value = question.тип ?? 'text'
+  questionRequired.value = Boolean(question.обязательно)
+  errors.value = { ...errors.value, question: '' }
+}
+
+function cancelQuestionEdit() {
+  editingQuestionId.value = null
+  resetQuestionForm()
+  errors.value = { ...errors.value, question: '' }
+}
+
+function saveQuestionEdit() {
+  const question = editingQuestion.value
+  const title = questionTitle.value.trim()
+  if (!question || !title) return
+  const body = {
+    title,
+    hint: questionHint.value.trim(),
+    type: questionType.value,
+    required: questionRequired.value,
+  }
+  if (['single', 'multi'].includes(questionType.value)) {
+    body.options = questionOptions.value
+      .split(',')
+      .map((option) => option.trim())
+      .filter(Boolean)
+  }
+  return runAction('question', () => api.games.updateQuestion(route.params.token, question.номер, body)).then(() => {
+    if (!errors.value.question) {
+      editingQuestionId.value = null
+      resetQuestionForm()
+    }
+  })
+}
+
+function submitQuestion() {
+  return editingQuestion.value ? saveQuestionEdit() : addQuestion()
 }
 
 function deleteQuestion(questionId) {
@@ -1101,8 +1163,8 @@ function saveTenant() {
         <p class="mt-1 text-sm opacity-60">Ответы видны Санте после раскрытия пары</p>
         <form
           v-if="data.canManage"
-          class="mt-4 grid gap-2 sm:grid-cols-[2fr_2fr_2fr_1fr_auto_auto]"
-          @submit.prevent="addQuestion"
+          class="mt-4 grid gap-2 sm:grid-cols-[2fr_2fr_2fr_1fr_auto_auto_auto]"
+          @submit.prevent="submitQuestion"
         >
           <label class="grid gap-1 text-sm">
             <span class="text-xs font-semibold uppercase tracking-widest opacity-60">Название вопроса</span>
@@ -1154,15 +1216,20 @@ function saveTenant() {
           <button
             type="submit"
             class="rounded-xl border border-white/20 px-4 py-2 text-sm font-semibold transition hover:bg-white/10 disabled:opacity-50"
-            :disabled="busy || !questionTitle.trim() || questionCount >= MAX_QUESTIONS"
+            :disabled="busy || !questionTitle.trim() || (!editingQuestion && questionCount >= MAX_QUESTIONS)"
           >
-            {{
-              questionTitle.trim()
-                ? `Добавить вопрос: ${questionTitle.trim()}`
-                : `Добавить вопрос: введите название ${addressedGameTitle(data?.game?.title)}`
-            }}
+            {{ questionSubmitLabel }}
           </button>
-          <p v-if="errors.question" role="alert" class="text-sm text-rose-300 sm:col-span-6">{{ errors.question }}</p>
+          <button
+            v-if="editingQuestion"
+            type="button"
+            class="rounded-xl border border-white/20 px-4 py-2 text-sm font-semibold transition hover:bg-white/10 disabled:opacity-50"
+            :disabled="busy"
+            @click="cancelQuestionEdit"
+          >
+            Отмена
+          </button>
+          <p v-if="errors.question" role="alert" class="text-sm text-rose-300 sm:col-span-7">{{ errors.question }}</p>
         </form>
         <ul class="mt-3 grid gap-1 text-sm opacity-70">
           <li
@@ -1175,6 +1242,14 @@ function saveTenant() {
               {{ questionTypeLabel(question.тип, question.название, data.game?.title) }}</span
             >
             <div v-if="data.canManage" class="flex items-center gap-2">
+              <button
+                type="button"
+                class="text-xs underline opacity-70 transition hover:opacity-100 disabled:opacity-50"
+                :disabled="busy"
+                @click="editQuestion(question)"
+              >
+                {{ `Редактировать вопрос: ${questionTitleLabel(question.название, data.game?.title)}` }}
+              </button>
               <button
                 type="button"
                 class="text-xs underline opacity-70 transition hover:opacity-100 disabled:opacity-50"

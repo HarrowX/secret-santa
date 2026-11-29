@@ -4364,6 +4364,199 @@ test('organizer creates a choice question through the game form', async ({ brows
   await thirdJoinerContext.close()
 })
 
+test('organizer edits questionnaire questions in place', async ({ browser }) => {
+  const context = await browser.newContext()
+  const organizer = await context.newPage()
+  const gameTitle = 'Игра с редактированием вопросов'
+
+  await organizer.goto('/new')
+  await organizer.getByLabel('Название').fill(gameTitle)
+  await clickAddressedCreateGame(organizer, gameTitle)
+  await expect(organizer).toHaveURL(/\/game\//)
+
+  await organizer.getByLabel('Название вопроса').fill('Цвет')
+  await organizer.getByLabel('Подсказка').fill('Например, синий')
+  await organizer.getByRole('button', { name: 'Добавить вопрос: Цвет', exact: true }).click()
+  await organizer.getByLabel('Название вопроса').fill('Тема')
+  await organizer.getByLabel('Подсказка').fill('Например, зима')
+  await organizer.getByLabel('Тип вопроса').selectOption('single')
+  await organizer.getByLabel('Варианты через запятую').fill('Зима, Лето')
+  await organizer.getByLabel('Обязательно').check()
+  await organizer.getByRole('button', { name: 'Добавить вопрос: Тема', exact: true }).click()
+
+  const questionsCard = organizer.getByRole('heading', { name: 'Вопросы анкеты', exact: true }).locator('xpath=..')
+  const questionRows = questionsCard.locator('ul > li')
+  await expect(questionRows).toHaveCount(2)
+  await expect(questionRows.nth(0)).toContainText('Цвет · Текст')
+  await expect(questionRows.nth(1)).toContainText('Тема · Один вариант')
+
+  const questionPatches = []
+  organizer.on('request', (request) => {
+    if (request.method() === 'PATCH' && request.url().includes('/questions/')) {
+      questionPatches.push(JSON.parse(request.postData() ?? '{}'))
+    }
+  })
+
+  const editColor = questionsCard.getByRole('button', { name: 'Редактировать вопрос: Цвет', exact: true })
+  await expect(editColor).toBeVisible()
+  await expect(editColor).not.toHaveAttribute('aria-label')
+  await expect(questionsCard.getByRole('button', { name: 'Редактировать вопрос', exact: true })).toHaveCount(0)
+  await editColor.click()
+  await expect(organizer.getByLabel('Название вопроса')).toHaveValue('Цвет')
+  await expect(organizer.getByLabel('Подсказка')).toHaveValue('Например, синий')
+  await expect(organizer.getByLabel('Тип вопроса')).toHaveValue('text')
+  await expect(organizer.getByLabel('Обязательно')).not.toBeChecked()
+  const saveColor = questionsCard.getByRole('button', {
+    name: 'Сохранить изменение вопроса: Цвет',
+    exact: true,
+  })
+  await expect(saveColor).toBeVisible()
+  await expect(saveColor).not.toHaveAttribute('aria-label')
+  await expect(questionsCard.getByRole('button', { name: 'Добавить вопрос: Цвет', exact: true })).toHaveCount(0)
+  await expect(questionsCard.getByRole('button', { name: 'Отмена', exact: true })).toBeVisible()
+
+  await organizer.getByLabel('Название вопроса').fill('Не сохранять')
+  await organizer.getByLabel('Тип вопроса').selectOption('multi')
+  await questionsCard.getByRole('button', { name: 'Отмена', exact: true }).click()
+  await expect(organizer.getByLabel('Название вопроса')).toHaveValue('')
+  await expect(organizer.getByLabel('Тип вопроса')).toHaveValue('text')
+  await expect(questionsCard.getByRole('button', { name: 'Отмена', exact: true })).toHaveCount(0)
+  await expect(
+    questionsCard.getByRole('button', {
+      name: `Добавить вопрос: введите название в игре «${gameTitle}»`,
+      exact: true,
+    }),
+  ).toBeVisible()
+  await expect(questionRows.nth(0)).toContainText('Цвет · Текст')
+  await expect(questionRows.nth(1)).toContainText('Тема · Один вариант')
+  expect(questionPatches).toHaveLength(0)
+
+  await editColor.click()
+  await organizer.getByLabel('Название вопроса').fill('Любимый цвет')
+  await organizer.getByLabel('Подсказка').fill('Например, синий и зелёный')
+  await organizer.getByLabel('Тип вопроса').selectOption('single')
+  await organizer.getByLabel('Варианты через запятую').fill('Синий, Зелёный')
+  await organizer.getByLabel('Обязательно').check()
+  await saveColor.click()
+  await expect(questionRows.nth(0)).toContainText('Любимый цвет · Один вариант')
+  await expect(questionRows.nth(1)).toContainText('Тема · Один вариант')
+  await expect(questionsCard.getByRole('button', { name: 'Отмена', exact: true })).toHaveCount(0)
+  await expect(organizer.getByLabel('Название вопроса')).toHaveValue('')
+  expect(questionPatches).toHaveLength(1)
+  expect(questionPatches[0]).toEqual({
+    title: 'Любимый цвет',
+    hint: 'Например, синий и зелёный',
+    type: 'single',
+    required: true,
+    options: ['Синий', 'Зелёный'],
+  })
+  expect(questionPatches[0]).not.toHaveProperty('position')
+
+  await questionsCard.getByRole('button', { name: 'Редактировать вопрос: Тема', exact: true }).click()
+  await expect(organizer.getByLabel('Название вопроса')).toHaveValue('Тема')
+  await expect(organizer.getByLabel('Подсказка')).toHaveValue('Например, зима')
+  await expect(organizer.getByLabel('Тип вопроса')).toHaveValue('single')
+  await expect(organizer.getByLabel('Варианты через запятую')).toHaveValue('Зима, Лето')
+  await expect(organizer.getByLabel('Обязательно')).toBeChecked()
+  await organizer.getByLabel('Название вопроса').fill('Любимое время года')
+  await organizer.getByLabel('Подсказка').fill('Например, снег')
+  await organizer.getByLabel('Тип вопроса').selectOption('multi')
+  await organizer.getByLabel('Варианты через запятую').fill('Зима, Весна')
+  await organizer.getByLabel('Обязательно').uncheck()
+  await questionsCard.getByRole('button', { name: 'Сохранить изменение вопроса: Тема', exact: true }).click()
+  await expect(questionRows.nth(0)).toContainText('Любимый цвет · Один вариант')
+  await expect(questionRows.nth(1)).toContainText('Любимое время года · Несколько вариантов')
+  expect(questionPatches).toHaveLength(2)
+  expect(questionPatches[1]).toEqual({
+    title: 'Любимое время года',
+    hint: 'Например, снег',
+    type: 'multi',
+    required: false,
+    options: ['Зима', 'Весна'],
+  })
+  expect(questionPatches[1]).not.toHaveProperty('position')
+
+  await organizer.reload()
+  await expect(questionRows.nth(0)).toContainText('Любимый цвет · Один вариант')
+  await expect(questionRows.nth(1)).toContainText('Любимое время года · Несколько вариантов')
+  await expect(
+    questionsCard.getByRole('button', { name: 'Редактировать вопрос: Любимый цвет', exact: true }),
+  ).toBeVisible()
+  await expect(
+    questionsCard.getByRole('button', { name: 'Редактировать вопрос: Любимое время года', exact: true }),
+  ).toBeVisible()
+
+  const blankTitlePage = await context.newPage()
+  await blankTitlePage.route('**/api/games/*', async (route) => {
+    const response = await route.fetch()
+    const payload = await response.json()
+    await route.fulfill({
+      response,
+      json: {
+        ...payload,
+        questions: payload.questions.map((question, index) =>
+          index === 0 ? { ...question, название: '   ' } : question,
+        ),
+      },
+    })
+  })
+  await blankTitlePage.goto(organizer.url())
+  const blankQuestionsCard = blankTitlePage
+    .getByRole('heading', { name: 'Вопросы анкеты', exact: true })
+    .locator('xpath=..')
+  const blankEdit = blankQuestionsCard.getByRole('button', {
+    name: `Редактировать вопрос: Вопрос в игре «${gameTitle}» без названия`,
+    exact: true,
+  })
+  await expect(blankEdit).toBeVisible()
+  await blankEdit.click()
+  await expect(
+    blankQuestionsCard.getByRole('button', {
+      name: `Сохранить изменение вопроса: Вопрос в игре «${gameTitle}» без названия`,
+      exact: true,
+    }),
+  ).toBeVisible()
+  await blankTitlePage.close()
+
+  const commonButton = organizer.getByRole('button', {
+    name: `Скопировать общую ссылку на игру: в игре «${gameTitle}»`,
+    exact: true,
+  })
+  const commonUrl = String(await commonButton.locator('xpath=..').locator('span').textContent()).trim()
+  const commonPath = commonUrl.startsWith('http') ? new URL(commonUrl).pathname : commonUrl
+
+  const joinerContext = await browser.newContext()
+  const joiner = await joinerContext.newPage()
+  await joiner.goto(commonPath)
+  await joiner.getByLabel('Ваше имя').fill('Маша')
+  await joiner.getByRole('button', { name: 'Присоединиться к игре: Маша', exact: true }).click()
+  await expect(joiner).toHaveURL(/\/join\//)
+  const questionnaireBlocks = joiner.locator('form[data-testid="questionnaire-form"] > div')
+  await expect(questionnaireBlocks).toHaveCount(2)
+  await expect(questionnaireBlocks.nth(0)).toContainText('Любимый цвет (обязательно)')
+  await expect(questionnaireBlocks.nth(1)).toContainText('Любимое время года')
+  await expect(questionnaireBlocks.nth(1)).not.toContainText('Любимое время года (обязательно)')
+  await expect(joiner.getByText('Например, синий и зелёный', { exact: true })).toBeVisible()
+  await expect(joiner.getByText('Например, снег', { exact: true })).toBeVisible()
+  await expect(joiner.getByRole('combobox', { name: 'Любимый цвет (обязательно)' }).locator('option')).toHaveText([
+    'Не выбрано',
+    'Синий',
+    'Зелёный',
+  ])
+  const timeGroup = joiner.getByRole('group', { name: 'Любимое время года' })
+  await expect(timeGroup).toBeVisible()
+  await expect(timeGroup.getByRole('checkbox', { name: 'Зима' })).toBeVisible()
+  await expect(timeGroup.getByRole('checkbox', { name: 'Весна' })).toBeVisible()
+  await joiner.getByRole('combobox', { name: 'Любимый цвет (обязательно)' }).selectOption('Синий')
+  await timeGroup.getByRole('checkbox', { name: 'Зима' }).check()
+  await clickAddressedSaveAnswers(joiner, `Сохранить ответы: Вопросы в игре «${gameTitle}»`)
+  await expect(joiner.getByRole('combobox', { name: 'Любимый цвет (обязательно)' })).toHaveValue('Синий')
+  await expect(timeGroup.getByRole('checkbox', { name: 'Зима' })).toBeChecked()
+
+  await joinerContext.close()
+  await context.close()
+})
+
 test('landing declines the theme count in Russian', async ({ browser }) => {
   const context = await browser.newContext()
   const page = await context.newPage()
