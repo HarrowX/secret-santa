@@ -28,6 +28,7 @@ const reminderRecipients = ref([])
 const historyKind = ref('all')
 const historyParticipant = ref('')
 const historyPeriod = ref('all')
+const historySearch = ref('')
 const lastOrganizerInvite = ref('')
 const error = ref('')
 const errors = ref({})
@@ -148,7 +149,15 @@ const selfInviteToken = ref('')
 const selfJoinError = ref('')
 const filteredEvents = computed(() => {
   const events = data.value?.events ?? []
+  const search = historySearch.value.trim().toLocaleLowerCase('ru')
   return events.filter((item) => {
+    if (
+      !String(item.text ?? '')
+        .trim()
+        .toLocaleLowerCase('ru')
+        .includes(search)
+    )
+      return false
     if (historyKind.value !== 'all' && item.kind !== historyKind.value) return false
     if (historyParticipant.value) {
       const name = participantName(Number(historyParticipant.value))
@@ -1583,7 +1592,7 @@ function saveTenant() {
       <div v-if="data.canManage" class="grid gap-4 lg:grid-cols-2">
         <div class="rounded-2xl border border-white/10 bg-white/5 p-5">
           <h2 class="font-bold">История</h2>
-          <div class="mt-3 grid gap-2 sm:grid-cols-3">
+          <div class="mt-3 grid gap-2 sm:grid-cols-4">
             <label for="history-kind" class="grid gap-1 text-sm">
               <span class="text-xs font-semibold uppercase tracking-widest opacity-60">Тип события</span>
               <select
@@ -1622,6 +1631,17 @@ function saveTenant() {
                 <option value="1">За сутки</option>
                 <option value="7">За 7 дней</option>
               </select>
+            </label>
+            <label for="history-search" class="grid gap-1 text-sm">
+              <span class="text-xs font-semibold uppercase tracking-widest opacity-60">Поиск по событиям</span>
+              <input
+                id="history-search"
+                v-model="historySearch"
+                type="text"
+                maxlength="120"
+                placeholder="Например, жеребьёвка"
+                class="rounded-xl border border-white/15 px-3 py-2 text-sm outline-none placeholder:text-current/40 focus:border-white/40"
+              />
             </label>
           </div>
           <ol class="mt-3 grid gap-2 text-sm opacity-70">

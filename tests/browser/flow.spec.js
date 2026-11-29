@@ -1683,21 +1683,56 @@ test('organizer and anonymous participants complete the game in the browser', as
   await expect(historyKindSelect).toBeVisible()
   await expect(historyParticipantSelect).toBeVisible()
   await expect(historyPeriodSelect).toBeVisible()
+  await expect(historyCard.getByText('Поиск по событиям', { exact: true })).toBeVisible()
+  const historySearch = historyCard.getByLabel('Поиск по событиям')
+  await expect(historySearch).toBeVisible()
+  await expect(historySearch).toHaveAttribute('placeholder', 'Например, жеребьёвка')
+  await expect(historySearch).not.toHaveAttribute('aria-label')
+  await expect(historySearch).toHaveClass(/rounded-xl/)
   await expect(historyCard.getByRole('combobox')).toHaveCount(3)
   await expect(historyCard.getByRole('combobox', { name: /^\s*$/ })).toHaveCount(0)
-  const allHistoryOption = organizer.getByLabel('События').locator('option', { hasText: 'Все' })
+  const initialHistoryRowCount = await historyRows.count()
+  expect(initialHistoryRowCount).toBeGreaterThan(1)
+  const historyNoMatchHint = historyCard.getByText(
+    'Под выбранные условия событий пока нет. Попробуйте другой фильтр или период.',
+    { exact: true },
+  )
+  const allHistoryOption = historyKindSelect.locator('option', { hasText: 'Все' })
   await expect(allHistoryOption).toHaveText('Все', { exact: true })
   await expect(allHistoryOption).toHaveAttribute('value', 'all')
-  await expect(organizer.getByLabel('События')).toHaveValue('all')
+  await expect(historyKindSelect).toHaveValue('all')
   await expect(organizer.getByText('Все события', { exact: true })).toHaveCount(0)
+  await historySearch.fill('ИГРА СОЗДАНА')
+  await expect(historyRows).toHaveCount(1)
+  await expect(historyRows.first()).toContainText('Игра создана')
+  await historyKindSelect.selectOption('settings')
+  await historyPeriodSelect.selectOption('1')
+  await expect(historyRows).toHaveCount(1)
+  await historyParticipantSelect.selectOption({ label: 'Аня' })
+  await expect(historyRows).toHaveCount(1)
+  await expect(historyNoMatchHint).toBeVisible()
+  await historyParticipantSelect.selectOption('')
+  await historyPeriodSelect.selectOption('all')
+  await historyKindSelect.selectOption('all')
+  await historySearch.fill('')
+  await expect(historyRows).toHaveCount(initialHistoryRowCount)
+
+  await historyParticipantSelect.selectOption({ label: 'Аня' })
+  await historySearch.fill('ПОДТВЕРДИЛ УЧАСТИЕ')
+  await expect(historyRows).toHaveCount(1)
+  await expect(historyRows.first()).toContainText('Аня подтвердил участие')
+  await historySearch.fill('несуществующее событие')
+  await expect(historyRows).toHaveCount(1)
+  await expect(historyNoMatchHint).toBeVisible()
+  await historySearch.fill('')
+  await historyParticipantSelect.selectOption('')
+  await expect(historyRows).toHaveCount(initialHistoryRowCount)
+
   await historyKindSelect.selectOption('message')
-  await expect(
-    historyCard.getByText('Под выбранные условия событий пока нет. Попробуйте другой фильтр или период.', {
-      exact: true,
-    }),
-  ).toBeVisible()
+  await expect(historyNoMatchHint).toBeVisible()
   await expect(historyCard.getByText('Событий по фильтру нет', { exact: true })).toHaveCount(0)
   await historyKindSelect.selectOption('all')
+  await expect(historyRows).toHaveCount(initialHistoryRowCount)
 
   await expect(
     ania
